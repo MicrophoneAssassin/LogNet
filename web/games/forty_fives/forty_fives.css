@@ -19,7 +19,7 @@
 .ff th { text-align: left; }
 .ff td, .ff th[scope="col"] { text-align: right; }
 .ff th, .ff td { padding: 3px 4px; }
-.ff .scores { flex: 1 1 190px; }
+.ff .scores { flex: 1 1 220px; white-space: nowrap; }
 .ff .scores th[scope="col"] { font-size: 12px; font-weight: normal; }
 .ff .scores small { font-weight: normal; }
 .ff .scores .total { font-size: 20px; font-weight: bold; color: var(--accent); }
