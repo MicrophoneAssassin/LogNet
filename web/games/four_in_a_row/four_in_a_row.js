@@ -51,3 +51,18 @@ export function render(root, { view, legal, title }, connected, play) {
     button.onclick = () => play(column);
   });
 }
+
+export const help = `
+<h3>Goal</h3>
+<p>Get four of your discs in a line: across, up and down, or on a slant.</p>
+<h3>Playing</h3>
+<ul>
+  <li>One player has solid discs (●) and the other has rings (○). Take turns.</li>
+  <li>Tap a column to drop a disc in it. It falls to the lowest empty space.</li>
+  <li>A full column can't take another disc.</li>
+  <li>The latest disc has an outline, so you can see what was just played.</li>
+  <li>The first move swaps between players from one game to the next.</li>
+</ul>
+<h3>End</h3>
+<p>The first to make a line of four wins, and the line is marked. If the board fills with no line, it's a draw.</p>
+`;

@@ -4,6 +4,7 @@
 //   seatLabels   what each seat is called
 //   status(room) one line saying whose turn it is or who won
 //   render(root, room, connected, play)   draws the game; play(move) sends a move
+//   help         the rules, as HTML, shown under the table in a HELP box
 
 import * as forty_fives from "./forty_fives/forty_fives.js";
 import * as four_in_a_row from "./four_in_a_row/four_in_a_row.js";

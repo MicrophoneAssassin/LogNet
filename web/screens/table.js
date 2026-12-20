@@ -3,7 +3,7 @@ import { games } from "../games/catalog.js";
 
 export const uses = ["room"];
 
-let app, title, seats, status, board, actions, loading, table;
+let app, title, seats, status, board, actions, loading, table, help, rules;
 let state, shown;
 
 export function create(root, theApp) {
@@ -16,7 +16,9 @@ export function create(root, theApp) {
   actions = el("div", { className: "buttons" });
   loading = el("p", {}, "Loading…");
   table = el("section", { className: "window table" }, title, seats, status, board, actions);
-  root.append(loading, table);
+  rules = el("div");
+  help = el("details", { className: "window help" }, el("summary", {}, "HELP"), rules);
+  root.append(loading, table, help);
 }
 
 // Sends an action based on the view on screen. The server rejects it if
@@ -64,8 +66,15 @@ export function render(theState) {
   const { room, connected } = state;
   loading.hidden = room !== null;
   table.hidden = room === null;
+  help.hidden = room === null;
   if (!room) return;
-  if (shown !== room.game) board.replaceChildren();
+  if (shown !== room.game) {
+    board.replaceChildren();
+    // Each game's rules are our own text, not something a player typed, so
+    // they may be HTML.
+    rules.innerHTML = games[room.game].help;
+    help.open = false;
+  }
   shown = room.game;
 
   title.textContent = room.title.toUpperCase();

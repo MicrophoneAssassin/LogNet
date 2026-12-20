@@ -180,3 +180,44 @@ export function render(root, room, connected, play) {
   // Handhelds move between buttons with a d-pad, so don't lose their place.
   if (focused) table.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
 }
+
+export const help = `
+<p>A trick-taking card game for two, with these house rules.</p>
+<h3>Goal</h3>
+<p>Be the first to 45 points. Scores are checked only at the end of a hand. If you are tied at 45 or more, play another hand until the tie breaks.</p>
+<h3>The deal</h3>
+<ul>
+  <li>Each player gets 5 cards. The next card is turned up, and its suit is trump for that hand.</li>
+  <li>The deal swaps every hand. The player who didn't deal leads the first trick, and after that whoever won the last trick leads.</li>
+</ul>
+<h3>Card order, high to low</h3>
+<p>The ace of hearts (A♥) is always a trump, and always the third-best one, whatever suit is trump.</p>
+<table>
+  <tr><th>Suit</th><th>High to low</th></tr>
+  <tr><td>♠ ♣ trump</td><td>5 J A♥ A K Q 2 3 4 6 7 8 9 10</td></tr>
+  <tr><td>♠ ♣</td><td>K Q J A 2 3 4 5 6 7 8 9 10</td></tr>
+  <tr><td>♦ trump</td><td>5 J A♥ A K Q 10 9 8 7 6 4 3 2</td></tr>
+  <tr><td>♦</td><td>K Q J 10 9 8 7 6 5 4 3 2 A</td></tr>
+  <tr><td>♥ trump</td><td>5 J A♥ K Q 10 9 8 7 6 4 3 2</td></tr>
+  <tr><td>♥</td><td>K Q J 10 9 8 7 6 5 4 3 2</td></tr>
+</table>
+<p>In black suits, low cards are better; in red suits, high cards are better.</p>
+<h3>Robbing</h3>
+<ul>
+  <li>Before the first trick, whoever holds the ace of trumps may swap any card from their hand for the turned-up card. When hearts are trump, A♥ is the ace of trumps.</li>
+  <li>If the turned-up card is itself an ace, the dealer may take it the same way.</li>
+  <li>Robbing is optional. Both players tap Ready every hand, so nobody can tell who was asked.</li>
+</ul>
+<h3>Playing a trick</h3>
+<ul>
+  <li>If a plain suit is led, follow suit or play a trump. If you can't follow suit, play anything.</li>
+  <li>If a trump is led, you must play a trump if you have one. But the 5 and J of trumps and A♥ can be held back when they outrank the trump that was led.</li>
+  <li>The highest trump wins the trick. With no trump in it, the highest card of the suit led wins.</li>
+  <li>Cards you can't play are greyed out, and trumps are tagged [TRUMP].</li>
+</ul>
+<h3>Scoring</h3>
+<ul>
+  <li>5 points for each trick you win.</li>
+  <li>5 more for winning the trick with the highest trump played that hand. If no trump was played, nobody gets this bonus.</li>
+</ul>
+`;

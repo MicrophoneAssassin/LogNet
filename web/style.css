@@ -216,9 +216,10 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .conflict { margin: 8px 0; padding: 10px; border: 2px solid var(--accent); }
 
 /* Ref */
-.ref table { width: 100%; border-collapse: collapse; }
-.ref th, .ref td { padding: 6px; border: 1px solid var(--border-hi); text-align: left; vertical-align: top; }
-.ref ul, .ref ol { margin: 4px 0 8px; padding-left: 24px; }
+.ref table, .help table { width: 100%; border-collapse: collapse; }
+.ref th, .ref td, .help th, .help td { padding: 6px; border: 1px solid var(--border-hi); text-align: left; vertical-align: top; }
+.help td:first-child { white-space: nowrap; }
+.ref ul, .ref ol, .help ul, .help ol { margin: 4px 0 8px; padding-left: 24px; }
 .ref label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
 
 /* Table */

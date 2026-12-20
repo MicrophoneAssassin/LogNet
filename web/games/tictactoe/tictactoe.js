@@ -38,3 +38,15 @@ export function render(root, { view, legal, title }, connected, play) {
     cell.onclick = () => play(i);
   });
 }
+
+export const help = `
+<h3>Goal</h3>
+<p>Get three of your marks in a row: across, down or corner to corner.</p>
+<h3>Playing</h3>
+<ul>
+  <li>X and O take turns. Tap an empty square to put your mark there.</li>
+  <li>The first move swaps between players from one game to the next.</li>
+</ul>
+<h3>End</h3>
+<p>The first to make a row of three wins, and the row lights up. If every square fills with no row, it's a draw.</p>
+`;

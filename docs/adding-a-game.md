@@ -51,13 +51,14 @@ All tests must pass with no compiler warnings.
 
 ## 4. The page
 
-`web/games/<id>/<id>.js` and `<id>.css`, listed in [web/games/catalog.js](../web/games/catalog.js). The module exports `file`, `seatLabels`, `status(room)` and `render(root, room, connected, play)`; see the comment at the top of the catalog.
+`web/games/<id>/<id>.js` and `<id>.css`, listed in [web/games/catalog.js](../web/games/catalog.js). The module exports `file`, `seatLabels`, `status(room)`, `render(root, room, connected, play)` and `help`; see the comment at the top of the catalog.
 
 - `file` is an 8.3-style title such as `YACHT.EXE`.
 - Build the DOM once, then only update it in `render()`, as Four in a Row does. Link the CSS from the module.
 - Use the CSS variables from [web/style.css](../web/style.css) only. Night Mode turns everything red, so tell players and pieces apart by shape or text, never by color alone.
 - Touch targets at least 44px. Check it fits at 375px wide without scrolling sideways.
 - Give buttons `aria-label`s that say what tapping does or what's in the cell.
+- **Help is required.** `help` is the full rules as an HTML string, shown in a HELP box under the table. Use `<h3>` headings (Goal, Playing, End or Scoring, plus whatever the game needs), short `<p>`s and `<ul>` lists, and a `<table>` only if it fits at 375px. Write for a person who has never played: how to win, what a turn is, how to do it on this page, how it ends and how it scores. Any house rule or variant this version uses goes in too. The rules in `core/` and the help must agree.
 - Dice: the first dice game builds `web/games/dice.js` for drawing dice, so the later ones can reuse it.
 
 ## 5. Try it in the simulator
@@ -72,6 +73,7 @@ Then preview `sim` at mobile size (375x812) and check:
 
 - A full game against a bot.
 - A full game between two tabs, the second opened with `?player=2`.
+- The HELP box opens, reads well and doesn't scroll sideways.
 - No errors in the browser console.
 
 ## 6. Docs and commit

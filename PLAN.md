@@ -24,7 +24,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 - [x] **3b. Seats and bots (optional).** Tables of 2 to 4 seats, where each seat is a human or a bot. See "Rooms" and "Bots" in [docs/design.md](docs/design.md).
   Done when: both existing games play as before, a bot can fill a seat in each, and bot-vs-bot games run in the native tests.
 - [ ] **3c. More games (optional).** Build games from [docs/games.md](docs/games.md), each with a bot, following [docs/adding-a-game.md](docs/adding-a-game.md). Pause at a clean point when the boards arrive.
-  Done when: each game plays through in the simulator against a bot and in two tabs, and its tests pass.
+  Done when: each game plays through in the simulator against a bot and in two tabs, its tests pass, and its HELP box has the full rules.
 
   The simpler games go first, one per chat on Sonnet, in this order. Tick each one off here when it's committed.
   - [x] Four in a Row
