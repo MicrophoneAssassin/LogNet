@@ -6,6 +6,25 @@ An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the r
 
 So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s, each playable against a bot (phases 1 to 3b). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
+## Gallery
+
+Screenshots from the PC simulator, at phone size.
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/screenshots/arcade.jpg" width="200" alt="Arcade"><br>Arcade</td>
+    <td align="center"><img src="docs/screenshots/start-menu.jpg" width="200" alt="Start menu"><br>Start menu</td>
+    <td align="center"><img src="docs/screenshots/forty-fives.jpg" width="200" alt="45s"><br>45s</td>
+    <td align="center"><img src="docs/screenshots/tictactoe.jpg" width="200" alt="Tic-Tac-Toe"><br>Tic-Tac-Toe</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/notes.jpg" width="200" alt="Notes"><br>Notes</td>
+    <td align="center"><img src="docs/screenshots/config.jpg" width="200" alt="Config"><br>Config</td>
+    <td align="center"><img src="docs/screenshots/night-mode.jpg" width="200" alt="Night Mode"><br>Night Mode</td>
+    <td></td>
+  </tr>
+</table>
+
 ## Play on this PC
 
 ```powershell
