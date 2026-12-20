@@ -7,6 +7,7 @@ a folder name, so dropping them is safe. Only this build is affected.
 
 import os
 import shutil
+import sys
 
 Import("env")  # noqa: F821 - provided by PlatformIO
 
@@ -18,6 +19,7 @@ if not shutil.which("g++"):
     print("No C++ compiler (g++) on PATH. Open a new terminal, or see README.md.")
     env.Exit(1)  # noqa: F821
 
-# PlatformIO drops "-static" from build_flags. Without it the programs would
-# need the compiler's DLLs on PATH to run.
-env.Append(LINKFLAGS=["-static"])  # noqa: F821
+# PlatformIO drops "-static" from build_flags. Without it the Windows programs
+# would need the compiler's DLLs on PATH to run. macOS can't link fully static.
+if sys.platform == "win32":
+    env.Append(LINKFLAGS=["-static"])  # noqa: F821

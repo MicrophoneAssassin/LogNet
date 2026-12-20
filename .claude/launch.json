@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "sim",
-      "runtimeExecutable": ".venv/Scripts/python.exe",
-      "runtimeArgs": ["sim/host.py", "--no-build"],
+      "runtimeExecutable": "uv",
+      "runtimeArgs": ["run", "python", "sim/host.py", "--no-build"],
       "port": 8045
     }
   ]

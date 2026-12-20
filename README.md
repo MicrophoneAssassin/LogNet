@@ -33,6 +33,8 @@ Screenshots from the PC simulator, at phone size.
 uv run python sim/host.py
 ```
 
+The same command works on macOS. Install the Xcode command line tools (`xcode-select --install`) and [uv](https://docs.astral.sh/uv/) first.
+
 Open the two addresses it prints in two browser tabs. `?player=2` gives the second tab its own identity; without it, both tabs are the same player. `Ctrl+C` stops the simulator, and the game carries on when you start it again.
 
 To play alone, sit down and tap "Add bot" on the other seat.
