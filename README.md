@@ -4,7 +4,7 @@
 
 An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
 
-So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, the card game 45s and Four in a Row, each playable against a bot (phases 1 to 3b, and 3c under way). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
+So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, the card game 45s, Four in a Row and the dice game Yacht, each playable against a bot (phases 1 to 3b, and 3c under way). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
 ![LogNet hardware to scale: a quarter, an ESP32-S3-DevKitC-1 board and a 16 inch campfire log](docs/hardware-scale.svg)
 

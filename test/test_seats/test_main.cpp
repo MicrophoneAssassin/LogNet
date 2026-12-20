@@ -139,6 +139,7 @@ static void playThrough(const char* game, int steps) {
   Fixture f(game);
   f.seat(1, "sit", 1);
   f.seat(1, "bot", 0);
+  if (f.state() == "waiting") check("", f.act(1, "start"));  // a table that could take more players waits
   while (f.state() != "over") {
     TEST_ASSERT_TRUE_MESSAGE(--steps > 0, "the game never ends");
     f.restart();
@@ -160,6 +161,7 @@ static void playThrough(const char* game, int steps) {
 void test_tictactoe_against_a_bot() { playThrough("tictactoe", 20); }
 void test_forty_fives_against_a_bot() { playThrough("forty_fives", 2000); }
 void test_four_in_a_row_against_a_bot() { playThrough("four_in_a_row", 50); }
+void test_yacht_against_a_bot() { playThrough("yacht", 300); }
 
 void test_summary_stays_before_a_bot_deals() {
   Fixture f("forty_fives");
@@ -298,6 +300,7 @@ int main() {
   RUN_TEST(test_tictactoe_against_a_bot);
   RUN_TEST(test_forty_fives_against_a_bot);
   RUN_TEST(test_four_in_a_row_against_a_bot);
+  RUN_TEST(test_yacht_against_a_bot);
   RUN_TEST(test_summary_stays_before_a_bot_deals);
   RUN_TEST(test_swapping_people_and_bots);
   RUN_TEST(test_table_of_four_fills_up);

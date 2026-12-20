@@ -1,0 +1,16 @@
+.yacht { display: grid; gap: 10px; }
+.yacht-dice { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.yacht-dice button { display: grid; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px; color: inherit; font: 11px/1 var(--mono); text-align: center; }
+.yacht-dice button:not(:disabled) { border-color: var(--accent); }
+.yacht-dice small { min-height: 11px; }
+.yacht-roll { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.yacht-roll button { min-height: 44px; padding: 6px 14px; color: inherit; font: inherit; }
+.yacht-roll button:not(:disabled) { border-color: var(--accent); }
+.yacht-sheet { width: 100%; border-collapse: collapse; font-size: 14px; }
+.yacht-sheet th, .yacht-sheet td { padding: 2px 3px; border: 1px solid var(--border-hi); text-align: center; }
+.yacht-sheet th:first-child { text-align: left; font-weight: normal; }
+.yacht-sheet thead th { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
+.yacht-sheet thead th.on-turn::before { content: "\25B6 "; }
+.yacht-sheet td button { width: 100%; min-width: 44px; min-height: 44px; padding: 0; color: inherit; font: bold 14px/1 var(--mono); border-color: var(--accent); }
+.yacht-sheet tfoot th, .yacht-sheet tfoot td { font-weight: bold; }
+.yacht-sheet tr.sub th, .yacht-sheet tr.sub td { color: inherit; font-size: 12px; opacity: 0.85; }

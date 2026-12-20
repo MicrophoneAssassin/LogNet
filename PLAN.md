@@ -2,7 +2,7 @@
 
 An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats, but the games so far are all for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row is done, Yacht is next in the queue below. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row and Yacht are done, Farkle is next in the queue below. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -28,8 +28,8 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
   The simpler games go first, one per chat on Sonnet, in this order. Tick each one off here when it's committed.
   - [x] Four in a Row
-  - [ ] Yacht: the first dice game and the first real table of 3-4. Builds `web/games/dice.js`.
-  - [ ] Farkle: reuses the dice.
+  - [x] Yacht: the first dice game and the first real table of 3-4. Builds `web/games/dice.js`.
+  - [ ] Farkle: reuses the dice (`web/games/dice.js`).
   - [ ] Nine Men's Morris: a mill removes a piece, so a turn can need two choices.
   - [ ] Hex: the bot needs a shortest-path measure, since plain search is weak on Hex.
   - [ ] Mancala (Kalah)
