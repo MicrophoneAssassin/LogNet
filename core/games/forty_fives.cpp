@@ -175,7 +175,7 @@ void FortyFives::start(int players, int starter, GameContext& ctx) {
   players_ = players;
   for (int side = 0; side < kMaxSeats; side++) scores_[side] = last_[side] = 0;
   hadLast_ = redealt_ = false;
-  // The starter sits on the dealer's left, so bids and leads first.
+  // The starter sits on the dealer's left, so bids first.
   deal((starter + players - 1) % players, &ctx);
 }
 
@@ -318,7 +318,7 @@ bool FortyFives::doPlay(int seat, Card card) {
 }
 
 int FortyFives::trickLeader(int trick) const {
-  return trick == 0 ? next(dealer_) : trickWinner(trick - 1);
+  return trick == 0 ? bidder() : trickWinner(trick - 1);  // the bidder leads first
 }
 
 int FortyFives::trickWinner(int trick) const {

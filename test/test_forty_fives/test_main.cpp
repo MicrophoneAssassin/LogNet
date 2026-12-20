@@ -436,7 +436,7 @@ void test_bidder_takes_the_kitty() {
   TEST_ASSERT_EQUAL_STRING("[2,1,0]", text(seen["drew"]).c_str());
   checkInts(seen["counts"], {5, 5, 5});
   TEST_ASSERT_EQUAL_STRING("play", seen["phase"]);
-  TEST_ASSERT_EQUAL(0, seen["turn"].as<int>());  // the dealer's left leads
+  TEST_ASSERT_EQUAL(1, seen["turn"].as<int>());  // the bidder leads, not the dealer's left
 }
 
 void test_draw_order_skips_the_bidder() {
@@ -450,7 +450,7 @@ void test_draw_order_skips_the_bidder() {
     discard(game, seat == 2 ? "9S 8S 10S" : "");
     TEST_ASSERT_EQUAL(0, view(game)["drew"][seat].as<int>());
   }
-  TEST_ASSERT_EQUAL(0, turn(game));
+  TEST_ASSERT_EQUAL(2, turn(game));  // the bidder leads
 }
 
 // --- Playing and scoring ---
@@ -517,7 +517,7 @@ void test_no_trump_played() {
   checkInts(seen["scores"], {25, 0});
 }
 
-// Partners score together, and the dealer's left leads.
+// Partners score together, and the bidder leads.
 void test_partnerships() {
   Setup setup{4, 3, {"5H 2S 3S 4S 6S", "7C 8C 9C 10C QC", "JH KH QH 10H 9H", "2D 3D 4D 5D 6D"}, "7S 8S 9S"};
   FortyFives game = setup.game();

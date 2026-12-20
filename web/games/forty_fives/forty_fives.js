@@ -280,7 +280,7 @@ export const help = `
 <p>In black suits, low cards are better; in red suits, high cards are better.</p>
 <h3>Playing a trick</h3>
 <ul>
-  <li>The player on the dealer's left leads the first trick, and after that whoever won the last trick leads.</li>
+  <li>The bidder leads the first trick, and after that whoever won the last trick leads.</li>
   <li>If a plain suit is led, follow suit or play a trump. If you can't follow suit, play anything.</li>
   <li>If a trump is led, you must play a trump if you have one. But the 5 and J of trumps and A♥ can be held back when they outrank the trump that was led.</li>
   <li>The highest trump wins the trick. With no trump in it, the highest card of the suit led wins.</li>

@@ -70,7 +70,7 @@ class FortyFives : public Game {
   bool doPlay(int seat, ff::Card card);
   std::vector<ff::Card> playableNow(int seat) const;
 
-  // Everything about the tricks follows from the dealer and the cards played.
+  // Everything about the tricks follows from the bidder and the cards played.
   int trickLeader(int trick) const;
   int trickWinner(int trick) const;
   int playerOf(int index) const;  // who plays, or played, the card at `index`

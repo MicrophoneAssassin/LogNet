@@ -22,7 +22,7 @@ LogNet plays Auction 45s, not plain 45s with a turned-up trump. House rules conf
 
 **Playing to a trick**
 
-- The player on the dealer's left leads the first trick; after that, the trick winner leads. Not yet confirmed: some tables have the bidder lead.
+- The bidder leads the first trick **(confirmed)**; after that, the trick winner leads.
 - Non-trump led: follow suit or play a trump. If you can't follow suit, play anything.
 - Trump led (A♥ always counts as a trump): play a trump if you have one, with one exception. A 5 of trumps, J of trumps or A♥ that outranks the **led** card may be held back.
 - So if every trump you hold may be held back, any card is legal. Otherwise you must play a trump, and any trump will do.
