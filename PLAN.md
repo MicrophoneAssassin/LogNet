@@ -1,6 +1,6 @@
 # LogNet project plan
 
-An offline arcade and camp utility hub for 2 to 4 players. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones and handhelds connect with a browser. No internet or cell service is needed.
+An offline arcade and camp utility hub, built mainly for two players. Tables of 3 to 4 are planned for later. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
 Status: phases 1 to 3 finished 2026-12-20. Next: phase 4. See README.md for how to run it.
 
@@ -12,7 +12,8 @@ This file replaces the original Gemini brief. Where they differ, follow this fil
 - Ports: `COM` (UART) for flashing and serial, `USB` (native). Either can take power.
 - Onboard WS2812 LED on GPIO 48, on some boards GPIO 38. Pin is one constant. **Off at boot.**
 - GPIO 35, 36 and 37 belong to the octal PSRAM. Don't use them.
-- Clients: iPhone and Android phones, Anbernic RG405M (Android), Anbernic RG40XXH (MuOS).
+- Web clients: iPhone and Android phones. The web games don't need to support the handhelds' browsers.
+- Handhelds: Anbernic RG405M (Android) and Anbernic RG40XXH (MuOS). They only join the Wi-Fi for RetroArch netplay.
 - Power: Anker PowerCore Essential 20000 (Amazon B07S829LBX) to start. See "Power".
 - No deadline. The first trip is a while off.
 
@@ -28,7 +29,7 @@ This file replaces the original Gemini brief. Where they differ, follow this fil
 | Service worker | None | Needs HTTPS or loopback. Use HTTP caching with versioned asset URLs |
 | Home screen | Manifest, icon and Apple meta tags; full-screen button on Android | Gets most of the PWA feel over plain HTTP |
 | Saving | Snapshot to LittleFS after each move or hand | PSRAM is lost when power drops |
-| Wi-Fi | SSID `LogNet`, WPA2 password, 8 clients allowed | Keeps neighbors off; the usual default of 4 clients is too tight. A full 4-seat table plus spectators needs the headroom; test the real limit in phase 4 |
+| Wi-Fi | SSID `LogNet`, WPA2 password, 8 clients allowed | Keeps neighbors off; the usual default of 4 clients is too tight |
 | Updates | Two app slots, so firmware can be updated over Wi-Fi | No cable needed once it's in the case |
 
 Browser features that also need a secure page, so don't rely on them: screen wake lock, `crypto.randomUUID`, the modern clipboard API. Phones will sleep during the other player's turn, so reconnecting has to be excellent.
@@ -51,9 +52,9 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 **Simulator:** the core compiles to a PC program that exchanges one JSON message per line over stdin/stdout. A Python script serves `web/` and bridges WebSockets to it.
 
-**Game interface:** player range, start (given the seat count), legal moves, apply move, view for a given player, save, restore. Clock and random numbers are passed in so tests are repeatable. The firmware uses the ESP32 hardware random generator for shuffling.
+**Game interface:** start, legal moves, apply move, view for a given player, save, restore. Clock and random numbers are passed in so tests are repeatable. The firmware uses the ESP32 hardware random generator for shuffling.
 
-**Rooms:** one table per game with 2 to 4 seats. Each game declares its own `minPlayers`/`maxPlayers` (Tic-Tac-Toe 2 to 2, 45s 2 to 2 for now), and the room's seat count is chosen within that range when the table is created. Seats are numbered from 0. Spectators don't count against the limit; they see public information only. Config has a "free this seat" action for a lost or replaced phone. Whether several tables can run at once is still open (see below).
+**Rooms:** one table per game with two seats. Extra devices can watch, seeing public information only. Config has a "free this seat" action for a lost or replaced phone. Later, rooms will grow to 2 to 4 seats; see "Later" for the plan. Don't add more two-seat assumptions than needed in new code.
 
 **Identity:** a player picks a name once. The phone keeps a random token in local storage and sends it on every connect.
 
@@ -88,8 +89,6 @@ WebSocket care: call `cleanupClients()` about once a second, close a client whos
 The Wi-Fi password lives in a file that Git ignores, with an example file committed.
 
 ## 45s rules
-
-These rules are for exactly two players. A 3-4 player version (partnerships or solo, robbing, first lead, scoring target) is undecided and listed under Later.
 
 House rules confirmed by Casey are marked **(confirmed)**. No authoritative source was found for this exact two-player version. Ranking, robbing and reneging were compared with pagat.com's closely related Twenty-Five.
 
@@ -157,7 +156,7 @@ Two unknowns need measuring: how much the board draws, and whether the Anker sta
 - Test the Anker before buying anything. Run it overnight with no phones connected, which is the worst case.
 - If it shuts off, try its low-current mode if it has one, then a small USB keep-alive load, then a bank with a true "always on" mode (Voltaic is the lead, not yet verified).
 - TX power has Low / Medium / High. Treat it as a range setting until measurements show it saves power. Lower draw can also make shutoff more likely.
-- A cheap inline USB power meter is the one useful purchase. Get one that passes low currents accurately.
+- An inline USB power meter is already bought and arrives with the boards. Check that it reads low currents accurately before trusting the overnight numbers.
 
 ## Phases
 
@@ -176,17 +175,17 @@ Done when: an iPhone and an Android phone finish a 45s match, and it resumes aft
 **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
 Done when: it runs a full night unattended and both handhelds complete a netplay session.
 
-**Seat generalization (new, before phase 4).** Rework the core from fixed seats 0 and 1 to a seat count of 2 to 4: game interface, rooms, protocol, simulator, and the Tic-Tac-Toe and 45s code and tests. Behaviour of both games must not change.
-Done when: all existing tests pass unchanged in meaning, rooms can be created with 2 to 4 seats in tests, and the two games still play through in two tabs.
+**Later:**
 
-**Later:** Battleship, other games, a 3-4 player 45s variant once its rules are decided, a 3-4 player game to use the larger tables, turn indicator on the LED.
+- Other games, to be chosen, and a turn indicator on the LED.
+- 3-4 player tables. This means reworking the core from fixed seats 0 and 1 to a seat count of 2 to 4 (game interface with `minPlayers`/`maxPlayers`, rooms, protocol, simulator, and both games and their tests), with no change to how the two-player games play. Spectators would sit outside the seat limit. Check the 8-client Wi-Fi limit against a full table plus spectators.
+- A 3-4 player 45s variant, once its rules are decided: partnerships or solo, robbing, first lead, scoring target. The current rules are two-player only.
+- Whether several tables can run at once. Currently one table per game.
 
 ## Still open
 
 The boards and the Wi-Fi password are needed for phase 4.
 
-- Can several tables run at once, or one table per game? Currently one.
-- 3-4 player 45s rules: partnerships or solo, robbing, first lead, scoring target.
 - Wi-Fi password: Casey picks one before phase 4.
 - Which board LED pin is correct: check in phase 4.
 - Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
