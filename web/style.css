@@ -154,7 +154,8 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 /* Table */
 #status { min-height: 1.45em; }
 @media (min-width: 480px) and (max-height: 560px) {
-  /* Handhelds: seats side by side, so the whole board fits. */
+  /* Handhelds: seats side by side and no second title, so the board fits. */
+  .window.table > h2 { display: none; }
   .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
   .seats .row { border: 0; }
 }

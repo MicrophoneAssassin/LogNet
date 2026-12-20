@@ -15,7 +15,7 @@ export function create(root, theApp) {
   board = el("div");
   actions = el("div", { className: "buttons" });
   loading = el("p", {}, "Loading…");
-  table = el("section", { className: "window" }, title, seats, status, board, actions);
+  table = el("section", { className: "window table" }, title, seats, status, board, actions);
   root.append(loading, table);
 }
 

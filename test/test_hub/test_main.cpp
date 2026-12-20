@@ -8,6 +8,8 @@ static const std::string ANN = "ann-token-0123456789";
 static const std::string BOB = "bob-token-0123456789";
 static const std::string CAT = "cat-token-0123456789";
 
+constexpr int kTicTacToe = 1;  // its place in the game list
+
 void setUp() {}
 void tearDown() {}
 
@@ -292,16 +294,16 @@ void test_hub_lists_games_and_people() {
   f.sit(2, 0);
   f.say(1, "{\"t\":\"sit\",\"seat\":1,\"game\":\"tictactoe\"}");  // without opening it
   hub = f.host.last(2, "hub");
-  TEST_ASSERT_TRUE(hub["games"][0]["yourTurn"].as<bool>());
+  TEST_ASSERT_TRUE(hub["games"][kTicTacToe]["yourTurn"].as<bool>());
   hub = f.host.last(1, "hub");
-  TEST_ASSERT_EQUAL_STRING("playing", hub["games"][0]["state"]);
-  TEST_ASSERT_FALSE(hub["games"][0]["yourTurn"].as<bool>());
+  TEST_ASSERT_EQUAL_STRING("playing", hub["games"][kTicTacToe]["state"]);
+  TEST_ASSERT_FALSE(hub["games"][kTicTacToe]["yourTurn"].as<bool>());
 
   f.hub->disconnected(2);
   f.hub->disconnected(3);
   hub = f.host.last(1, "hub");
   TEST_ASSERT_EQUAL(1, hub["people"].size());
-  TEST_ASSERT_FALSE(hub["games"][0]["seats"][0]["online"].as<bool>());
+  TEST_ASSERT_FALSE(hub["games"][kTicTacToe]["seats"][0]["online"].as<bool>());
 
   f.say(1, "{\"t\":\"leave\",\"game\":\"chess\"}");
   TEST_ASSERT_EQUAL_STRING("no_such_game", f.error(1).c_str());

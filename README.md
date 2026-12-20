@@ -2,7 +2,7 @@
 
 An offline two-player arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for decisions and phases.
 
-So far: the game core, a PC simulator, Tic-Tac-Toe, and the hub with Arcade, Notes, Ref and Config (phases 1 and 2).
+So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s (phases 1 to 3). The house rules for 45s are in PLAN.md.
 
 ## Play on this PC
 

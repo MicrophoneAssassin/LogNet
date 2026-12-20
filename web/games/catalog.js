@@ -5,6 +5,7 @@
 //   status(room) one line saying whose turn it is or who won
 //   render(root, room, connected, play)   draws the game; play(move) sends a move
 
+import * as forty_fives from "./forty_fives/forty_fives.js";
 import * as tictactoe from "./tictactoe/tictactoe.js";
 
-export const games = { tictactoe };
+export const games = { forty_fives, tictactoe };

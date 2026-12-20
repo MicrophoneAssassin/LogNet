@@ -2,7 +2,7 @@
 
 An offline two-player arcade and camp utility hub. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones and handhelds connect with a browser. No internet or cell service is needed.
 
-Status: phases 1 and 2 finished 2026-12-20. Next: phase 3. See README.md for how to run it.
+Status: phases 1 to 3 finished 2026-12-20. Next: phase 4. See README.md for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow this file.
 
@@ -103,7 +103,7 @@ House rules confirmed by Casey are marked **(confirmed)**. No authoritative sour
 
 **Robbing:** before the first trick, whoever holds the ace of trumps may swap any other card for the turned-up card. This includes the dealer **(confirmed)**. If the turned-up card is itself the ace, the dealer may take it in exchange for any card. Robbing is optional. When hearts are trump, A♥ is the ace of trumps.
 
-Both players tap "Ready" on every hand, and only an eligible player also sees Rob / Keep. That way the prompt never reveals who holds the ace.
+Both players tap "Ready" on every hand, and only an eligible player also sees Rob / Keep. That way the prompt never reveals who holds the ace. Robbing itself is done in the open: the other player sees that the turned-up card was taken, but not which card was given up.
 
 **Playing to a trick**
 
@@ -118,7 +118,7 @@ Both players tap "Ready" on every hand, and only an eligible player also sees Ro
 
 **Required tests:** every ranking table; robbing by each player, with the ace turned up, and with hearts as trump; holding back against lower and higher led trumps; A♥ led when hearts aren't trump; hands with no trump; 15-15 splits and ties; no hidden card in any opponent or spectator view; save and restore at every step; thousands of random full matches without an illegal state.
 
-**Interface:** large sharp-cornered cards in text/SVG, a clear trump banner, a `[TRUMP]` tag on trump cards including A♥, illegal cards greyed out, and a summary after each hand.
+**Interface:** large sharp-cornered cards in text/SVG, a clear trump banner, a `[TRUMP]` tag on trump cards including A♥, illegal cards greyed out, and a summary after each hand, which stays until the next dealer deals.
 
 ## Hub and style
 
@@ -165,7 +165,7 @@ Done when: tests pass, and two browser tabs finish a game, including a refresh m
 **2. Hub (done).** Theme, Night Mode, Arcade, Notes, Ref, Config, reconnect handling.
 Done when: every screen works at phone size, two tabs share notes live, and settings persist.
 
-**3. 45s.** Rules and tests first, then the table.
+**3. 45s (done).** Rules and tests first, then the table.
 Done when: all the tests above pass, and a full match plays through in two tabs.
 
 **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
@@ -174,13 +174,11 @@ Done when: an iPhone and an Android phone finish a 45s match, and it resumes aft
 **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
 Done when: it runs a full night unattended and both handhelds complete a netplay session.
 
-If the boards arrive during phases 1-3, run phase 4's bare test early. It removes the biggest technical risk.
-
 **Later:** Battleship, other games, turn indicator on the LED.
 
 ## Still open
 
-None of these block phase 3.
+The boards and the Wi-Fi password are needed for phase 4.
 
 - Wi-Fi password: Casey picks one before phase 4.
 - Which board LED pin is correct: check in phase 4.
