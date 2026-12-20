@@ -2,7 +2,7 @@
 
 An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats, but the games so far are all for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row is done, Yacht is next. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row is done, Yacht is next in the queue below. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -23,8 +23,21 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
   Done when: all the required tests pass, and a full match plays through in two tabs.
 - [x] **3b. Seats and bots (optional).** Tables of 2 to 4 seats, where each seat is a human or a bot. See "Rooms" and "Bots" in [docs/design.md](docs/design.md).
   Done when: both existing games play as before, a bot can fill a seat in each, and bot-vs-bot games run in the native tests.
-- [ ] **3c. More games (optional).** Build games from [docs/games.md](docs/games.md), in its ranked order, each with a bot. Pause at a clean point when the boards arrive.
+- [ ] **3c. More games (optional).** Build games from [docs/games.md](docs/games.md), each with a bot, following [docs/adding-a-game.md](docs/adding-a-game.md). Pause at a clean point when the boards arrive.
   Done when: each game plays through in the simulator against a bot and in two tabs, and its tests pass.
+
+  The simpler games go first, one per chat on Sonnet, in this order. Tick each one off here when it's committed.
+  - [x] Four in a Row
+  - [ ] Yacht: the first dice game and the first real table of 3-4. Builds `web/games/dice.js`.
+  - [ ] Farkle: reuses the dice.
+  - [ ] Nine Men's Morris: a mill removes a piece, so a turn can need two choices.
+  - [ ] Hex: the bot needs a shortest-path measure, since plain search is weak on Hex.
+  - [ ] Mancala (Kalah)
+  - [ ] Shut the Box: two seats; alone means against a bot.
+  - [ ] Mastermind / Bulls and Cows: the code stays hidden from the breaker.
+  - [ ] Dots and Boxes: completing a box earns another turn.
+
+  Saved for Opus, since their rules or bots are harder to get right: Cribbage, Gin Rummy, Love Letter-style, Liar's Dice, Euchre, Hanabi-style and the rest of the trick-taking games.
 - [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
   Done when: an iPhone and an Android phone finish a 45s match, and it resumes after the plug is pulled.
 - [ ] **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.

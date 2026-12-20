@@ -68,8 +68,6 @@ winget install --id BrechtSanders.WinLibs.POSIX.UCRT --exact --version 16.2.0-14
 
 ## Add a game
 
-1. Implement `core/game.h` in `core/games/`, with a bot if it can have one, and add it to `core/games/catalog.h`.
-2. Add its page module in `web/games/<id>/` and list it in `web/games/catalog.js`.
-3. Add tests in `test/test_<id>/`. `test/support/bots.h` plays bots against each other.
+Follow [docs/adding-a-game.md](docs/adding-a-game.md): rules and a bot in `core/games/`, tests in `test/`, a page module in `web/games/`. The next games are queued in [PLAN.md](PLAN.md), phase 3c.
 
 The messages between browser and server are listed in `core/hub.h`.

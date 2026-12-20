@@ -1,0 +1,82 @@
+# Adding a game
+
+Part of the [roadmap](../PLAN.md). The checklist for one game from [games.md](games.md), start to commit, written so a fresh chat can follow it without the history. Copy the closest existing game rather than starting blank:
+
+| Copy from | When the new game has |
+|---|---|
+| Four in a Row (`four_in_a_row`) | A board, open information, a search bot |
+| 45s (`forty_fives`) | Cards, hidden hands, several phases, a heuristic bot |
+| Tic-Tac-Toe (`tictactoe`) | Nothing more than a tiny board |
+
+## 1. Rules in the core
+
+`core/games/<id>.h` and `.cpp`, implementing `Game` from [core/game.h](../core/game.h).
+
+- **id:** short snake_case, such as `yacht` or `nine_mens_morris`. The table is saved as `room_<id>`, so keep it short and never rename it after release.
+- **Seats:** override `minPlayers()` and `maxPlayers()` for 2 to 4. One person plays alone by adding bots; one-seat tables are not supported. If the player count can vary, `save()` must include it.
+- **Moves** are small JSON values: a number, or a short string or object. `apply()` returns false and changes nothing for anything illegal, including the wrong type.
+- **Randomness** comes only from `ctx.next()`: dice, shuffles, deals. Never `rand()` or a clock, or the tests stop being repeatable.
+- **Hidden information** stays out of `view()` for anyone who shouldn't see it: other hands, a secret code, the deck. `save()` writes everything, secrets included.
+- **restore()** checks the data really describes a reachable state and returns false otherwise. Look at `FourInARow::restore` for the kind of checks.
+- **Register it** at the end of `addAllGames()` in [core/games/catalog.h](../core/games/catalog.h). Adding at the end keeps the Arcade order and `kTicTacToe` in the hub tests stable.
+
+## 2. The bot
+
+A plain function given only that seat's view and the legal moves; see the comment on `Bot` in `game.h`.
+
+- It must be **beatable** by a person who pays attention, and should still beat random play nearly always.
+- Choose between equally good moves with `ctx.next()`, so games vary.
+- Keep each move to a few milliseconds on a PC. The ESP32 is far slower and runs bots inside `Hub::tick()`. Four in a Row's 4-deep alpha-beta search is a sensible ceiling.
+- Override `botPauseMs()` only if the default second feels wrong, such as a dice roll people want to see.
+
+## 3. Tests
+
+`test/test_<id>/test_main.cpp`. Start from [test/test_four_in_a_row/test_main.cpp](../test/test_four_in_a_row/test_main.cpp), whose helpers (`play`, `legal`, `view`, `saved`, `restore`) carry over. Cover at least:
+
+- Who starts, and that only the player to move has legal moves.
+- Bad moves rejected with the saved state unchanged.
+- Every way the game ends: each kind of win, draws, scoring edge cases.
+- `restore()` rejecting nonsense, and an older save shape if one exists.
+- 2000 random games, saved and restored before every move.
+- Bot cases: takes a win, blocks a loss, plus one rule the game is known for.
+- Bot against `randomMove` from [test/support/bots.h](../test/support/bots.h), with a win-rate floor, and bot against bot to the end.
+
+Also add a `playThrough("<id>", steps)` test to [test/test_seats/test_main.cpp](../test/test_seats/test_main.cpp): a person against the bot with a power cut before every step.
+
+```powershell
+uv run pio test -e test
+```
+
+All tests must pass with no compiler warnings.
+
+## 4. The page
+
+`web/games/<id>/<id>.js` and `<id>.css`, listed in [web/games/catalog.js](../web/games/catalog.js). The module exports `file`, `seatLabels`, `status(room)` and `render(root, room, connected, play)`; see the comment at the top of the catalog.
+
+- `file` is an 8.3-style title such as `YACHT.EXE`.
+- Build the DOM once, then only update it in `render()`, as Four in a Row does. Link the CSS from the module.
+- Use the CSS variables from [web/style.css](../web/style.css) only. Night Mode turns everything red, so tell players and pieces apart by shape or text, never by color alone.
+- Touch targets at least 44px. Check it fits at 375px wide without scrolling sideways.
+- Give buttons `aria-label`s that say what tapping does or what's in the cell.
+- Dice: the first dice game builds `web/games/dice.js` for drawing dice, so the later ones can reuse it.
+
+## 5. Try it in the simulator
+
+The `sim` launch configuration runs with `--no-build`, so build the core first:
+
+```powershell
+uv run pio run -e sim
+```
+
+Then preview `sim` at mobile size (375x812) and check:
+
+- A full game against a bot.
+- A full game between two tabs, the second opened with `?player=2`.
+- No errors in the browser console.
+
+## 6. Docs and commit
+
+- [games.md](games.md): move the game from "Ranked" to "Done" with phase 3c, and renumber the ranked list.
+- [PLAN.md](../PLAN.md): update the status line and the next game in the phase 3c queue.
+- [README.md](../README.md): add the game to the "So far" line.
+- One commit per game, such as `Add Yacht with an odds bot (phase 3c)`, on `main`. Don't push or tag unless asked.
