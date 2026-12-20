@@ -26,7 +26,9 @@ class FakeHost : public Host {
     return true;
   }
   uint32_t random() override { return nextRandom; }
-  uint32_t nowMs() override { return 0; }
+  uint32_t nowMs() override { return now; }
+  void setLed(bool on) override { led = on; }
+  void setTxPower(TxPower power) override { tx = power; }
   void log(const std::string& text) override { logs.push_back(text); }
 
   // Newest message of a type sent to a client; null if there is none.
@@ -45,5 +47,8 @@ class FakeHost : public Host {
   std::map<std::string, std::string> files;
   std::vector<std::string> logs;
   uint32_t nextRandom = 0;
+  uint32_t now = 0;
+  bool led = true;  // so a test notices if nobody turns it off
+  TxPower tx = TxPower::Low;
   bool failSaves = false;
 };

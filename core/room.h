@@ -8,6 +8,7 @@
 
 #include "game.h"
 #include "host.h"
+#include "saved.h"
 
 // One table: a game, two seats, and a version number that goes up whenever the
 // game or the seating changes. Every change is saved before it is announced.
@@ -36,6 +37,9 @@ class Room {
   bool rename(const std::string& token, const std::string& name);
 
   void describe(const std::string& token, const IsOnline& online, JsonObject out) const;
+  // The short version for the game list.
+  void summarize(const std::string& token, const IsOnline& online, JsonObject out) const;
+  bool saved() const { return file_.ok(); }
 
  private:
   struct Seat {
@@ -47,15 +51,16 @@ class Room {
   bool full() const { return seats_[0].taken() && seats_[1].taken(); }
   bool playing() const { return started_ && full() && !game_->over(); }
   const char* state() const;
-  std::string storageKey() const { return std::string("room_") + id(); }
+  void describeCommon(const std::string& token, const IsOnline& online, JsonObject out) const;
   GameContext context();
   void startGame();
   void clearSeat(int seat);
   void commit();  // bump the version and save
-  bool restore(const std::string& data);
+  bool restore(JsonObjectConst in);
 
   std::unique_ptr<Game> game_;
   Host& host_;
+  Saved file_;
   Seat seats_[2];
   uint32_t version_ = 0;
   bool started_ = false;

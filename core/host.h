@@ -3,6 +3,8 @@
 #include <cstdint>
 #include <string>
 
+enum class TxPower { Low, Medium, High };
+
 // Everything the core needs from the machine it runs on. The simulator, the
 // firmware and the tests each provide one. Nothing in core/ may include
 // Arduino headers.
@@ -16,6 +18,9 @@ class Host {
   // go at any moment.
   virtual bool save(const std::string& key, const std::string& data) = 0;
   virtual bool load(const std::string& key, std::string& data) = 0;
+
+  virtual void setLed(bool on) = 0;
+  virtual void setTxPower(TxPower power) = 0;
 
   virtual uint32_t random() = 0;
   virtual uint32_t nowMs() = 0;

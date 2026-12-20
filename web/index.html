@@ -2,30 +2,57 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#120e0a">
+  <meta name="color-scheme" content="dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="LogNet">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
   <title>LogNet</title>
-  <link rel="icon" href="data:,">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.png">
+  <link rel="apple-touch-icon" href="icon.png">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <script>
+    // Here rather than in app.js so a dark-adapted eye never sees a bright flash.
+    document.body.classList.toggle("night-mode", localStorage.getItem("lognet.night") === "1");
+  </script>
+
   <header>
-    <h1>LogNet</h1>
-    <p id="connection" role="status">Connecting…</p>
+    <h1 id="title">[LOGNET.EXE]</h1>
+    <p id="connection" role="status"></p>
   </header>
 
-  <form id="join" hidden>
-    <label for="name">Your name</label>
-    <input id="name" maxlength="16" autocomplete="off" required>
-    <button>Join</button>
-  </form>
-
-  <main id="table" hidden>
-    <h2 id="title"></h2>
-    <ul id="seats"></ul>
-    <p id="status" role="status"></p>
-    <div id="game"></div>
-    <div id="actions"></div>
+  <main id="main">
+    <form id="join" class="window" hidden>
+      <h2>WELCOME</h2>
+      <label for="join-name">Pick a name. The other players will see it.</label>
+      <input id="join-name" maxlength="16" autocomplete="off" required>
+      <button>Join</button>
+    </form>
   </main>
+
+  <p id="toast" role="alert" hidden></p>
+
+  <nav id="taskbar" aria-label="Main" hidden>
+    <a href="#arcade">Arcade</a>
+    <a href="#notes">Notes</a>
+    <a href="#ref">Ref</a>
+    <a href="#config">Config</a>
+  </nav>
+
+  <dialog id="ask" aria-labelledby="ask-text">
+    <form method="dialog">
+      <p id="ask-text"></p>
+      <div class="buttons">
+        <button value="">Cancel</button>
+        <button id="ask-yes" value="yes"></button>
+      </div>
+    </form>
+  </dialog>
 
   <script type="module" src="app.js"></script>
 </body>

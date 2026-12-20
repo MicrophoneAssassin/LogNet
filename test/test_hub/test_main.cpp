@@ -2,6 +2,7 @@
 
 #include "../support/fake_host.h"
 #include "games/catalog.h"
+#include "text.h"
 
 static const std::string ANN = "ann-token-0123456789";
 static const std::string BOB = "bob-token-0123456789";
@@ -123,6 +124,8 @@ void test_tokens_are_never_sent() {
   f.startGame();
   f.join(3, CAT, "Cat");
   f.move(1, 4);
+  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  f.say(1, "{\"t\":\"pad\",\"v\":0,\"text\":\"hi\"}");
   f.hub->disconnected(2);
   for (const auto& client : f.host.sent) {
     for (const std::string& message : client.second) {
@@ -229,7 +232,7 @@ void test_bad_messages() {
   f.hub->connected(1);
   for (const std::string& text :
        {std::string(""), std::string("{"), std::string("[]"), std::string("7"),
-        std::string("{\"t\":5}"), std::string(3000, ' ') + "{\"t\":\"ping\"}"}) {
+        std::string("{\"t\":5}"), std::string(20000, ' ') + "{\"t\":\"ping\"}"}) {
     f.host.sent.clear();
     f.say(1, text);
     TEST_ASSERT_EQUAL_STRING("bad_message", f.error(1).c_str());
@@ -265,6 +268,88 @@ void test_names() {
   TEST_ASSERT_EQUAL_STRING("Robert", f.room(1)["seats"][1]["name"]);
 }
 
+void test_names_are_valid_utf8() {
+  // A phone can cut an emoji in half. Passing that on would break the socket.
+  TEST_ASSERT_EQUAL_STRING("AB", cleanName("A\xed\xa0\xbd" "B").c_str());
+  TEST_ASSERT_EQUAL_STRING("AB", cleanName("A\xff\xc0\x80" "B\xf0\x9f").c_str());
+  TEST_ASSERT_EQUAL_STRING("\xf0\x9f\x8f\x95", cleanName("\xf0\x9f\x8f\x95").c_str());
+}
+
+void test_hub_lists_games_and_people() {
+  Fixture f;
+  f.hub->connected(1, "192.168.4.2");
+  f.say(1, "{\"t\":\"hello\",\"token\":\"" + ANN + "\",\"name\":\"Ann\"}");
+  f.hub->connected(5);  // has not said hello: not listed and told nothing
+  f.join(2, BOB, "Bob");
+  f.join(3, BOB, "Bob");
+  JsonDocument hub = f.host.last(1, "hub");
+  TEST_ASSERT_EQUAL(2, hub["people"].size());
+  TEST_ASSERT_EQUAL_STRING("192.168.4.2", hub["people"][0]["address"]);
+  TEST_ASSERT_TRUE(hub["people"][0]["you"].as<bool>());
+  TEST_ASSERT_FALSE(hub["people"][1]["you"].as<bool>());
+  TEST_ASSERT_EQUAL(0, f.host.sent[5].size());
+
+  f.sit(2, 0);
+  f.say(1, "{\"t\":\"sit\",\"seat\":1,\"game\":\"tictactoe\"}");  // without opening it
+  hub = f.host.last(2, "hub");
+  TEST_ASSERT_TRUE(hub["games"][0]["yourTurn"].as<bool>());
+  hub = f.host.last(1, "hub");
+  TEST_ASSERT_EQUAL_STRING("playing", hub["games"][0]["state"]);
+  TEST_ASSERT_FALSE(hub["games"][0]["yourTurn"].as<bool>());
+
+  f.hub->disconnected(2);
+  f.hub->disconnected(3);
+  hub = f.host.last(1, "hub");
+  TEST_ASSERT_EQUAL(1, hub["people"].size());
+  TEST_ASSERT_FALSE(hub["games"][0]["seats"][0]["online"].as<bool>());
+
+  f.say(1, "{\"t\":\"leave\",\"game\":\"chess\"}");
+  TEST_ASSERT_EQUAL_STRING("no_such_game", f.error(1).c_str());
+}
+
+void test_rename_while_connected() {
+  Fixture f;
+  f.startGame();
+  f.say(1, "{\"t\":\"hello\",\"token\":\"" + ANN + "\",\"name\":\"Annie\"}");
+  TEST_ASSERT_EQUAL_STRING("Annie", f.room(2)["seats"][0]["name"]);
+  JsonDocument hub = f.host.last(2, "hub");
+  TEST_ASSERT_EQUAL_STRING("Annie", hub["people"][0]["name"]);
+}
+
+void test_settings() {
+  Fixture f;
+  f.join(1, ANN, "Ann");
+  f.join(2, BOB, "Bob");
+  TEST_ASSERT_FALSE(f.host.led);
+  TEST_ASSERT_TRUE(f.host.tx == TxPower::High);
+  f.say(1, "{\"t\":\"set\",\"led\":true,\"tx\":\"low\"}");
+  TEST_ASSERT_TRUE(f.host.led);
+  TEST_ASSERT_TRUE(f.host.tx == TxPower::Low);
+  JsonDocument hub = f.host.last(2, "hub");
+  TEST_ASSERT_EQUAL_STRING("low", hub["settings"]["tx"]);
+
+  f.say(1, "{\"t\":\"set\",\"led\":false,\"tx\":\"max\"}");
+  TEST_ASSERT_EQUAL_STRING("bad_message", f.error(1).c_str());
+  TEST_ASSERT_TRUE(f.host.led);
+
+  f.restart();
+  TEST_ASSERT_FALSE(f.host.led);  // always off after a restart
+  TEST_ASSERT_TRUE(f.host.tx == TxPower::Low);
+}
+
+void test_save_status() {
+  Fixture f;
+  f.join(1, ANN, "Ann");
+  auto saved = [&] { return f.host.last(1, "hub")["saved"].as<bool>(); };
+  TEST_ASSERT_TRUE(saved());
+  f.host.failSaves = true;
+  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  TEST_ASSERT_FALSE(saved());
+  f.host.failSaves = false;
+  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  TEST_ASSERT_TRUE(saved());
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_game_starts_when_both_sit);
@@ -281,5 +366,10 @@ int main() {
   RUN_TEST(test_failed_save_does_not_stop_play);
   RUN_TEST(test_bad_messages);
   RUN_TEST(test_names);
+  RUN_TEST(test_names_are_valid_utf8);
+  RUN_TEST(test_hub_lists_games_and_people);
+  RUN_TEST(test_rename_while_connected);
+  RUN_TEST(test_settings);
+  RUN_TEST(test_save_status);
   return UNITY_END();
 }

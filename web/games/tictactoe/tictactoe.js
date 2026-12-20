@@ -1,4 +1,4 @@
-export const id = "tictactoe";
+export const file = "TICTAC.EXE";
 export const seatLabels = ["X", "O"];
 
 export function status({ view, you, seats }) {

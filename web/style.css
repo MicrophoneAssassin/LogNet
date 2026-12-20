@@ -1,36 +1,160 @@
-/* Plain on purpose. The real look arrives in phase 2. */
+:root {
+  --bg: #120e0a; --surface: #211912;
+  --border-hi: #4a3828; --border-lo: #090604;
+  --text: #ffe4b5; --accent: #ffb000;
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Droid Sans Mono", monospace;
+  color-scheme: dark;
+}
+body.night-mode {
+  --bg: #000000; --surface: #140404;
+  --border-hi: #4a0e0e; --border-lo: #000000;
+  --text: #ff3b3b; --accent: #ff6b6b;
+}
+
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Title bar, one scrolling area, taskbar. */
 body {
+  display: flex;
+  flex-direction: column;
   margin: 0 auto;
-  padding: 12px;
-  max-width: 420px;
-  font: 16px/1.4 system-ui, sans-serif;
-  color: #ffe4b5;
-  background: #120e0a;
+  padding:
+    env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+  height: 100vh;
+  height: 100dvh;
+  max-width: 560px;
+  font: 16px/1.45 system-ui, sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  overflow: hidden;
 }
-header { display: flex; justify-content: space-between; align-items: baseline; }
-h1, h2 { margin: 0 0 8px; font-size: 20px; }
-button, input {
-  min-height: 44px;
-  padding: 0 14px;
-  font: inherit;
-  color: inherit;
-  background: #211912;
-  border: 2px solid #4a3828;
+main {
+  flex: 1;
+  min-height: 0;
+  padding: 10px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+
+/* Raised and sunken 2px bevels. */
+header, .window, button, .button, #taskbar a, summary, dialog, #toast {
+  border: 2px solid;
+  border-color: var(--border-hi) var(--border-lo) var(--border-lo) var(--border-hi);
   border-radius: 0;
+  background: var(--surface);
 }
-button { cursor: pointer; touch-action: manipulation; }
-button:disabled { cursor: default; }
-:focus-visible { outline: 2px solid #ffb000; outline-offset: 1px; }
-#join { display: grid; gap: 8px; }
-#seats { margin: 0; padding: 0; list-style: none; }
-#seats li {
+input, textarea, .well,
+button:active:not(:disabled), .button:active, button[aria-pressed="true"],
+#taskbar a[aria-current], #taskbar a:active {
+  border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo);
+}
+
+header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 52px;
-  overflow-wrap: anywhere;
+  gap: 10px;
+  padding: 6px 10px;
+  font-family: var(--mono);
 }
-#status { min-height: 1.4em; font-weight: bold; color: #ffb000; }
-#actions { display: flex; gap: 8px; margin-top: 12px; }
+h1, h2, h3 { margin: 0; font-family: var(--mono); line-height: 1.3; }
+h1 { font-size: 16px; color: var(--accent); }
+h2, summary { font: bold 14px/1.3 var(--mono); }
+h3 { margin: 14px 0 4px; font-size: 14px; color: var(--accent); }
+p { margin: 0 0 8px; }
+#connection { margin: 0; font-size: 13px; }
+#connection.bad { padding: 0 6px; font-weight: bold; color: var(--bg); background: var(--accent); }
+
+.window { margin-bottom: 12px; padding: 10px; }
+.window > h2:first-child, .window > summary {
+  margin: -10px -10px 10px;
+  padding: 5px 10px;
+  color: var(--bg);
+  background: var(--accent);
+}
+.window > *:last-child { margin-bottom: 0; }
+details.window > summary { min-height: 44px; align-content: center; border: 0; cursor: pointer; }
+details.window:not([open]) > summary { margin-bottom: -10px; }
+
+button, .button, input, #taskbar a {
+  min-height: 44px;
+  font: inherit;
+  color: inherit;
+  touch-action: manipulation;
+}
+button, .button { padding: 0 14px; font-family: var(--mono); font-size: 15px; cursor: pointer; }
+button:disabled { cursor: default; color: color-mix(in srgb, var(--text) 55%, var(--surface)); }
+button[aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+input, textarea, .well {
+  width: 100%;
+  border-width: 2px;
+  border-style: solid;
+  border-radius: 0;
+  padding: 8px 10px;
+  color: inherit;
+  background: var(--bg);
+}
+textarea { display: block; min-height: 180px; font: inherit; resize: vertical; }
+input[type="checkbox"] { flex: none; margin: 0; width: 24px; min-height: 24px; accent-color: var(--accent); }
+a { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+::selection { color: var(--bg); background: var(--accent); }
+
+#taskbar { display: grid; grid-template-columns: repeat(4, 1fr); }
+#taskbar a {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  font: 14px var(--mono);
+  text-decoration: none;
+}
+#taskbar a[aria-current] { font-weight: bold; color: var(--accent); background: var(--bg); }
+#taskbar a.unread::after { content: "* new"; font-size: 12px; font-weight: bold; color: var(--accent); }
+#taskbar a.unread { align-content: center; }
+
+#join, .stack { display: grid; gap: 8px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
+.buttons > button { flex: 1; }
+.row { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 48px; }
+.row + .row { border-top: 1px solid var(--border-hi); }
+.plain { margin: 0; list-style: none; }
+.plain:not(.well) { padding: 0; }
+.small { font-size: 15px; }
+.mono { font-family: var(--mono); }
+.accent { font-weight: bold; color: var(--accent); }
+
+dialog { width: min(92vw, 400px); color: inherit; }
+dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+#toast { margin: 0 10px 10px; padding: 10px; border-color: var(--accent); }
+
+/* Arcade */
+.game-card { display: block; margin-bottom: 8px; padding: 8px 14px; color: inherit; text-decoration: none; }
+.game-card:last-child { margin-bottom: 0; }
+.game-card strong { display: block; font-size: 17px; }
+
+/* Notes */
+#message-list { max-height: 38vh; min-height: 88px; overflow-y: auto; overscroll-behavior: contain; }
+#message-list li + li { margin-top: 8px; }
+.byline { font: 13px var(--mono); color: var(--accent); }
+.composer { display: flex; gap: 8px; margin-top: 8px; }
+.composer button, .row button { flex: none; }
+.theirs { max-height: 30vh; overflow-y: auto; white-space: pre-wrap; }
+.conflict { margin: 8px 0; padding: 10px; border: 2px solid var(--accent); }
+
+/* Ref */
+.ref table { width: 100%; border-collapse: collapse; }
+.ref th, .ref td { padding: 6px; border: 1px solid var(--border-hi); text-align: left; vertical-align: top; }
+.ref ul, .ref ol { margin: 4px 0 8px; padding-left: 24px; }
+.ref label { display: flex; align-items: center; gap: 12px; min-height: 44px; }
+
+/* Table */
+#status { min-height: 1.45em; }
+@media (min-width: 480px) and (max-height: 560px) {
+  /* Handhelds: seats side by side, so the whole board fits. */
+  .seats { display: grid; grid-template-columns: 1fr 1fr; gap: 0 20px; }
+  .seats .row { border: 0; }
+}

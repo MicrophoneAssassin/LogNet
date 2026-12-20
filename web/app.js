@@ -1,109 +1,139 @@
-import { Connection, saveName, savedName } from "./net.js";
-import * as tictactoe from "./games/tictactoe/tictactoe.js";
+// The shell: joining, the taskbar, and passing server messages to the screen on
+// show. Each screen exports:
+//   uses             kinds of server message it shows
+//   create(root, app)  builds it once, the first time it is opened
+//   render(state)    called when it opens and when anything it uses changes
 
-const game = tictactoe; // phase 2 adds the Arcade, which picks the game
-const $ = (id) => document.getElementById(id);
+import { Connection } from "./net.js";
+import { forget, load, save } from "./store.js";
+import { $, el, toast } from "./ui.js";
+import { games } from "./games/catalog.js";
+import * as arcade from "./screens/arcade.js";
+import * as config from "./screens/config.js";
+import * as notes from "./screens/notes.js";
+import * as ref from "./screens/ref.js";
+import * as table from "./screens/table.js";
 
-let connection = null;
-let connected = false;
-let room = null;
+const SCREENS = {
+  arcade: { screen: arcade, title: "LOGNET.EXE" },
+  notes: { screen: notes, title: "NOTES.TXT" },
+  ref: { screen: ref, title: "REF.HTM" },
+  config: { screen: config, title: "CONFIG.SYS" },
+  game: { screen: table, tab: "arcade" }, // #game/tictactoe
+};
 
 const ERRORS = {
   seat_taken: "Someone else just took that seat.",
+  already_seated: "You already have a seat here. Leave it first.",
   illegal: "That move isn't allowed.",
 };
 
-function button(label, onClick) {
-  const element = document.createElement("button");
-  element.type = "button";
-  element.textContent = label;
-  element.disabled = !connected;
-  element.onclick = onClick;
-  return element;
+// The latest message of each kind, plus whether we are connected.
+const state = { connected: false, hub: null, pad: null, messages: null, room: null };
+const roots = new Map();
+let connection = null;
+let current = null;
+
+const app = {
+  // Returns false if it could not be sent because the connection is down.
+  send: (message) => connection.send(message),
+  rename(name) {
+    save("name", name);
+    connection.hello();
+  },
+};
+
+function renderChrome() {
+  const status = $("connection");
+  const saving = state.hub?.saved ?? true;
+  const text = !state.connected ? "Reconnecting…" : saving ? "Online" : "Not saving!";
+  if (status.textContent !== text) status.textContent = text; // screen readers announce each change
+  status.classList.toggle("bad", !state.connected || !saving);
+
+  // Marks Notes when there are messages this phone hasn't shown yet.
+  const newest = state.messages?.list.at(-1)?.id ?? 0;
+  if (current === notes && document.visibilityState === "visible" && newest) save("seen", newest);
+  const unread = state.messages?.list.some((m) => !m.mine && m.id > Number(load("seen")));
+  document.querySelector('#taskbar a[href="#notes"]').classList.toggle("unread", unread ?? false);
 }
 
-// Sends an action based on the view on screen. The server rejects it if
-// anything has changed since, so double taps are harmless.
-function send(message) {
-  connection.send({ v: room.v, ...message });
+function changed(kind) {
+  renderChrome();
+  if (kind === "connected" || current?.uses.includes(kind)) current?.render(state);
 }
 
-function seatRow(seat, index) {
-  const row = document.createElement("li");
-  const label = document.createElement("span");
-  const mark = game.seatLabels[index];
-  row.append(label);
-  if (!seat) {
-    label.textContent = `${mark}: empty`;
-    if (room.you === null) row.append(button("Sit here", () => send({ t: "sit", seat: index })));
-    return row;
+function route() {
+  let [name, game] = location.hash.slice(1).split("/");
+  if (!SCREENS[name] || (name === "game" && !games[game])) name = "arcade";
+  const { screen, title, tab } = SCREENS[name];
+
+  if (name === "game") {
+    if (state.room?.game !== game) state.room = null;
+    connection.open(game);
   }
-  const mine = room.you === index;
-  label.textContent = `${mark}: ${seat.name}${mine ? " (you)" : ""}${seat.online ? "" : " - offline"}`;
-  if (mine) {
-    row.append(button("Leave", () => send({ t: "leave" })));
-  } else if (!seat.online) {
-    row.append(
-      button("Free seat", () => {
-        if (confirm(`Remove ${seat.name} so someone else can sit here?`)) {
-          send({ t: "free", seat: index });
-        }
-      }),
-    );
+  $("title").textContent = `[${title ?? games[game].file}]`;
+  for (const link of document.querySelectorAll("#taskbar a")) {
+    const active = link.hash === `#${tab ?? name}`;
+    active ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
   }
-  return row;
+
+  current = screen;
+  if (!roots.has(screen)) {
+    const root = el("div");
+    $("main").append(root);
+    roots.set(screen, root);
+    screen.create(root, app);
+  }
+  for (const [other, root] of roots) root.hidden = other !== screen;
+  $("main").scrollTop = 0;
+  changed("connected");
 }
 
-function statusText() {
-  if (room.state === "waiting") return "Waiting for two players.";
-  if (room.state === "paused") return "Paused until both seats are filled.";
-  return game.status(room);
+function onMessage(message) {
+  if (message.t === "error") {
+    if (message.code === "bad_hello") askName();
+    else if (ERRORS[message.code]) toast(ERRORS[message.code]);
+  } else if (message.t in state) {
+    // A late view of a table we have already left for another.
+    if (message.t === "room" && state.room && message.game !== state.room.game) return;
+    state[message.t] = message;
+    changed(message.t);
+  }
 }
 
-function render() {
-  $("connection").textContent = connected ? "Connected" : "Reconnecting…";
-  if (!room) return;
-  $("table").hidden = false;
-  $("title").textContent = room.title;
-  $("seats").replaceChildren(...room.seats.map(seatRow));
-  $("status").textContent = statusText();
-  game.render($("game"), room, connected, (move) => send({ t: "act", move }));
-  $("actions").replaceChildren();
-  if (room.state === "over" && room.you !== null && room.seats.every(Boolean)) {
-    $("actions").append(button("Play again", () => send({ t: "again" })));
-  }
+function onState(connected) {
+  state.connected = connected;
+  changed("connected");
 }
 
 function start() {
   $("join").hidden = true;
-  connection = new Connection(
-    game.id,
-    (message) => {
-      if (message.t === "room") {
-        room = message;
-        render();
-      } else if (message.t === "error" && ERRORS[message.code]) {
-        alert(ERRORS[message.code]);
-      }
-    },
-    (state) => {
-      connected = state;
-      render();
-    },
-  );
+  $("taskbar").hidden = false;
+  if (connection) {
+    connection.hello();
+  } else {
+    connection = new Connection(onMessage, onState);
+    addEventListener("hashchange", route);
+    document.addEventListener("visibilitychange", renderChrome);
+  }
+  route();
+}
+
+function askName() {
+  forget("name");
+  current = null;
+  for (const root of roots.values()) root.hidden = true;
+  $("taskbar").hidden = true;
+  $("join").hidden = false;
 }
 
 $("join").onsubmit = (event) => {
   event.preventDefault();
-  const name = $("name").value.trim();
+  const name = $("join-name").value.trim();
   if (!name) return;
-  saveName(name);
+  save("name", name);
   start();
 };
 
-if (savedName()) {
-  start();
-} else {
-  $("connection").textContent = "";
-  $("join").hidden = false;
-}
+if (load("name")) start();
+else askName();

@@ -21,8 +21,9 @@ WEB = ROOT / "web"
 PROGRAM = ROOT / ".pio" / "build" / "sim" / ("program.exe" if sys.platform == "win32" else "program")
 
 MAX_CLIENTS = 8  # same limit as the board's Wi-Fi
-MAX_MESSAGE = 2048
+MAX_MESSAGE = 16384
 MAX_QUEUED = 32
+MAX_LINE = 1024 * 1024  # one message from the core
 
 
 class Core:
@@ -36,10 +37,10 @@ class Core:
     def tell(self, **message):
         self.process.stdin.write(json.dumps(message).encode() + b"\n")
 
-    def open(self):
+    def open(self, address):
         client = next(self.ids)
         self.queues[client] = asyncio.Queue(MAX_QUEUED)
-        self.tell(t="open", c=client)
+        self.tell(t="open", c=client, a=address)
         return client
 
     def close(self, client):
@@ -52,10 +53,16 @@ class Core:
             queue = self.queues.get(message["c"])
             if queue is None:
                 continue
-            # Every view is complete, so a slow browser can miss older ones.
             if queue.full():
-                queue.get_nowait()
-            queue.put_nowait(message["d"])
+                # Skipping a message could hide the latest room or notes, so
+                # drop the connection. The browser gets everything afresh when
+                # it reconnects.
+                del self.queues[message["c"]]
+                while not queue.empty():
+                    queue.get_nowait()
+                queue.put_nowait(None)
+            else:
+                queue.put_nowait(message["d"])
 
 
 CORE = web.AppKey("core", Core)
@@ -75,13 +82,14 @@ async def websocket(request):
     sender = None
     try:
         await ws.prepare(request)
-        client = core.open()
+        client = core.open(request.remote or "")
         queue = core.queues[client]
 
         async def send_forever():
             with contextlib.suppress(ConnectionError):
-                while True:
-                    await ws.send_str(await queue.get())
+                while (text := await queue.get()) is not None:
+                    await ws.send_str(text)
+                await ws.close(code=WSCloseCode.TRY_AGAIN_LATER)
 
         sender = asyncio.create_task(send_forever())
         async for message in ws:
@@ -110,6 +118,7 @@ async def run_core(app):
         str(app[DATA]),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
+        limit=MAX_LINE,
     )
     core = app[CORE] = Core(process)
     reader = asyncio.create_task(core.read_forever())

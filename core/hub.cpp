@@ -2,10 +2,12 @@
 
 #include <cstring>
 
+#include "text.h"
+
 namespace {
 
-constexpr size_t kMaxMessage = 2048;
-constexpr size_t kMaxNameChars = 16;
+// A full scratchpad of 4000 characters takes up to 3 bytes for each one.
+constexpr size_t kMaxMessage = 16384;
 
 bool validToken(const std::string& token) {
   if (token.size() < 16 || token.size() > 64) return false;
@@ -32,22 +34,10 @@ const char* errorCode(Room::Result result) {
 
 }  // namespace
 
-std::string cleanName(const std::string& raw) {
-  std::string out;
-  size_t chars = 0;
-  for (char c : raw) {
-    unsigned char byte = static_cast<unsigned char>(c);
-    if (byte < 0x20 || byte == 0x7f) continue;
-    if (out.empty() && c == ' ') continue;
-    bool startsChar = (byte & 0xc0) != 0x80;
-    if (startsChar && ++chars > kMaxNameChars) break;
-    out += c;
-  }
-  while (!out.empty() && out.back() == ' ') out.pop_back();
-  return out;
+Hub::Hub(Host& host) : host_(host), notes_(host), settings_(host) {
+  notes_.load();
+  settings_.load();
 }
-
-Hub::Hub(Host& host) : host_(host) {}
 
 void Hub::addGame(std::unique_ptr<Game> game) {
   rooms_.push_back(std::make_unique<Room>(std::move(game), host_));
@@ -61,7 +51,39 @@ bool Hub::online(const std::string& token) const {
   return false;
 }
 
-void Hub::connected(uint32_t id) { clients_[id] = Client(); }
+Room* Hub::findRoom(const char* id) const {
+  for (const auto& room : rooms_) {
+    if (strcmp(room->id(), id) == 0) return room.get();
+  }
+  return nullptr;
+}
+
+bool Hub::allSaved() const {
+  bool saved = notes_.saved() && settings_.saved();
+  for (const auto& room : rooms_) saved = saved && room->saved();
+  return saved;
+}
+
+void Hub::setClock(uint32_t unixSeconds) {
+  constexpr uint32_t kYear2026 = 1767225600;  // earlier means the phone's clock is wrong
+  if (clock_ || unixSeconds < kYear2026) return;
+  clock_ = unixSeconds;
+  clockMs_ = host_.nowMs();
+}
+
+uint32_t Hub::now() {
+  if (!clock_) return 0;
+  // Moving the base along keeps this right when nowMs() wraps after 49 days.
+  uint32_t seconds = (host_.nowMs() - clockMs_) / 1000;
+  clock_ += seconds;
+  clockMs_ += seconds * 1000;
+  return clock_;
+}
+
+void Hub::connected(uint32_t id, const std::string& address) {
+  clients_[id] = Client();
+  clients_[id].address = address;
+}
 
 void Hub::disconnected(uint32_t id) {
   auto it = clients_.find(id);
@@ -75,6 +97,7 @@ void Hub::message(uint32_t id, const std::string& text) {
   auto it = clients_.find(id);
   if (it == clients_.end()) return;
   Client& client = it->second;
+  now();  // keeps the clock's base recent
 
   JsonDocument doc;
   if (text.size() > kMaxMessage || deserializeJson(doc, text) || !doc["t"].is<const char*>()) {
@@ -89,44 +112,22 @@ void Hub::message(uint32_t id, const std::string& text) {
   if (client.token.empty()) return sendError(id, "need_hello");
 
   if (is("open")) {
-    const char* game = in["game"] | "";
-    for (auto& room : rooms_) {
-      if (strcmp(room->id(), game) == 0) {
-        client.room = room.get();
-        return sendRoom(id, client);
-      }
-    }
-    return sendError(id, "no_such_game");
+    Room* room = findRoom(in["game"] | "");
+    if (!room) return sendError(id, "no_such_game");
+    client.room = room;
+    return sendRoom(id, client);
   }
-
-  if (!client.room) return sendError(id, "no_room");
-  Room& room = *client.room;
-  // Versions start at 1 once anything has happened, so a missing "v" is stale.
-  uint32_t version = in["v"] | 0u;
-  int seat = in["seat"] | -1;
-
-  Room::Result result;
-  if (is("sit")) {
-    result = room.sit(seat, client.token, client.name);
-  } else if (is("leave")) {
-    result = room.leave(client.token);
-  } else if (is("free")) {
-    result = room.freeSeat(seat, version);
-  } else if (is("act")) {
-    result = room.act(client.token, version, in["move"]);
-  } else if (is("again")) {
-    result = room.playAgain(client.token, version);
-  } else {
-    return sendError(id, "bad_message");
+  if (is("set")) {
+    if (!settings_.change(in)) return sendError(id, "bad_message");
+    return announceHub();
   }
-
-  if (result == Room::Result::Ok) {
-    broadcast(room);
-  } else {
-    // Send the current view too, so a client that was behind catches up.
-    sendError(id, errorCode(result));
-    sendRoom(id, client);
+  if (is("pad") || is("say") || is("clear")) {
+    bool wasSaved = allSaved();
+    if (!notesMessage(id, client, type, in)) return sendError(id, "bad_message");
+    if (allSaved() != wasSaved) announceHub();
+    return;
   }
+  if (!roomMessage(id, client, type, in)) sendError(id, "bad_message");
 }
 
 void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
@@ -135,21 +136,138 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   if (!validToken(token) || name.empty()) return sendError(id, "bad_hello");
   // One connection is one player. Switching would leave the old one "online".
   if (!client.token.empty() && client.token != token) return sendError(id, "bad_hello");
+  setClock(in["time"] | 0u);
 
-  bool wasOnline = online(token);
+  bool news = !online(token);
   client.token = token;
-  client.name = name;
+  for (auto& entry : clients_) {
+    Client& other = entry.second;
+    if (other.token != token || other.name == name) continue;
+    if (&other != &client || !other.name.empty()) news = true;
+    other.name = name;
+  }
+  for (auto& room : rooms_) news |= room->rename(token, name);
 
   JsonDocument doc;
   doc["t"] = "welcome";
   doc["name"] = name;
+  send(id, doc);
+  sendPad(id);
+  sendMessages(id, client);
+  if (news) {
+    announcePresence(token);
+  } else {
+    sendHub(id, client);
+  }
+}
+
+bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
+                       JsonObjectConst in) {
+  if (strcmp(type, "pad") == 0) {
+    if (!in["v"].is<uint32_t>() || !in["text"].is<const char*>()) return false;
+    if (notes_.writePad(in["v"], in["text"].as<const char*>(), client.name)) {
+      everyone([this](uint32_t to, const Client&) { sendPad(to); });
+    } else {
+      sendError(id, "stale");
+      sendPad(id);
+    }
+    return true;
+  }
+  if (strcmp(type, "say") == 0) {
+    if (!notes_.addMessage(client.token, client.name, in["text"] | "", now())) return false;
+  } else {
+    notes_.clearMessages(in["upto"] | 0u);
+  }
+  everyone([this](uint32_t to, const Client& other) { sendMessages(to, other); });
+  return true;
+}
+
+bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in) {
+  auto is = [type](const char* name) { return strcmp(type, name) == 0; };
+  if (!is("sit") && !is("leave") && !is("free") && !is("act") && !is("again")) return false;
+
+  bool named = !in["game"].isNull();
+  Room* room = named ? findRoom(in["game"] | "") : client.room;
+  if (!room) {
+    sendError(id, named ? "no_such_game" : "no_room");
+    return true;
+  }
+
+  // Versions start at 1 once anything has happened, so a missing "v" is stale.
+  uint32_t version = in["v"] | 0u;
+  int seat = in["seat"] | -1;
+  Room::Result result;
+  if (is("sit")) {
+    result = room->sit(seat, client.token, client.name);
+  } else if (is("leave")) {
+    result = room->leave(client.token);
+  } else if (is("free")) {
+    result = room->freeSeat(seat, version);
+  } else if (is("act")) {
+    result = room->act(client.token, version, in["move"]);
+  } else {
+    result = room->playAgain(client.token, version);
+  }
+
+  if (result == Room::Result::Ok) {
+    announceRoom(*room);
+    announceHub();
+  } else {
+    // Send the current state too, so a client that was behind catches up.
+    sendError(id, errorCode(result));
+    sendRoom(id, client);
+    sendHub(id, client);
+  }
+  return true;
+}
+
+void Hub::send(uint32_t id, const JsonDocument& doc) {
   std::string out;
   serializeJson(doc, out);
   host_.send(id, out);
+}
 
-  bool renamed = false;
-  for (auto& room : rooms_) renamed |= room->rename(token, name);
-  if (renamed || !wasOnline) announcePresence(token);
+void Hub::sendError(uint32_t id, const char* code) {
+  host_.send(id, std::string("{\"t\":\"error\",\"code\":\"") + code + "\"}");
+}
+
+void Hub::sendHub(uint32_t id, const Client& client) {
+  JsonDocument doc;
+  doc["t"] = "hub";
+  JsonArray games = doc["games"].to<JsonArray>();
+  for (const auto& room : rooms_) {
+    room->summarize(
+        client.token, [this](const std::string& token) { return online(token); },
+        games.add<JsonObject>());
+  }
+  // One entry per player, however many connections they have. The newest
+  // connection has the current address.
+  std::map<std::string, const Client*> players;
+  for (const auto& entry : clients_) {
+    if (!entry.second.token.empty()) players[entry.second.token] = &entry.second;
+  }
+  JsonArray people = doc["people"].to<JsonArray>();
+  for (const auto& player : players) {
+    JsonObject person = people.add<JsonObject>();
+    person["name"] = player.second->name;
+    person["address"] = player.second->address;
+    person["you"] = player.first == client.token;
+  }
+  settings_.describe(doc["settings"].to<JsonObject>());
+  doc["saved"] = allSaved();
+  send(id, doc);
+}
+
+void Hub::sendPad(uint32_t id) {
+  JsonDocument doc;
+  notes_.describePad(doc.to<JsonObject>());
+  send(id, doc);
+}
+
+void Hub::sendMessages(uint32_t id, const Client& client) {
+  JsonDocument doc;
+  notes_.describeMessages(client.token, doc.to<JsonObject>());
+  send(id, doc);
 }
 
 void Hub::sendRoom(uint32_t id, const Client& client) {
@@ -158,23 +276,29 @@ void Hub::sendRoom(uint32_t id, const Client& client) {
   client.room->describe(
       client.token, [this](const std::string& token) { return online(token); },
       doc.to<JsonObject>());
-  std::string out;
-  serializeJson(doc, out);
-  host_.send(id, out);
+  send(id, doc);
 }
 
-void Hub::broadcast(const Room& room) {
+template <typename Send>
+void Hub::everyone(Send send) {
   for (const auto& entry : clients_) {
-    if (entry.second.room == &room) sendRoom(entry.first, entry.second);
+    if (!entry.second.token.empty()) send(entry.first, entry.second);
   }
+}
+
+void Hub::announceHub() {
+  everyone([this](uint32_t id, const Client& client) { sendHub(id, client); });
+}
+
+void Hub::announceRoom(const Room& room) {
+  everyone([&](uint32_t id, const Client& client) {
+    if (client.room == &room) sendRoom(id, client);
+  });
 }
 
 void Hub::announcePresence(const std::string& token) {
   for (auto& room : rooms_) {
-    if (room->seatOf(token) != kSpectator) broadcast(*room);
+    if (room->seatOf(token) != kSpectator) announceRoom(*room);
   }
-}
-
-void Hub::sendError(uint32_t id, const char* code) {
-  host_.send(id, std::string("{\"t\":\"error\",\"code\":\"") + code + "\"}");
+  announceHub();
 }

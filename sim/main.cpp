@@ -1,5 +1,6 @@
 // PC shell for the core. Exchanges one JSON message per line with sim/host.py:
-//   in:  {"t":"open","c":1}  {"t":"close","c":1}  {"t":"msg","c":1,"d":"<text>"}
+//   in:  {"t":"open","c":1,"a":"<address>"}  {"t":"close","c":1}
+//        {"t":"msg","c":1,"d":"<text>"}
 //   out: {"c":1,"d":"<text>"}
 // "d" is the WebSocket text as a string, so the core sees exactly what a
 // browser sent. Saves go to the folder given as the only argument.
@@ -52,6 +53,13 @@ class SimHost : public Host {
     return true;
   }
 
+  void setLed(bool on) override { log(std::string("LED ") + (on ? "on" : "off")); }
+
+  void setTxPower(TxPower power) override {
+    const char* names[] = {"low", "medium", "high"};
+    log(std::string("TX power ") + names[static_cast<int>(power)]);
+  }
+
   uint32_t random() override { return device_(); }
 
   uint32_t nowMs() override {
@@ -87,7 +95,7 @@ int main(int argc, char** argv) {
     const char* type = doc["t"] | "";
     uint32_t client = doc["c"] | 0u;
     if (strcmp(type, "open") == 0) {
-      hub.connected(client);
+      hub.connected(client, doc["a"] | "");
     } else if (strcmp(type, "close") == 0) {
       hub.disconnected(client);
     } else if (strcmp(type, "msg") == 0) {

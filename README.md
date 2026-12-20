@@ -2,7 +2,7 @@
 
 An offline two-player arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for decisions and phases.
 
-So far: the game core, a PC simulator and Tic-Tac-Toe (phase 1).
+So far: the game core, a PC simulator, Tic-Tac-Toe, and the hub with Arcade, Notes, Ref and Config (phases 1 and 2).
 
 ## Play on this PC
 
@@ -19,6 +19,10 @@ Open the two addresses it prints in two browser tabs. `?player=2` gives the seco
 | `--no-build` | Skips rebuilding the core |
 
 Saves are in `.sim-data/`. Delete that folder to start clean.
+
+## Edit the Ref page
+
+Change [web/ref.html](web/ref.html) and reload the page. It starts with placeholders.
 
 ## Run the tests
 
@@ -40,7 +44,7 @@ winget install --id BrechtSanders.WinLibs.POSIX.UCRT --exact --version 16.2.0-14
 ## Add a game
 
 1. Implement `core/game.h` in `core/games/` and add it to `core/games/catalog.h`.
-2. Add its page module in `web/games/<id>/`.
+2. Add its page module in `web/games/<id>/` and list it in `web/games/catalog.js`.
 3. Add tests in `test/test_<id>/`.
 
 The messages between browser and server are listed in `core/hub.h`.

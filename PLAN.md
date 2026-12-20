@@ -2,7 +2,7 @@
 
 An offline two-player arcade and camp utility hub. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones and handhelds connect with a browser. No internet or cell service is needed.
 
-Status: phase 1 finished 2026-12-20. Next: phase 2. See README.md for how to run it.
+Status: phases 1 and 2 finished 2026-12-20. Next: phase 3. See README.md for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow this file.
 
@@ -83,7 +83,7 @@ build_flags = -DBOARD_HAS_PSRAM
 
 Partitions: two 3 MB app slots, and most of the remaining ~10 MB as LittleFS. Saved games and notes must survive a web file update, so keep them in a separate small partition.
 
-WebSocket care: call `cleanupClients()` about once a second, keep the default of discarding messages when a client's queue is full, and handle game messages on one task.
+WebSocket care: call `cleanupClients()` about once a second, close a client whose queue is full instead of discarding messages (it reconnects and gets everything afresh), and handle game messages on one task.
 
 The Wi-Fi password lives in a file that Git ignores, with an example file committed.
 
@@ -127,7 +127,7 @@ Bottom taskbar: `Arcade`, `Notes`, `Ref`, `Config`.
 - **Arcade:** game list, who's connected, and the netplay card.
 - **Notes:** shared scratchpad and messages, with a confirmed clear. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
 - **Ref:** editable HTML file with camp cheat sheets. Starts with placeholders for pie iron recipes, cook times, knots and a packing checklist.
-- **Config:** name, Night Mode, LED, TX power, free a seat, connected clients, save status.
+- **Config:** name, Night Mode, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
 - **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.
 
 Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
@@ -162,7 +162,7 @@ Two unknowns need measuring: how much the board draws, and whether the Anker sta
 **1. Foundation (done).** Git repo, toolchain, core, rooms, simulator, Tic-Tac-Toe with a plain page.
 Done when: tests pass, and two browser tabs finish a game, including a refresh mid-game and a simulator restart mid-game.
 
-**2. Hub.** Theme, Night Mode, Arcade, Notes, Ref, Config, reconnect handling.
+**2. Hub (done).** Theme, Night Mode, Arcade, Notes, Ref, Config, reconnect handling.
 Done when: every screen works at phone size, two tabs share notes live, and settings persist.
 
 **3. 45s.** Rules and tests first, then the table.
@@ -180,9 +180,10 @@ If the boards arrive during phases 1-3, run phase 4's bare test early. It remove
 
 ## Still open
 
-None of these block phase 1.
+None of these block phase 3.
 
 - Wi-Fi password: Casey picks one before phase 4.
 - Which board LED pin is correct: check in phase 4.
 - Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
-- Real Ref content: Casey can edit it any time after phase 2.
+- Real Ref content: Casey can edit `web/ref.html` any time.
+- RetroArch menu names on the netplay card: check them on the handhelds in phase 5.

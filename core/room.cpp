@@ -1,13 +1,12 @@
 #include "room.h"
 
 namespace {
-constexpr int kSaveFormat = 1;
 uint32_t hostRandom(void* host) { return static_cast<Host*>(host)->random(); }
 bool validSeat(int seat) { return seat == 0 || seat == 1; }
 }  // namespace
 
 Room::Room(std::unique_ptr<Game> game, Host& host)
-    : game_(std::move(game)), host_(host) {}
+    : game_(std::move(game)), host_(host), file_(host, std::string("room_") + game_->id()) {}
 
 GameContext Room::context() { return {hostRandom, &host_, host_.nowMs()}; }
 
@@ -93,10 +92,9 @@ bool Room::rename(const std::string& token, const std::string& name) {
   return true;
 }
 
-void Room::describe(const std::string& token, const IsOnline& online, JsonObject out) const {
+void Room::describeCommon(const std::string& token, const IsOnline& online,
+                          JsonObject out) const {
   int you = seatOf(token);
-  out["t"] = "room";
-  out["game"] = game_->id();
   out["title"] = game_->title();
   out["v"] = version_;
   out["state"] = state();
@@ -116,6 +114,22 @@ void Room::describe(const std::string& token, const IsOnline& online, JsonObject
       seats.add(nullptr);
     }
   }
+}
+
+void Room::summarize(const std::string& token, const IsOnline& online, JsonObject out) const {
+  out["id"] = game_->id();
+  describeCommon(token, online, out);
+  int you = seatOf(token);
+  JsonDocument legal;
+  if (playing() && you != kSpectator) game_->legalMoves(you, legal.to<JsonArray>());
+  out["yourTurn"] = legal.size() > 0;
+}
+
+void Room::describe(const std::string& token, const IsOnline& online, JsonObject out) const {
+  int you = seatOf(token);
+  out["t"] = "room";
+  out["game"] = game_->id();
+  describeCommon(token, online, out);
   JsonArray legal = out["legal"].to<JsonArray>();
   if (playing() && you != kSpectator) game_->legalMoves(you, legal);
   if (started_) {
@@ -128,7 +142,6 @@ void Room::describe(const std::string& token, const IsOnline& online, JsonObject
 void Room::commit() {
   version_++;
   JsonDocument doc;
-  doc["format"] = kSaveFormat;
   doc["version"] = version_;
   doc["started"] = started_;
   doc["lastStarter"] = lastStarter_;
@@ -139,25 +152,16 @@ void Room::commit() {
     info["name"] = seat.name;
   }
   if (started_) game_->save(doc["state"].to<JsonObject>());
-
-  std::string data;
-  serializeJson(doc, data);
-  if (!host_.save(storageKey(), data)) {
-    host_.log("could not save " + storageKey());
-  }
+  file_.write(doc);
 }
 
 void Room::load() {
-  std::string data;
-  if (!host_.load(storageKey(), data)) return;
-  if (!restore(data)) host_.log("ignored an unreadable save: " + storageKey());
+  file_.read([this](JsonObjectConst in) { return restore(in); });
 }
 
-bool Room::restore(const std::string& data) {
-  JsonDocument doc;
-  if (deserializeJson(doc, data)) return false;
-  if (doc["format"] != kSaveFormat || !doc["version"].is<uint32_t>() ||
-      !doc["started"].is<bool>() || !doc["lastStarter"].is<int>()) {
+bool Room::restore(JsonObjectConst doc) {
+  if (!doc["version"].is<uint32_t>() || !doc["started"].is<bool>() ||
+      !doc["lastStarter"].is<int>()) {
     return false;
   }
   int lastStarter = doc["lastStarter"];
