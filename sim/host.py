@@ -1,0 +1,167 @@
+"""Run LogNet on this PC: serves web/ and connects browsers to the C++ core.
+
+    uv run python sim/host.py
+
+Saves live in .sim-data/. Stop with Ctrl+C; games carry on after a restart.
+"""
+
+import argparse
+import asyncio
+import contextlib
+import itertools
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+from aiohttp import WSCloseCode, WSMsgType, web
+
+ROOT = Path(__file__).resolve().parent.parent
+WEB = ROOT / "web"
+PROGRAM = ROOT / ".pio" / "build" / "sim" / ("program.exe" if sys.platform == "win32" else "program")
+
+MAX_CLIENTS = 8  # same limit as the board's Wi-Fi
+MAX_MESSAGE = 2048
+MAX_QUEUED = 32
+
+
+class Core:
+    """The C++ program, plus one outgoing queue per connected browser."""
+
+    def __init__(self, process):
+        self.process = process
+        self.queues = {}
+        self.ids = itertools.count(1)
+
+    def tell(self, **message):
+        self.process.stdin.write(json.dumps(message).encode() + b"\n")
+
+    def open(self):
+        client = next(self.ids)
+        self.queues[client] = asyncio.Queue(MAX_QUEUED)
+        self.tell(t="open", c=client)
+        return client
+
+    def close(self, client):
+        self.queues.pop(client, None)
+        self.tell(t="close", c=client)
+
+    async def read_forever(self):
+        async for line in self.process.stdout:
+            message = json.loads(line)
+            queue = self.queues.get(message["c"])
+            if queue is None:
+                continue
+            # Every view is complete, so a slow browser can miss older ones.
+            if queue.full():
+                queue.get_nowait()
+            queue.put_nowait(message["d"])
+
+
+CORE = web.AppKey("core", Core)
+DATA = web.AppKey("data", Path)
+SOCKETS = web.AppKey("sockets", set)
+
+
+async def websocket(request):
+    core = request.app[CORE]
+    sockets = request.app[SOCKETS]
+    if len(sockets) >= MAX_CLIENTS:
+        raise web.HTTPServiceUnavailable(text="LogNet is full")
+
+    ws = web.WebSocketResponse(max_msg_size=MAX_MESSAGE, heartbeat=15)
+    sockets.add(ws)
+    client = None
+    sender = None
+    try:
+        await ws.prepare(request)
+        client = core.open()
+        queue = core.queues[client]
+
+        async def send_forever():
+            with contextlib.suppress(ConnectionError):
+                while True:
+                    await ws.send_str(await queue.get())
+
+        sender = asyncio.create_task(send_forever())
+        async for message in ws:
+            if message.type == WSMsgType.TEXT:
+                core.tell(t="msg", c=client, d=message.data)
+    finally:
+        sockets.discard(ws)
+        if sender:
+            sender.cancel()
+        if client is not None:
+            core.close(client)
+    return ws
+
+
+async def index(_request):
+    return web.FileResponse(WEB / "index.html")
+
+
+async def no_cache(_request, response):
+    response.headers["Cache-Control"] = "no-store"
+
+
+async def run_core(app):
+    process = await asyncio.create_subprocess_exec(
+        str(PROGRAM),
+        str(app[DATA]),
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+    )
+    core = app[CORE] = Core(process)
+    reader = asyncio.create_task(core.read_forever())
+    yield
+    process.stdin.close()  # the core exits when its input ends
+    await process.wait()
+    await reader
+
+
+async def close_sockets(app):
+    for ws in set(app[SOCKETS]):
+        await ws.close(code=WSCloseCode.GOING_AWAY, message=b"restarting")
+
+
+def make_app(data):
+    app = web.Application()
+    app[DATA] = data
+    app[SOCKETS] = set()
+    app.cleanup_ctx.append(run_core)
+    app.on_shutdown.append(close_sockets)
+    app.on_response_prepare.append(no_cache)
+    app.router.add_get("/ws", websocket)
+    app.router.add_get("/", index)
+    app.router.add_static("/", WEB)
+    return app
+
+
+def build():
+    command = [sys.executable, "-m", "platformio", "run", "-e", "sim", "-s"]
+    if subprocess.run(command, cwd=ROOT).returncode:
+        sys.exit("The core did not build.")
+
+
+def main():
+    parser = argparse.ArgumentParser(description="LogNet PC simulator")
+    parser.add_argument("--port", type=int, default=8045)
+    parser.add_argument("--data", type=Path, default=ROOT / ".sim-data", help="save folder")
+    parser.add_argument("--lan", action="store_true", help="let phones on your Wi-Fi connect")
+    parser.add_argument("--no-build", action="store_true", help="use the last build as is")
+    args = parser.parse_args()
+
+    if not args.no_build:
+        build()
+    url = f"http://localhost:{args.port}/"
+    print(f"LogNet simulator\n  player 1: {url}\n  player 2: {url}?player=2", flush=True)
+    web.run_app(
+        make_app(args.data),
+        host="0.0.0.0" if args.lan else "127.0.0.1",
+        port=args.port,
+        print=None,
+    )
+
+
+if __name__ == "__main__":
+    main()

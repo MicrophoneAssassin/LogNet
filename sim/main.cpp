@@ -1,0 +1,98 @@
+// PC shell for the core. Exchanges one JSON message per line with sim/host.py:
+//   in:  {"t":"open","c":1}  {"t":"close","c":1}  {"t":"msg","c":1,"d":"<text>"}
+//   out: {"c":1,"d":"<text>"}
+// "d" is the WebSocket text as a string, so the core sees exactly what a
+// browser sent. Saves go to the folder given as the only argument.
+
+#include <ArduinoJson.h>
+
+#include <chrono>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <iterator>
+#include <random>
+
+#include "games/catalog.h"
+
+namespace fs = std::filesystem;
+
+class SimHost : public Host {
+ public:
+  explicit SimHost(fs::path dir) : dir_(std::move(dir)) { fs::create_directories(dir_); }
+
+  void send(uint32_t client, const std::string& message) override {
+    JsonDocument doc;
+    doc["c"] = client;
+    doc["d"] = message;
+    std::string line;
+    serializeJson(doc, line);
+    std::cout << line << '\n' << std::flush;
+  }
+
+  bool save(const std::string& key, const std::string& data) override {
+    fs::path target = dir_ / (key + ".json");
+    fs::path temp = dir_ / (key + ".tmp");
+    {
+      std::ofstream out(temp, std::ios::binary | std::ios::trunc);
+      out << data;
+      out.close();
+      if (!out) return false;
+    }
+    std::error_code error;
+    fs::rename(temp, target, error);  // replaces the old save in one step
+    return !error;
+  }
+
+  bool load(const std::string& key, std::string& data) override {
+    std::ifstream in(dir_ / (key + ".json"), std::ios::binary);
+    if (!in) return false;
+    data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    return true;
+  }
+
+  uint32_t random() override { return device_(); }
+
+  uint32_t nowMs() override {
+    auto elapsed = std::chrono::steady_clock::now() - start_;
+    return static_cast<uint32_t>(
+        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count());
+  }
+
+  void log(const std::string& text) override { std::cerr << "[core] " << text << std::endl; }
+
+ private:
+  fs::path dir_;
+  std::random_device device_;
+  std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
+};
+
+int main(int argc, char** argv) {
+  if (argc != 2) {
+    std::cerr << "usage: program <save folder>\n";
+    return 2;
+  }
+  SimHost host{fs::path(argv[1])};
+  Hub hub(host);
+  addAllGames(hub);
+
+  std::string line;
+  while (std::getline(std::cin, line)) {
+    JsonDocument doc;
+    if (deserializeJson(doc, line)) {
+      host.log("bad line from host.py");
+      continue;
+    }
+    const char* type = doc["t"] | "";
+    uint32_t client = doc["c"] | 0u;
+    if (strcmp(type, "open") == 0) {
+      hub.connected(client);
+    } else if (strcmp(type, "close") == 0) {
+      hub.disconnected(client);
+    } else if (strcmp(type, "msg") == 0) {
+      hub.message(client, doc["d"] | "");
+    }
+  }
+  return 0;
+}

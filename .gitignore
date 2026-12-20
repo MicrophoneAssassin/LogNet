@@ -1,0 +1,14 @@
+# Build output and environments
+.pio/
+.venv/
+__pycache__/
+*.pyc
+
+# Simulator saves
+.sim-data/
+
+# Wi-Fi password (phase 4)
+secrets.h
+secrets.ini
+
+.vscode/

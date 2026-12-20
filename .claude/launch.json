@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "sim",
+      "runtimeExecutable": ".venv/Scripts/python.exe",
+      "runtimeArgs": ["sim/host.py", "--no-build"],
+      "port": 8045
+    }
+  ]
+}

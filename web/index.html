@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LogNet</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>LogNet</h1>
+    <p id="connection" role="status">Connecting…</p>
+  </header>
+
+  <form id="join" hidden>
+    <label for="name">Your name</label>
+    <input id="name" maxlength="16" autocomplete="off" required>
+    <button>Join</button>
+  </form>
+
+  <main id="table" hidden>
+    <h2 id="title"></h2>
+    <ul id="seats"></ul>
+    <p id="status" role="status"></p>
+    <div id="game"></div>
+    <div id="actions"></div>
+  </main>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+.ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ttt button { aspect-ratio: 1; padding: 0; font: bold 56px/1 monospace; color: inherit; }
+.ttt button:not(:disabled) { border-color: #ffb000; }
+.ttt button.won { color: #120e0a; background: #ffb000; }

@@ -1,0 +1,12 @@
+[project]
+name = "lognet"
+version = "0.1.0"
+description = "Build tools and PC simulator for LogNet"
+requires-python = ">=3.15"
+dependencies = [
+    "aiohttp==3.14.5",
+    "platformio==6.2.0",
+]
+
+[tool.uv]
+package = false
