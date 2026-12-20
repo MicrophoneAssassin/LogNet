@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="LogNet">
+<defs>
+<!-- true holes in the log's body: the gap around the cut end, and the bark -->
+<mask id="body" maskUnits="userSpaceOnUse" x="-300" y="-200" width="500" height="500"><path d="M-300 -200H200V300H-300Z" fill="#fff"/><circle r="113"/><path d="M-196 64L-134 25M-180 112L-150 93M-130 141L-76 107" stroke="#000" stroke-width="14" stroke-linecap="round"/></mask>
+<!-- the L-shaped void: everything up and right of it belongs to the signal -->
+<clipPath id="wood"><path d="M-110 -110H-12V12H110V110H-110Z"/></clipPath>
+<clipPath id="signal"><path d="M12 -110H110V-12H12Z"/></clipPath>
+</defs>
+<rect width="512" height="512" fill="#35206b"/>
+<!-- the log; growth rings and signal arcs share the same radii -->
+<g transform="translate(329.6 210) scale(1.15)" fill="none" stroke-width="16">
+<g mask="url(#body)" stroke="#12a594"><path d="M-128 80L0 0" stroke-width="200" stroke-linecap="round"/><path d="M-130 20L-172 -56" stroke-width="38"/></g>
+<g clip-path="url(#wood)" stroke="#f6ead2"><circle r="92"/><circle r="64"/><circle r="44" fill="#f6ead2" stroke="none"/></g>
+<g clip-path="url(#signal)"><circle r="92" stroke="#f0357f"/><circle r="64" stroke="#ff7a2f"/><circle r="36" stroke="#ffc233"/></g>
+</g>
+</svg>
