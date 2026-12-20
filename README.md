@@ -1,8 +1,8 @@
 # LogNet
 
-An offline two-player arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for decisions and phases.
+An offline two-player arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
 
-So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s (phases 1 to 3). The house rules for 45s are in PLAN.md.
+So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s (phases 1 to 3). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
 ## Play on this PC
 

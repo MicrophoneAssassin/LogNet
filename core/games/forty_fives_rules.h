@@ -3,8 +3,8 @@
 #include <string>
 #include <vector>
 
-// Cards and trick rules for 45s, without any game state. See PLAN.md,
-// "45s rules", for the house rules these follow.
+// Cards and trick rules for 45s, without any game state. See docs/45s-rules.md
+// for the house rules these follow.
 namespace ff {
 
 // 0 to 51. Written as rank then suit in messages and saves: "AH", "10S", "5D".

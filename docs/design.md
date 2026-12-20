@@ -1,0 +1,75 @@
+# LogNet design
+
+Part of the [roadmap](../PLAN.md).
+
+## Decisions
+
+| Topic | Decision | Why |
+|---|---|---|
+| Build order | PC simulator first, hardware later | Games can be played and tested in browser tabs without a board |
+| Game logic | Plain C++ with no Arduino code | The same rules run in tests, the simulator and the firmware |
+| Authority | Server holds all state; clients get only their own view | Keeps hidden cards hidden |
+| Main address | `http://192.168.4.1`; `lognet.local` redirects to it | `.local` can be unreliable, and browser storage is separate per address |
+| Captive portal | Small page saying "open LogNet in your browser" | The sign-in popup is a limited browser and can close on app switch |
+| Service worker | None | Needs HTTPS or loopback. Use HTTP caching with versioned asset URLs |
+| Home screen | Manifest, icon and Apple meta tags; full-screen button on Android | Gets most of the PWA feel over plain HTTP |
+| Saving | Snapshot to LittleFS after each move or hand | PSRAM is lost when power drops |
+| Wi-Fi | SSID `LogNet`, WPA2 password, 8 clients allowed | Keeps neighbors off; the usual default of 4 clients is too tight |
+| Updates | Two app slots, so firmware can be updated over Wi-Fi | No cable needed once it's in the case |
+
+Browser features that also need a secure page, so don't rely on them: screen wake lock, `crypto.randomUUID`, the modern clipboard API. Phones will sleep during the other player's turn, so reconnecting has to be excellent.
+
+## Architecture
+
+```
+core/        Plain C++: rooms, players, notes, settings, message routing, games
+  games/     tictactoe, forty_fives; each implements the game interface
+firmware/    ESP32 shell: Wi-Fi, portal DNS, mDNS, web server, LED, storage
+sim/         PC shell: the same core, plus a small Python web/WebSocket host
+web/         Static files served by both shells
+  games/     One folder per game
+test/        Native unit tests for core
+tools/       Asset compression and build helpers
+platformio.ini, partitions.csv
+```
+
+Folder names may shift to suit PlatformIO. The rule that matters is that `core/` never includes Arduino headers.
+
+**Simulator:** the core compiles to a PC program that exchanges one JSON message per line over stdin/stdout. A Python script serves `web/` and bridges WebSockets to it.
+
+**Game interface:** start, legal moves, apply move, view for a given player, save, restore. Clock and random numbers are passed in so tests are repeatable. The firmware uses the ESP32 hardware random generator for shuffling.
+
+**Rooms:** one table per game with two seats. Extra devices can watch, seeing public information only. Config has a "free this seat" action for a lost or replaced phone. Later, rooms will grow to 2 to 4 seats; see "Later" for the plan. Don't add more two-seat assumptions than needed in new code.
+
+**Identity:** a player picks a name once. The phone keeps a random token in local storage and sends it on every connect.
+
+**Protocol:** JSON over `/ws`. Clients send small actions; the server replies with the full view for that player plus a version number. Actions carry the version they were based on, so duplicate or stale taps are rejected. Sending full views makes reconnecting the same as a normal update. Clients reconnect automatically and whenever the page becomes visible.
+
+**Time:** the board has no clock. It takes the time from the first phone that connects.
+
+## Hub and style
+
+Bottom taskbar: `Arcade`, `Notes`, `Ref`, `Config`.
+
+- **Arcade:** game list, who's connected, and the netplay card.
+- **Notes:** shared scratchpad and messages, with a confirmed clear. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
+- **Ref:** editable HTML file with camp cheat sheets. Starts with placeholders for pie iron recipes, cook times, knots and a packing checklist.
+- **Config:** name, Night Mode, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
+- **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.
+
+Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
+
+```css
+:root {
+  --bg: #120e0a; --surface: #211912;
+  --border-hi: #4a3828; --border-lo: #090604;
+  --text: #ffe4b5; --accent: #ffb000;
+}
+body.night-mode {
+  --bg: #000000; --surface: #140404;
+  --border-hi: #4a0e0e; --border-lo: #000000;
+  --text: #ff3b3b; --accent: #ff6b6b;
+}
+```
+
+Night Mode is saved per phone. Screen brightness matters more than color for night vision, so suggest turning it down too.
