@@ -1,12 +1,13 @@
-// The shell: joining, the taskbar, and passing server messages to the screen on
-// show. Each screen exports:
+// The shell: joining, what the taskbar shows, and passing server messages to
+// the screen on show. Each screen exports:
 //   uses             kinds of server message it shows
 //   create(root, app)  builds it once, the first time it is opened
 //   render(state)    called when it opens and when anything it uses changes
 
 import { Connection } from "./net.js";
 import { forget, load, save } from "./store.js";
-import { $, el, toast } from "./ui.js";
+import { createTaskbar, showTasks } from "./taskbar.js";
+import { $, el, isNight, toast } from "./ui.js";
 import { games } from "./games/catalog.js";
 import * as arcade from "./screens/arcade.js";
 import * as config from "./screens/config.js";
@@ -15,11 +16,11 @@ import * as ref from "./screens/ref.js";
 import * as table from "./screens/table.js";
 
 const SCREENS = {
-  arcade: { screen: arcade, title: "LOGNET.EXE" },
-  notes: { screen: notes, title: "NOTES.TXT" },
-  ref: { screen: ref, title: "REF.HTM" },
-  config: { screen: config, title: "CONFIG.SYS" },
-  game: { screen: table, tab: "arcade" }, // #game/tictactoe
+  arcade: { screen: arcade, label: "Arcade", title: "LOGNET.EXE" },
+  notes: { screen: notes, label: "Notes", title: "NOTES.TXT" },
+  ref: { screen: ref, label: "Ref", title: "REF.HTM" },
+  config: { screen: config, label: "Config", title: "CONFIG.SYS" },
+  game: { screen: table }, // #game/tictactoe
 };
 
 const ERRORS = {
@@ -27,13 +28,15 @@ const ERRORS = {
   already_seated: "You already have a seat here. Leave it first.",
   in_progress: "That game has already started.",
   illegal: "That move isn't allowed.",
+  list_full: "The checklist is full. Remove some ticked items first.",
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, messages: null, room: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null };
 const roots = new Map();
 let connection = null;
 let current = null;
+let currentTask = null; // the taskbar button of the window on show
 
 const app = {
   // Returns false if it could not be sent because the connection is down.
@@ -41,6 +44,11 @@ const app = {
   rename(name) {
     save("name", name);
     connection.hello();
+  },
+  toggleNight() {
+    localStorage.setItem("lognet.night", isNight() ? "0" : "1");
+    document.body.classList.toggle("night-mode");
+    changed("connected");
   },
 };
 
@@ -51,11 +59,14 @@ function renderChrome() {
   if (status.textContent !== text) status.textContent = text; // screen readers announce each change
   status.classList.toggle("bad", !state.connected || !saving);
 
-  // Marks Notes when there are messages this phone hasn't shown yet.
-  const newest = state.messages?.list.at(-1)?.id ?? 0;
-  if (current === notes && document.visibilityState === "visible" && newest) save("seen", newest);
-  const unread = state.messages?.list.some((m) => !m.mine && m.id > Number(load("seen")));
-  document.querySelector('#taskbar a[href="#notes"]').classList.toggle("unread", unread ?? false);
+  // The window on show, plus every game this player is sitting in.
+  const seated = (state.hub?.games ?? [])
+    .filter((game) => games[game.id] && game.you !== null)
+    .map(({ id, yourTurn }) => ({ href: `#game/${id}`, file: games[id].file, yourTurn }));
+  if (currentTask) {
+    const tasks = seated.filter((task) => task.href !== currentTask.href);
+    showTasks([{ ...currentTask, current: true }, ...tasks]);
+  }
 }
 
 function changed(kind) {
@@ -66,17 +77,14 @@ function changed(kind) {
 function route() {
   let [name, game] = location.hash.slice(1).split("/");
   if (!SCREENS[name] || (name === "game" && !games[game])) name = "arcade";
-  const { screen, title, tab } = SCREENS[name];
+  const { screen, title = games[game]?.file } = SCREENS[name];
 
   if (name === "game") {
     if (state.room?.game !== game) state.room = null;
     connection.open(game);
   }
-  $("title").textContent = `[${title ?? games[game].file}]`;
-  for (const link of document.querySelectorAll("#taskbar a")) {
-    const active = link.hash === `#${tab ?? name}`;
-    active ? link.setAttribute("aria-current", "page") : link.removeAttribute("aria-current");
-  }
+  $("title").textContent = `[${title}]`;
+  currentTask = { href: name === "game" ? `#game/${game}` : `#${name}`, file: title };
 
   current = screen;
   if (!roots.has(screen)) {
@@ -115,7 +123,8 @@ function start() {
   } else {
     connection = new Connection(onMessage, onState);
     addEventListener("hashchange", route);
-    document.addEventListener("visibilitychange", renderChrome);
+    const entries = Object.entries(SCREENS).filter(([, { label }]) => label);
+    createTaskbar(entries.map(([name, { label, title }]) => ({ href: `#${name}`, label, file: title })), app.toggleNight);
   }
   route();
 }

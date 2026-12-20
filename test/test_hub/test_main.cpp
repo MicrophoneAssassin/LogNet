@@ -126,7 +126,7 @@ void test_tokens_are_never_sent() {
   f.startGame();
   f.join(3, CAT, "Cat");
   f.move(1, 4);
-  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  f.say(1, "{\"t\":\"add\",\"text\":\"hi\"}");
   f.say(1, "{\"t\":\"pad\",\"v\":0,\"text\":\"hi\"}");
   f.hub->disconnected(2);
   for (const auto& client : f.host.sent) {
@@ -345,10 +345,10 @@ void test_save_status() {
   auto saved = [&] { return f.host.last(1, "hub")["saved"].as<bool>(); };
   TEST_ASSERT_TRUE(saved());
   f.host.failSaves = true;
-  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  f.say(1, "{\"t\":\"add\",\"text\":\"hi\"}");
   TEST_ASSERT_FALSE(saved());
   f.host.failSaves = false;
-  f.say(1, "{\"t\":\"say\",\"text\":\"hi\"}");
+  f.say(1, "{\"t\":\"add\",\"text\":\"hi\"}");
   TEST_ASSERT_TRUE(saved());
 }
 

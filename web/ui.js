@@ -18,6 +18,8 @@ export function panel(title, ...children) {
   return el("section", { className: "window" }, el("h2", {}, title), ...children);
 }
 
+export const isNight = () => document.body.classList.contains("night-mode");
+
 // A seated player's name, for lists.
 export const playerName = ({ name, bot, online }) => `${name}${bot ? " (bot)" : online ? "" : " - offline"}`;
 

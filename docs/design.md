@@ -47,14 +47,14 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 **Protocol:** JSON over `/ws`. Clients send small actions; the server replies with the full view for that player plus a version number. Actions carry the version they were based on, so duplicate or stale taps are rejected. Sending full views makes reconnecting the same as a normal update. Clients reconnect automatically and whenever the page becomes visible.
 
-**Time:** the board has no clock. It takes the time from the first phone that connects.
-
 ## Hub and style
 
-Bottom taskbar: `Arcade`, `Notes`, `Ref`, `Config`.
+Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is.
+
+The Start menu lists `Arcade`, `Notes`, `Ref` and `Config`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap.
 
 - **Arcade:** game list, who's connected, and the netplay card.
-- **Notes:** shared scratchpad and messages, with a confirmed clear. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
+- **Notes:** shared checklist and scratchpad. Ticked items stay, with the name of who did them, until someone removes them. A full list refuses new items instead of dropping old ones. Removing and clearing are confirmed. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
 - **Ref:** editable HTML file with camp cheat sheets. Starts with placeholders for pie iron recipes, cook times, knots and a packing checklist.
 - **Config:** name, Night Mode, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
 - **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.

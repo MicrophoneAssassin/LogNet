@@ -37,11 +37,26 @@
 
   <p id="toast" role="alert" hidden></p>
 
+  <div id="start-backdrop" hidden></div>
   <nav id="taskbar" aria-label="Main" hidden>
-    <a href="#arcade">Arcade</a>
-    <a href="#notes">Notes</a>
-    <a href="#ref">Ref</a>
-    <a href="#config">Config</a>
+    <button id="start" type="button" aria-expanded="false" aria-controls="start-menu">
+      <!-- docs/icon.svg, with a longer log so it still reads as one this small -->
+      <svg viewBox="-306 -112 408 340" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="28">
+        <mask id="log" maskUnits="userSpaceOnUse" x="-306" y="-112" width="408" height="340"><path d="M-306 -112H102V228H-306Z" fill="#fff" stroke="none"/><circle r="124" fill="#000" stroke="none"/></mask>
+        <clipPath id="wood"><path d="M-110 -110H-14V14H110V110H-110Z"/></clipPath>
+        <clipPath id="signal"><path d="M14 -110H110V-14H14Z"/></clipPath>
+        <g class="accent" mask="url(#log)"><path d="M-205 128L0 0" stroke-width="196" stroke-linecap="round"/><path d="M-150 50L-196 -40" stroke-width="46"/></g>
+        <g clip-path="url(#wood)"><circle r="86"/><circle r="40" fill="currentColor"/></g>
+        <g class="accent" clip-path="url(#signal)"><circle r="86"/><circle r="40"/></g>
+      </svg>
+      Start
+    </button>
+    <div id="tasks"></div>
+    <time id="clock"></time>
+    <div id="start-menu" hidden>
+      <div id="start-stripe" aria-hidden="true">LogNet<b>95</b></div>
+      <div id="start-items"></div>
+    </div>
   </nav>
 
   <dialog id="ask" aria-labelledby="ask-text">
@@ -52,6 +67,10 @@
         <button id="ask-yes" value="yes"></button>
       </div>
     </form>
+  </dialog>
+
+  <dialog id="shutdown" aria-label="Shut down">
+    <button type="button">It's now safe to turn off<br>your campfire.<small>Tap to start again</small></button>
   </dialog>
 
   <script type="module" src="app.js"></script>

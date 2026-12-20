@@ -1,5 +1,5 @@
 import { load } from "../store.js";
-import { ask, button, el, panel, playerName, toast } from "../ui.js";
+import { ask, button, el, isNight, panel, playerName, toast } from "../ui.js";
 import { games } from "../games/catalog.js";
 
 export const uses = ["hub"];
@@ -8,13 +8,6 @@ let app, state;
 let nameButton, night, led, tx, seats, people, saved;
 
 const pressed = (element, on) => element.setAttribute("aria-pressed", String(on));
-
-function setNight(on) {
-  localStorage.setItem("lognet.night", on ? "1" : "0");
-  document.body.classList.toggle("night-mode", on);
-  night.textContent = on ? "On" : "Off";
-  pressed(night, on);
-}
 
 function nameForm() {
   const input = el("input", { maxLength: 16, autocomplete: "off", required: true, value: load("name") ?? "" });
@@ -44,7 +37,7 @@ function screenRow() {
 
 export function create(root, theApp) {
   app = theApp;
-  night = button("", () => setNight(!document.body.classList.contains("night-mode")));
+  night = button("", () => app.toggleNight());
   night.setAttribute("aria-label", "Night Mode");
   led = button("", () => app.send({ t: "set", led: !state.hub.settings.led }));
   led.setAttribute("aria-label", "LED");
@@ -77,7 +70,6 @@ export function create(root, theApp) {
     panel("CONNECTED", people),
     panel("SAVES", saved),
   );
-  setNight(document.body.classList.contains("night-mode"));
 }
 
 async function freeSeat(id, index, name) {
@@ -103,6 +95,8 @@ export function render(theState) {
   state = theState;
   const { hub, connected } = state;
   nameButton.disabled = !connected;
+  night.textContent = isNight() ? "On" : "Off";
+  pressed(night, isNight());
   for (const control of [led, ...tx]) control.disabled = !connected || !hub;
   if (!hub) return;
 

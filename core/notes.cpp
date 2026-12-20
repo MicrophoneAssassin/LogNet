@@ -1,8 +1,10 @@
 #include "notes.h"
 
+#include <algorithm>
+
 #include "text.h"
 
-Notes::Notes(Host& host) : padFile_(host, "pad"), messagesFile_(host, "messages") {}
+Notes::Notes(Host& host) : padFile_(host, "pad"), checklistFile_(host, "checklist") {}
 
 void Notes::load() {
   padFile_.read([this](JsonObjectConst in) {
@@ -12,14 +14,13 @@ void Notes::load() {
     padBy_ = in["by"] | "";
     return true;
   });
-  messagesFile_.read([this](JsonObjectConst in) {
+  checklistFile_.read([this](JsonObjectConst in) {
     if (!in["next"].is<uint32_t>() || !in["list"].is<JsonArrayConst>()) return false;
     nextId_ = in["next"];
     for (JsonObjectConst item : in["list"].as<JsonArrayConst>()) {
-      messages_.push_back({item["id"] | 0u, item["at"] | 0u, item["token"] | "",
-                           item["name"] | "", item["text"] | ""});
+      items_.push_back({item["id"] | 0u, item["token"] | "", item["name"] | "",
+                        item["text"] | "", item["done"] | false, item["doneBy"] | ""});
     }
-    trim();
     return true;
   });
 }
@@ -39,44 +40,47 @@ bool Notes::writePad(uint32_t version, const std::string& raw, const std::string
   return true;
 }
 
-bool Notes::addMessage(const std::string& token, const std::string& name,
-                       const std::string& raw, uint32_t at) {
-  std::string text = cleanLine(raw, kMaxMessageChars);
-  if (text.empty()) return false;
-  messages_.push_back({nextId_++, at, token, name, text});
-  trim();
-  saveMessages();
+Notes::Added Notes::addItem(const std::string& token, const std::string& name,
+                            const std::string& raw) {
+  std::string text = cleanLine(raw, kMaxItemChars);
+  if (text.empty()) return Added::Empty;
+  if (items_.size() >= kMaxItems) return Added::Full;
+  items_.push_back({nextId_++, token, name, text, false, ""});
+  saveChecklist();
+  return Added::Ok;
+}
+
+void Notes::checkItem(uint32_t id, bool done, const std::string& name) {
+  for (Item& item : items_) {
+    if (item.id != id || item.done == done) continue;
+    item.done = done;
+    item.doneBy = done ? name : "";
+    saveChecklist();
+  }
+}
+
+bool Notes::removeDone(uint32_t id) {
+  auto it = std::find_if(items_.begin(), items_.end(),
+                         [id](const Item& item) { return item.id == id && item.done; });
+  if (it == items_.end()) return false;
+  items_.erase(it);
   return true;
 }
 
-void Notes::clearMessages(uint32_t upTo) {
-  if (messages_.empty() || messages_.front().id > upTo) return;
-  while (!messages_.empty() && messages_.front().id <= upTo) messages_.pop_front();
-  saveMessages();
-}
-
-void Notes::trim() {
-  size_t bytes = 0;
-  for (const Message& message : messages_) bytes += message.text.size();
-  while (messages_.size() > kMaxMessages || bytes > kMaxMessageBytes) {
-    bytes -= messages_.front().text.size();
-    messages_.pop_front();
-  }
-}
-
-void Notes::saveMessages() {
+void Notes::saveChecklist() {
   JsonDocument doc;
   doc["next"] = nextId_;
   JsonArray list = doc["list"].to<JsonArray>();
-  for (const Message& message : messages_) {
-    JsonObject item = list.add<JsonObject>();
-    item["id"] = message.id;
-    item["at"] = message.at;
-    item["token"] = message.token;
-    item["name"] = message.name;
-    item["text"] = message.text;
+  for (const Item& item : items_) {
+    JsonObject out = list.add<JsonObject>();
+    out["id"] = item.id;
+    out["token"] = item.token;
+    out["name"] = item.name;
+    out["text"] = item.text;
+    out["done"] = item.done;
+    out["doneBy"] = item.doneBy;
   }
-  messagesFile_.write(doc);
+  checklistFile_.write(doc);
 }
 
 void Notes::describePad(JsonObject out) const {
@@ -86,15 +90,16 @@ void Notes::describePad(JsonObject out) const {
   out["by"] = padBy_;
 }
 
-void Notes::describeMessages(const std::string& token, JsonObject out) const {
-  out["t"] = "messages";
+void Notes::describeChecklist(const std::string& token, JsonObject out) const {
+  out["t"] = "checklist";
   JsonArray list = out["list"].to<JsonArray>();
-  for (const Message& message : messages_) {
-    JsonObject item = list.add<JsonObject>();
-    item["id"] = message.id;
-    item["at"] = message.at;
-    item["name"] = message.name;
-    item["text"] = message.text;
-    item["mine"] = message.token == token;  // the token itself stays here
+  for (const Item& item : items_) {
+    JsonObject entry = list.add<JsonObject>();
+    entry["id"] = item.id;
+    entry["name"] = item.name;
+    entry["text"] = item.text;
+    entry["done"] = item.done;
+    entry["doneBy"] = item.doneBy;
+    entry["mine"] = item.token == token;  // the token itself stays here
   }
 }

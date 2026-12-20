@@ -1,86 +1,94 @@
 import { forget, loadJson, saveJson } from "../store.js";
 import { ask, button, el, panel } from "../ui.js";
 
-export const uses = ["messages", "pad"];
+export const uses = ["checklist", "pad"];
 
 // Same limits as core/notes.h.
 const MAX_PAD = 4000;
-const MAX_MESSAGE = 240;
+const MAX_ITEM = 80;
+const MAX_ITEMS = 50;
 
 let app, state;
 export function create(root, theApp) {
   app = theApp;
-  root.append(createMessages(), createPad());
+  root.append(createChecklist(), createPad());
 }
 
 export function render(theState) {
   state = theState;
-  if (state.messages) renderMessages();
+  if (state.checklist) renderChecklist();
   if (state.pad) renderPad();
 }
 
-// --- Messages ---
+// --- Checklist ---
 
-let list, input, sendButton, clearButton;
-let shownId = 0;
-// While a message is on its way: the newest id before it was sent. The text
+let list, input, addButton, removeButton;
+// While a new item is on its way: the newest id before it was sent. The text
 // stays in the box until the server lists it, so a dropped connection can't
 // lose it.
 let sentAfter = null;
 
-const newestId = () => state.messages.list.at(-1)?.id ?? 0;
+const newestId = () => state.checklist.list.at(-1)?.id ?? 0;
 
-function createMessages() {
-  list = el("ul", { id: "message-list", className: "plain well" });
-  input = el("input", { maxLength: MAX_MESSAGE, autocomplete: "off", placeholder: "Say something" });
-  input.setAttribute("aria-label", "Message");
-  sendButton = el("button", {}, "Send");
-  const composer = el("form", { className: "composer" }, input, sendButton);
+function createChecklist() {
+  list = el("ul", { id: "checklist", className: "plain well" });
+  input = el("input", { maxLength: MAX_ITEM, autocomplete: "off", placeholder: "Add an item" });
+  input.setAttribute("aria-label", "New item");
+  addButton = el("button", {}, "Add");
+  const composer = el("form", { className: "composer" }, input, addButton);
   composer.onsubmit = (event) => {
     event.preventDefault();
     const text = input.value.trim();
-    if (!text || !state?.connected || !state.messages || sentAfter !== null) return;
-    if (app.send({ t: "say", text })) {
+    if (!text || addButton.disabled || !state?.checklist) return;
+    if (app.send({ t: "add", text })) {
       sentAfter = newestId();
-      renderMessages();
+      renderChecklist();
     }
   };
-  clearButton = button("Clear messages", async () => {
-    const upto = newestId();
-    if (await ask("Clear all messages for everyone?", "Clear")) app.send({ t: "clear", upto });
+  removeButton = button("Remove ticked", async () => {
+    const ids = state.checklist.list.filter((item) => item.done).map((item) => item.id);
+    const what = ids.length === 1 ? "the ticked item" : `${ids.length} ticked items`;
+    if (await ask(`Remove ${what} for everyone?`, "Remove")) app.send({ t: "remove", ids });
   });
-  return panel("MESSAGES", list, composer, el("div", { className: "buttons" }, clearButton));
+  return panel("CHECKLIST", list, composer, el("div", { className: "buttons" }, removeButton));
 }
 
-function messageRow({ at, name, text, mine }) {
-  const when = new Date(at * 1000).toLocaleString([], { weekday: "short", hour: "numeric", minute: "2-digit" });
+function itemRow({ id, name, text, done, doneBy }) {
+  const box = el("input", { type: "checkbox", id: `item-${id}`, checked: done, disabled: !state.connected });
+  box.onchange = () => {
+    // The server's reply redraws the list. Without one, undo the tick.
+    if (!app.send({ t: "check", id, done: box.checked })) box.checked = done;
+  };
   return el(
     "li",
-    {},
-    el("div", { className: "byline" }, `${mine ? `${name} (you)` : name}${at ? `, ${when}` : ""}`),
-    text,
+    { className: done ? "done" : "" },
+    el(
+      "label",
+      {},
+      box,
+      el("span", {}, el("span", { className: "item" }, text), el("small", {}, done ? `Done by ${doneBy}` : `Added by ${name}`)),
+    ),
   );
 }
 
-function renderMessages() {
-  const messages = state.messages.list;
-  if (sentAfter !== null) {
-    if (messages.some((m) => m.mine && m.id > sentAfter)) {
-      input.value = "";
-      sentAfter = null;
-    } else if (!state.connected) {
-      sentAfter = null; // it may not have arrived, so let them send it again
-    }
-  }
-  const wasAtEnd = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
-  list.replaceChildren(
-    ...(messages.length ? messages.map(messageRow) : [el("li", {}, "No messages yet.")]),
-  );
-  if (wasAtEnd || shownId === 0) list.scrollTop = list.scrollHeight;
-  shownId = newestId();
+function renderChecklist() {
+  const items = state.checklist.list;
+  const full = items.length >= MAX_ITEMS;
+  const arrived = sentAfter !== null && items.some((item) => item.mine && item.id > sentAfter);
+  if (arrived) input.value = "";
+  // If it may not have arrived, let them send it again.
+  if (arrived || full || !state.connected) sentAfter = null;
+
+  const focused = list.contains(document.activeElement) ? document.activeElement.id : null;
+  const scroll = list.scrollTop;
+  list.replaceChildren(...(items.length ? items.map(itemRow) : [el("li", {}, "Nothing to do. Go sit by the fire.")]));
+  list.scrollTop = arrived ? list.scrollHeight : scroll;
+  if (focused) document.getElementById(focused)?.focus({ preventScroll: true });
+
   input.readOnly = sentAfter !== null;
-  sendButton.disabled = !state.connected || sentAfter !== null;
-  clearButton.disabled = !state.connected || !messages.length;
+  input.placeholder = full ? "The list is full" : "Add an item";
+  addButton.disabled = !state.connected || full || sentAfter !== null;
+  removeButton.disabled = !state.connected || !items.some((item) => item.done);
 }
 
 // --- Scratchpad ---

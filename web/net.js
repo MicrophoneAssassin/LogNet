@@ -54,8 +54,7 @@ export class Connection {
 
   // Introduces this player. Also used to change the name.
   hello() {
-    const time = Math.floor(Date.now() / 1000);
-    this.send({ t: "hello", token: loadToken(), name: load("name"), time });
+    this.send({ t: "hello", token: loadToken(), name: load("name") });
   }
 
   #connect() {

@@ -16,7 +16,7 @@
 // from one thread, and delivers what Host::send is given.
 //
 // Client to server:
-//   {"t":"hello","token":"...","name":"Casey","time":1790000000}
+//   {"t":"hello","token":"...","name":"Casey"}
 //        always first; send it again to change the name
 //   {"t":"ping"}
 //   {"t":"open","game":"tictactoe"}              show this room and follow it
@@ -26,13 +26,14 @@
 //   {"t":"bot","seat":1}                         put a bot in an empty seat
 //        these act on the open room, or on another one named by "game"
 //   {"t":"pad","v":3,"text":"..."}               replace the scratchpad
-//   {"t":"say","text":"..."}                     add a message
-//   {"t":"clear","upto":41}                      remove messages up to this id
+//   {"t":"add","text":"..."}                     add to the checklist
+//   {"t":"check","id":7,"done":true}             tick or untick an item
+//   {"t":"remove","ids":[7,9]}                   remove these, if still ticked
 //   {"t":"set","led":true,"tx":"low"}            either or both
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad
-//   "messages"  the message list
+//   "checklist" the checklist
 //   "room"      the full view of the open room for this player
 // and "welcome", "error" (code), "pong".
 class Hub {
@@ -58,8 +59,6 @@ class Hub {
   bool online(const std::string& token) const;
   Room* findRoom(const char* id) const;
   bool allSaved() const;
-  void setClock(uint32_t unixSeconds);
-  uint32_t now();  // Unix seconds, or 0 if no phone has told us yet
 
   void hello(uint32_t id, Client& client, JsonObjectConst in);
   // These two return false if the message is not theirs or makes no sense.
@@ -70,7 +69,7 @@ class Hub {
   void sendError(uint32_t id, const char* code);
   void sendHub(uint32_t id, const Client& client);
   void sendPad(uint32_t id);
-  void sendMessages(uint32_t id, const Client& client);
+  void sendChecklist(uint32_t id, const Client& client);
   void sendRoom(uint32_t id, const Client& client);
   // Calls send(id, client) for everyone who has said hello.
   template <typename Send>
@@ -84,6 +83,4 @@ class Hub {
   std::vector<std::unique_ptr<Room>> rooms_;
   Notes notes_;
   Settings settings_;
-  uint32_t clock_ = 0;
-  uint32_t clockMs_ = 0;  // nowMs() when clock_ was right
 };

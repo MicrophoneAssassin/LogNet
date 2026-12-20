@@ -3,20 +3,19 @@
 #include <ArduinoJson.h>
 
 #include <cstdint>
-#include <deque>
 #include <string>
+#include <vector>
 
 #include "host.h"
 #include "saved.h"
 
-// A shared scratchpad that anyone can edit, and a list of short messages. Both
-// are capped in size and saved after every change.
+// A shared scratchpad that anyone can edit, and a shared checklist. Both are
+// capped in size and saved after every change.
 class Notes {
  public:
   static constexpr size_t kMaxPadChars = 4000;
-  static constexpr size_t kMaxMessageChars = 240;
-  static constexpr size_t kMaxMessages = 50;
-  static constexpr size_t kMaxMessageBytes = 8192;  // text of all of them together
+  static constexpr size_t kMaxItemChars = 80;
+  static constexpr size_t kMaxItems = 50;
 
   explicit Notes(Host& host);
 
@@ -26,35 +25,39 @@ class Notes {
   // overwritten unseen.
   bool writePad(uint32_t version, const std::string& text, const std::string& name);
 
-  // `at` is in Unix seconds. Oldest messages go when the list is full.
-  // Returns false if there is nothing to add.
-  bool addMessage(const std::string& token, const std::string& name, const std::string& text,
-                  uint32_t at);
+  enum class Added { Ok, Empty, Full };
+  Added addItem(const std::string& token, const std::string& name, const std::string& text);
 
-  // Clears messages up to the newest one the player had seen.
-  void clearMessages(uint32_t upTo);
+  // Ticking something twice keeps the first name. An item that is already gone
+  // is ignored.
+  void checkItem(uint32_t id, bool done, const std::string& name);
+
+  // Removes an item if it is still ticked, so one that someone has just
+  // unticked stays. Returns whether it went.
+  bool removeDone(uint32_t id);
+
+  // Call after removing items.
+  void saveChecklist();
 
   void describePad(JsonObject out) const;
-  void describeMessages(const std::string& token, JsonObject out) const;
-  bool saved() const { return padFile_.ok() && messagesFile_.ok(); }
+  void describeChecklist(const std::string& token, JsonObject out) const;
+  bool saved() const { return padFile_.ok() && checklistFile_.ok(); }
 
  private:
-  struct Message {
+  struct Item {
     uint32_t id;
-    uint32_t at;
-    std::string token;
+    std::string token;  // who added it
     std::string name;
     std::string text;
+    bool done;
+    std::string doneBy;
   };
 
-  void trim();
-  void saveMessages();
-
   Saved padFile_;
-  Saved messagesFile_;
+  Saved checklistFile_;
   uint32_t padVersion_ = 0;
   std::string padText_;
   std::string padBy_;
-  uint32_t nextId_ = 1;  // never reused, even after a clear
-  std::deque<Message> messages_;
+  uint32_t nextId_ = 1;  // never reused, even after a removal
+  std::vector<Item> items_;
 };

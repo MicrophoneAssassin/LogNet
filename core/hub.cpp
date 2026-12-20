@@ -65,22 +65,6 @@ bool Hub::allSaved() const {
   return saved;
 }
 
-void Hub::setClock(uint32_t unixSeconds) {
-  constexpr uint32_t kYear2026 = 1767225600;  // earlier means the phone's clock is wrong
-  if (clock_ || unixSeconds < kYear2026) return;
-  clock_ = unixSeconds;
-  clockMs_ = host_.nowMs();
-}
-
-uint32_t Hub::now() {
-  if (!clock_) return 0;
-  // Moving the base along keeps this right when nowMs() wraps after 49 days.
-  uint32_t seconds = (host_.nowMs() - clockMs_) / 1000;
-  clock_ += seconds;
-  clockMs_ += seconds * 1000;
-  return clock_;
-}
-
 void Hub::connected(uint32_t id, const std::string& address) {
   clients_[id] = Client();
   clients_[id].address = address;
@@ -98,7 +82,6 @@ void Hub::message(uint32_t id, const std::string& text) {
   auto it = clients_.find(id);
   if (it == clients_.end()) return;
   Client& client = it->second;
-  now();  // keeps the clock's base recent
 
   JsonDocument doc;
   if (text.size() > kMaxMessage || deserializeJson(doc, text) || !doc["t"].is<const char*>()) {
@@ -122,7 +105,7 @@ void Hub::message(uint32_t id, const std::string& text) {
     if (!settings_.change(in)) return sendError(id, "bad_message");
     return announceHub();
   }
-  if (is("pad") || is("say") || is("clear")) {
+  if (is("pad") || is("add") || is("check") || is("remove")) {
     bool wasSaved = allSaved();
     if (!notesMessage(id, client, type, in)) return sendError(id, "bad_message");
     if (allSaved() != wasSaved) announceHub();
@@ -145,7 +128,6 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   if (!validToken(token) || name.empty()) return sendError(id, "bad_hello");
   // One connection is one player. Switching would leave the old one "online".
   if (!client.token.empty() && client.token != token) return sendError(id, "bad_hello");
-  setClock(in["time"] | 0u);
 
   bool news = !online(token);
   client.token = token;
@@ -162,7 +144,7 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   doc["name"] = name;
   send(id, doc);
   sendPad(id);
-  sendMessages(id, client);
+  sendChecklist(id, client);
   if (news) {
     announcePresence(token);
   } else {
@@ -182,12 +164,26 @@ bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
     }
     return true;
   }
-  if (strcmp(type, "say") == 0) {
-    if (!notes_.addMessage(client.token, client.name, in["text"] | "", now())) return false;
+  if (strcmp(type, "add") == 0) {
+    Notes::Added added = notes_.addItem(client.token, client.name, in["text"] | "");
+    if (added == Notes::Added::Empty) return false;
+    if (added == Notes::Added::Full) {
+      sendError(id, "list_full");
+      sendChecklist(id, client);
+      return true;
+    }
+  } else if (strcmp(type, "check") == 0) {
+    if (!in["id"].is<uint32_t>() || !in["done"].is<bool>()) return false;
+    notes_.checkItem(in["id"], in["done"], client.name);
   } else {
-    notes_.clearMessages(in["upto"] | 0u);
+    if (!in["ids"].is<JsonArrayConst>()) return false;
+    bool removed = false;
+    for (JsonVariantConst item : in["ids"].as<JsonArrayConst>()) {
+      removed |= notes_.removeDone(item | 0u);
+    }
+    if (removed) notes_.saveChecklist();
   }
-  everyone([this](uint32_t to, const Client& other) { sendMessages(to, other); });
+  everyone([this](uint32_t to, const Client& other) { sendChecklist(to, other); });
   return true;
 }
 
@@ -278,9 +274,9 @@ void Hub::sendPad(uint32_t id) {
   send(id, doc);
 }
 
-void Hub::sendMessages(uint32_t id, const Client& client) {
+void Hub::sendChecklist(uint32_t id, const Client& client) {
   JsonDocument doc;
-  notes_.describeMessages(client.token, doc.to<JsonObject>());
+  notes_.describeChecklist(client.token, doc.to<JsonObject>());
   send(id, doc);
 }
 

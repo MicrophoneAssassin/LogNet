@@ -22,7 +22,7 @@ body {
   margin: 0 auto;
   padding:
     env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
+    0 env(safe-area-inset-left);
   height: 100vh;
   height: 100dvh;
   max-width: 560px;
@@ -41,7 +41,7 @@ main {
 }
 
 /* Raised and sunken 2px bevels. */
-header, .window, button, .button, #taskbar a, summary, dialog, #toast {
+header, .window, button, .button, #taskbar, .task, #start-menu, summary, dialog, #toast {
   border: 2px solid;
   border-color: var(--border-hi) var(--border-lo) var(--border-lo) var(--border-hi);
   border-radius: 0;
@@ -49,7 +49,7 @@ header, .window, button, .button, #taskbar a, summary, dialog, #toast {
 }
 input, textarea, .well,
 button:active:not(:disabled), .button:active, button[aria-pressed="true"],
-#taskbar a[aria-current], #taskbar a:active {
+#start[aria-expanded="true"], .task[aria-current], .task:active, #clock {
   border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo);
 }
 
@@ -80,7 +80,7 @@ p { margin: 0 0 8px; }
 details.window > summary { min-height: 44px; align-content: center; border: 0; cursor: pointer; }
 details.window:not([open]) > summary { margin-bottom: -10px; }
 
-button, .button, input, #taskbar a {
+button, .button, input, .task {
   min-height: 44px;
   font: inherit;
   color: inherit;
@@ -99,22 +99,86 @@ input, textarea, .well {
   background: var(--bg);
 }
 textarea { display: block; min-height: 180px; font: inherit; resize: vertical; }
-input[type="checkbox"] { flex: none; margin: 0; width: 24px; min-height: 24px; accent-color: var(--accent); }
+/* Drawn here because the browser's own box is grey, even in Night Mode. */
+input[type="checkbox"] { appearance: none; display: grid; flex: none; place-items: center; margin: 0; padding: 0; width: 26px; min-height: 26px; border-color: var(--border-hi); }
+::placeholder { color: inherit; opacity: 0.6; }
+input[type="checkbox"]:checked::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: var(--accent);
+  clip-path: polygon(0 45%, 18% 28%, 38% 50%, 82% 4%, 100% 22%, 38% 88%);
+}
 a { color: var(--accent); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 ::selection { color: var(--bg); background: var(--accent); }
 
-#taskbar { display: grid; grid-template-columns: repeat(4, 1fr); }
-#taskbar a {
+/* On phones with a curved bottom, the bar runs to the edge and its buttons
+   stay clear of the home indicator. Elsewhere the inset is 0. */
+#taskbar {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 4px;
+  padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
+}
+#start { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 7px; font-weight: bold; }
+#start svg { width: 32px; height: 27px; }
+#start .accent { stroke: var(--accent); }
+#tasks { display: flex; flex: 1; gap: 4px; min-width: 0; }
+.task {
   display: grid;
-  place-items: center;
-  min-height: 52px;
-  font: 14px var(--mono);
+  flex: 0 1 150px;
+  align-content: center;
+  min-width: 0;
+  padding: 0 6px;
+  font: 12px/1.25 var(--mono);
   text-decoration: none;
 }
-#taskbar a[aria-current] { font-weight: bold; color: var(--accent); background: var(--bg); }
-#taskbar a.unread::after { content: "* new"; font-size: 12px; font-weight: bold; color: var(--accent); }
-#taskbar a.unread { align-content: center; }
+.task > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.task[aria-current] { font-weight: bold; background: var(--bg); }
+.task.waiting, .task small { color: var(--accent); }
+#clock { flex: none; align-content: center; padding: 0 5px; border: 2px solid; border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo); font: 12px var(--mono); white-space: nowrap; }
+
+#start-backdrop { position: fixed; inset: 0; z-index: 1; }
+#start-menu {
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  display: flex;
+  width: min(290px, 100%);
+  max-height: calc(100dvh - 70px);
+  padding: 3px;
+}
+#start-stripe {
+  flex: none;
+  width: 34px;
+  padding: 10px 0;
+  font: bold 20px/34px var(--mono);
+  color: var(--bg);
+  background: var(--accent);
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  overflow: hidden;
+}
+#start-stripe b { font-weight: normal; }
+#start-items { flex: 1; min-width: 0; overflow-y: auto; }
+.start-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  font: 16px var(--mono);
+  color: inherit;
+  background: none;
+  text-decoration: none;
+}
+.start-item small { font-size: 12px; opacity: 0.8; }
+.start-item:hover, .start-item:focus-visible, .start-item:active { outline: 0; color: var(--bg); background: var(--accent); }
+#start-items hr { margin: 3px 6px; border: solid; border-width: 1px 0; border-color: var(--border-lo) transparent var(--border-hi); }
 
 #join, .stack { display: grid; gap: 8px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
@@ -129,6 +193,9 @@ a { color: var(--accent); }
 
 dialog { width: min(92vw, 400px); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 0.7); }
+#shutdown { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; border: 0; background: #000; }
+#shutdown button { width: 100%; height: 100%; border: 0; font-size: 20px; line-height: 1.6; color: var(--accent); background: #000; }
+#shutdown small { display: block; margin-top: 24px; font-size: 14px; }
 #toast { margin: 0 10px 10px; padding: 10px; border-color: var(--accent); }
 
 /* Arcade */
@@ -137,9 +204,12 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .game-card strong { display: block; font-size: 17px; }
 
 /* Notes */
-#message-list { max-height: 38vh; min-height: 88px; overflow-y: auto; overscroll-behavior: contain; }
-#message-list li + li { margin-top: 8px; }
-.byline { font: 13px var(--mono); color: var(--accent); }
+#checklist { max-height: 45vh; min-height: 60px; overflow-y: auto; overscroll-behavior: contain; }
+#checklist li + li { border-top: 1px solid var(--border-hi); }
+#checklist label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; }
+#checklist label > span { min-width: 0; }
+#checklist small { display: block; font: 12px var(--mono); color: var(--accent); }
+#checklist .done .item { text-decoration: line-through; opacity: 0.7; }
 .composer { display: flex; gap: 8px; margin-top: 8px; }
 .composer button, .row button { flex: none; }
 .theirs { max-height: 30vh; overflow-y: auto; white-space: pre-wrap; }
