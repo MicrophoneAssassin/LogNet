@@ -27,7 +27,8 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 ## Later
 
-- Other games, to be chosen, and a turn indicator on the LED.
+- Other games, ranked in [docs/games.md](docs/games.md), and a turn indicator on the LED.
+- Bot (computer) seats, so 1-2 humans can share a table with 1-3 computer players, both versus and co-op. Do this with the 3-4 seat rework, so a seat is either human or bot, and the bot gets the same view and legal moves a human does.
 - 3-4 player tables. This means reworking the core from fixed seats 0 and 1 to a seat count of 2 to 4 (game interface with `minPlayers`/`maxPlayers`, rooms, protocol, simulator, and both games and their tests), with no change to how the two-player games play. Spectators would sit outside the seat limit. Check the 8-client Wi-Fi limit against a full table plus spectators.
 - A 3-4 player 45s variant, once its rules are decided: partnerships or solo, robbing, first lead, scoring target. The current rules are two-player only.
 - Whether several tables can run at once. Currently one table per game.
