@@ -35,7 +35,7 @@ build_flags = -DBOARD_HAS_PSRAM
 
 Partitions: two 3 MB app slots, and most of the remaining ~10 MB as LittleFS. Saved games and notes must survive a web file update, so keep them in a separate small partition.
 
-WebSocket care: call `cleanupClients()` about once a second, close a client whose queue is full instead of discarding messages (it reconnects and gets everything afresh), and handle game messages on one task.
+WebSocket care: call `cleanupClients()` about once a second and `Hub::tick()` about ten times, close a client whose queue is full instead of discarding messages (it reconnects and gets everything afresh), and handle game messages on one task.
 
 The Wi-Fi password lives in a file that Git ignores, with an example file committed.
 

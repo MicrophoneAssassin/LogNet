@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "../support/bots.h"
 #include "../support/fake_host.h"
 #include "games/forty_fives.h"
 #include "hub.h"
@@ -256,7 +257,7 @@ void test_ace_of_hearts_led() {
 void test_deal() {
   for (int starter : {0, 1}) {
     FortyFives game;
-    game.start(starter, ctx);
+    game.start(2, starter, ctx);
     JsonDocument state = saved(game);
     std::set<std::string> cards{state["turnUp"].as<std::string>()};
     for (int seat : {0, 1}) {
@@ -284,7 +285,7 @@ void test_shuffle_uses_every_card() {
   std::set<std::string> turnedUp;
   for (int i = 0; i < 2000; i++) {
     FortyFives game;
-    game.start(0, ctx);
+    game.start(2, 0, ctx);
     turnedUp.insert(view(game)["turnUp"].as<std::string>());
   }
   TEST_ASSERT_EQUAL(52, turnedUp.size());
@@ -503,7 +504,7 @@ void test_tie_plays_on() {
 
 void test_rejects_bad_moves() {
   FortyFives game;
-  game.start(0, ctx);
+  game.start(2, 0, ctx);
   play(game, 0, "ready");
   play(game, 1, "ready");
   std::string before = text(saved(game));
@@ -524,7 +525,7 @@ void test_restore_rejects_nonsense() {
     JsonDocument doc = setup.json();
     change(doc);
     FortyFives game;
-    game.start(0, ctx);
+    game.start(2, 0, ctx);
     std::string before = text(saved(game));
     TEST_ASSERT_FALSE_MESSAGE(game.restore(doc.as<JsonObjectConst>()), name);
     TEST_ASSERT_EQUAL_STRING_MESSAGE(before.c_str(), text(saved(game)).c_str(), name);
@@ -586,7 +587,7 @@ void test_random_matches() {
   int robs = 0, noTrump = 0, ties = 0;
   for (int round = 0; round < 2000; round++) {
     FortyFives game;
-    game.start(round & 1, ctx);
+    game.start(2, round & 1, ctx);
     std::set<std::string> givenUp;
     int total = 0, steps = 0;
     while (!game.over()) {
@@ -686,6 +687,62 @@ void test_hub_keeps_hands_apart() {
   }
 }
 
+// --- Bots ---
+
+void test_bot_choices() {
+  auto botPlays = [](Setup setup, const char* before) {
+    FortyFives game = setup.game();
+    playAll(game, before);
+    int seat = view(game)["turn"];
+    TEST_ASSERT_TRUE(botMove(game, seat, ctx));
+    JsonDocument seen = view(game);
+    if (!seen["led"].isNull()) return seen["led"]["card"].as<std::string>();
+    return seen["lastTrick"]["cards"][1]["card"].as<std::string>();
+  };
+  // Takes the trick as cheaply as it can, or throws its weakest card away.
+  TEST_ASSERT_EQUAL_STRING("QS", botPlays({"JS 2S 3D 4D 6D", "KS QS 5C 9D 10D", "9C"}, "JS").c_str());
+  TEST_ASSERT_EQUAL_STRING("7C", botPlays({"KS 2S 3D 4D 6D", "7C 5C KH 9H 10H", "9C"}, "KS").c_str());
+  TEST_ASSERT_EQUAL_STRING("AD", botPlays({"KS 2S 3D 4D 6D", "AD KH QH JH 10D", "9C"}, "KS").c_str());
+  // Leads a top trump, or else its best plain card.
+  TEST_ASSERT_EQUAL_STRING("JC", botPlays({"JC 2C KS 4D 6D", "QS 7C 8D 9D 10D", "9C"}, "").c_str());
+  TEST_ASSERT_EQUAL_STRING("KS", botPlays({"AC 2C KS 4D 6D", "QS 7C 8D 9D 10D", "9C"}, "").c_str());
+
+  // Robs with its weakest card, unless the turned-up card is weaker still.
+  Setup setup{"AC 2D 3D 4S 6D", "2S 3S QS 6S 7S", "5C"};
+  setup.ready = false;
+  FortyFives game = setup.game();
+  TEST_ASSERT_TRUE(botMove(game, 0, ctx));
+  TEST_ASSERT_EQUAL(0, view(game)["robber"].as<int>());
+  TEST_ASSERT_EQUAL_STRING(sorted(words("AC 5C 3D 4S 6D")).c_str(),
+                           sorted(strings(view(game, 0)["hand"])).c_str());
+  setup.hand0 = "AC KC QC 2C 3C";
+  setup.turnUp = "10C";
+  game = setup.game();
+  TEST_ASSERT_TRUE(botMove(game, 0, ctx));
+  TEST_ASSERT_TRUE(view(game)["robber"].isNull());
+}
+
+void test_bot_matches() {
+  int wins = 0;
+  for (int round = 0; round < 1000; round++) {
+    for (bool random : {false, true}) {
+      FortyFives game;
+      game.start(2, round & 1, ctx);
+      int steps = 0;
+      while (!game.over()) {
+        TEST_ASSERT_TRUE_MESSAGE(++steps < 5000, "the match never ends");
+        TEST_ASSERT_TRUE(botMove(game, 0, ctx) ||
+                         (random ? randomMove(game, 1, ctx) : botMove(game, 1, ctx)));
+      }
+      if (random) wins += view(game)["winner"] == 0;
+    }
+  }
+  std::string message = "won " + std::to_string(wins) + " of 1000 against random play";
+  TEST_MESSAGE(message.c_str());
+  // Luck decides most matches: the best of eight strategies tried won 69%.
+  TEST_ASSERT_TRUE(wins > 650);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_card_codes);
@@ -712,5 +769,7 @@ int main() {
   RUN_TEST(test_restore_rejects_nonsense);
   RUN_TEST(test_random_matches);
   RUN_TEST(test_hub_keeps_hands_apart);
+  RUN_TEST(test_bot_choices);
+  RUN_TEST(test_bot_matches);
   return UNITY_END();
 }

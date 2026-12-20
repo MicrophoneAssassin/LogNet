@@ -86,7 +86,7 @@ void test_full_game_then_again_alternates_starter() {
   f.move(1, 2);
   TEST_ASSERT_EQUAL_STRING("over", f.state(2).c_str());
   TEST_ASSERT_EQUAL(0, f.room(2)["view"]["winner"].as<int>());
-  f.versioned(2, "\"t\":\"again\"", f.version(2));
+  f.versioned(2, "\"t\":\"start\"", f.version(2));
   TEST_ASSERT_EQUAL_STRING("playing", f.state(1).c_str());
   TEST_ASSERT_EQUAL(1, f.room(1)["view"]["turn"].as<int>());
 }

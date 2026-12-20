@@ -1,33 +1,49 @@
 #include "room.h"
 
+#include <algorithm>
+
 namespace {
 uint32_t hostRandom(void* host) { return static_cast<Host*>(host)->random(); }
-bool validSeat(int seat) { return seat == 0 || seat == 1; }
+constexpr const char* kBotNames[kMaxSeats] = {"Chip", "Pixel", "Turbo", "Dot"};
 }  // namespace
 
 Room::Room(std::unique_ptr<Game> game, Host& host)
-    : game_(std::move(game)), host_(host), file_(host, std::string("room_") + game_->id()) {}
+    : game_(std::move(game)), host_(host), file_(host, std::string("room_") + game_->id()), seats_(game_->maxPlayers()) {}
 
 GameContext Room::context() { return {hostRandom, &host_, host_.nowMs()}; }
 
 int Room::seatOf(const std::string& token) const {
   if (token.empty()) return kSpectator;
-  for (int i = 0; i < 2; i++) {
-    if (seats_[i].token == token) return i;
+  for (size_t i = 0; i < seats_.size(); i++) {
+    if (seats_[i].token == token) return static_cast<int>(i);
   }
   return kSpectator;
+}
+
+int Room::takenSeats() const {
+  return static_cast<int>(
+      std::count_if(seats_.begin(), seats_.end(), [](const Seat& seat) { return seat.taken(); }));
+}
+
+bool Room::playing() const {
+  return inProgress() && std::all_of(seats_.begin(), seats_.begin() + players_,
+                                     [](const Seat& seat) { return seat.taken(); });
 }
 
 const char* Room::state() const {
   if (!started_) return "waiting";
   if (game_->over()) return "over";
-  return full() ? "playing" : "paused";
+  return playing() ? "playing" : "paused";
 }
 
 void Room::startGame() {
+  // Close any gaps, because a game numbers its players from 0.
+  std::stable_partition(seats_.begin(), seats_.end(), [](const Seat& seat) { return seat.taken(); });
+  players_ = takenSeats();
   GameContext ctx = context();
-  lastStarter_ = lastStarter_ < 0 ? static_cast<int>(ctx.next() & 1) : 1 - lastStarter_;
-  game_->start(lastStarter_, ctx);
+  lastStarter_ = static_cast<int>(lastStarter_ < 0 ? ctx.next() % players_
+                                                   : (lastStarter_ + 1) % players_);
+  game_->start(players_, lastStarter_, ctx);
   started_ = true;
 }
 
@@ -36,23 +52,44 @@ Room::Result Room::sit(int seat, const std::string& token, const std::string& na
   int current = seatOf(token);
   if (current == seat) return Result::Ok;
   if (current != kSpectator) return Result::AlreadySeated;
+  return fill(seat, {token, name});
+}
+
+Room::Result Room::addBot(int seat, const std::string& token) {
+  if (!validSeat(seat) || !game_->bot()) return Result::Illegal;
+  if (seatOf(token) == kSpectator) return Result::NotSeated;
+  return fill(seat, {"", botName(), true});
+}
+
+Room::Result Room::fill(int seat, const Seat& who) {
   if (seats_[seat].taken()) return Result::Taken;
-  seats_[seat] = {token, name};
-  if (full() && (!started_ || game_->over())) startGame();
+  if (inProgress() && seat >= players_) return Result::InProgress;
+  seats_[seat] = who;
+  if (!inProgress() && takenSeats() == static_cast<int>(seats_.size())) startGame();
   commit();
   return Result::Ok;
 }
 
-void Room::clearSeat(int seat) {
-  seats_[seat] = Seat();
-  if (!seats_[0].taken() && !seats_[1].taken()) started_ = false;
-  commit();
+// The first name nobody at the table has. There are as many as seats.
+std::string Room::botName() const {
+  for (const char* name : kBotNames) {
+    if (std::none_of(seats_.begin(), seats_.end(),
+                     [name](const Seat& seat) { return seat.name == name; })) {
+      return name;
+    }
+  }
+  return kBotNames[0];
 }
 
 Room::Result Room::leave(const std::string& token) {
   int seat = seatOf(token);
   if (seat == kSpectator) return Result::NotSeated;
-  clearSeat(seat);
+  seats_[seat] = Seat();
+  if (std::none_of(seats_.begin(), seats_.end(), [](const Seat& s) { return s.person(); })) {
+    for (Seat& bot : seats_) bot = Seat();
+    started_ = false;
+  }
+  commit();
   return Result::Ok;
 }
 
@@ -60,7 +97,9 @@ Room::Result Room::freeSeat(int seat, uint32_t version) {
   if (!validSeat(seat)) return Result::Illegal;
   if (version != version_) return Result::Stale;
   if (!seats_[seat].taken()) return Result::NotSeated;
-  clearSeat(seat);
+  seats_[seat] = Seat();
+  if (takenSeats() == 0) started_ = false;
+  commit();
   return Result::Ok;
 }
 
@@ -75,13 +114,35 @@ Room::Result Room::act(const std::string& token, uint32_t version, JsonVariantCo
   return Result::Ok;
 }
 
-Room::Result Room::playAgain(const std::string& token, uint32_t version) {
+Room::Result Room::start(const std::string& token, uint32_t version) {
   if (seatOf(token) == kSpectator) return Result::NotSeated;
   if (version != version_) return Result::Stale;
-  if (!started_ || !full() || !game_->over()) return Result::NotPlaying;
+  if (inProgress()) return Result::InProgress;
+  if (!canStart()) return Result::NotPlaying;
   startGame();
   commit();
   return Result::Ok;
+}
+
+bool Room::tick() {
+  if (botsIdle_ || !playing() || host_.nowMs() - changedMs_ < game_->botPauseMs()) return false;
+  for (int seat = 0; seat < players_; seat++) {
+    if (!seats_[seat].bot) continue;
+    JsonDocument legal, view;
+    game_->legalMoves(seat, legal.to<JsonArray>());
+    if (legal.size() == 0) continue;
+    game_->view(seat, view.to<JsonObject>());
+    GameContext ctx = context();
+    size_t choice = game_->bot()(seat, view.as<JsonObjectConst>(), legal.as<JsonArrayConst>(), ctx);
+    if (!game_->apply(seat, legal[choice].as<JsonVariantConst>(), ctx)) {
+      host_.log(std::string("a bot made an illegal move: ") + game_->id());
+      break;
+    }
+    commit();
+    return true;
+  }
+  botsIdle_ = true;
+  return false;
 }
 
 bool Room::rename(const std::string& token, const std::string& name) {
@@ -103,13 +164,17 @@ void Room::describeCommon(const std::string& token, const IsOnline& online,
   } else {
     out["you"] = you;
   }
+  out["players"] = started_ ? players_ : 0;
+  out["canStart"] = canStart();
+  out["bots"] = game_->bot() != nullptr;
   // Tokens identify a player, so they must never appear here.
   JsonArray seats = out["seats"].to<JsonArray>();
   for (const Seat& seat : seats_) {
     if (seat.taken()) {
       JsonObject info = seats.add<JsonObject>();
       info["name"] = seat.name;
-      info["online"] = online(seat.token);
+      info["bot"] = seat.bot;
+      info["online"] = seat.bot || online(seat.token);
     } else {
       seats.add(nullptr);
     }
@@ -141,21 +206,26 @@ void Room::describe(const std::string& token, const IsOnline& online, JsonObject
 
 void Room::commit() {
   version_++;
+  changedMs_ = host_.nowMs();
+  botsIdle_ = false;
   JsonDocument doc;
   doc["version"] = version_;
   doc["started"] = started_;
+  doc["players"] = players_;
   doc["lastStarter"] = lastStarter_;
   JsonArray seats = doc["seats"].to<JsonArray>();
   for (const Seat& seat : seats_) {
     JsonObject info = seats.add<JsonObject>();
     info["token"] = seat.token;
     info["name"] = seat.name;
+    info["bot"] = seat.bot;
   }
   if (started_) game_->save(doc["state"].to<JsonObject>());
   file_.write(doc);
 }
 
 void Room::load() {
+  changedMs_ = host_.nowMs();
   file_.read([this](JsonObjectConst in) { return restore(in); });
 }
 
@@ -165,16 +235,21 @@ bool Room::restore(JsonObjectConst doc) {
     return false;
   }
   int lastStarter = doc["lastStarter"];
-  if (lastStarter < -1 || lastStarter > 1) return false;
+  if (lastStarter < -1 || lastStarter >= game_->maxPlayers()) return false;
   bool started = doc["started"];
+  // Saves from before bots have neither "players" nor "bot".
+  int players = doc["players"] | game_->minPlayers();
+  if (started && (players < game_->minPlayers() || players > game_->maxPlayers())) return false;
   if (started && !game_->restore(doc["state"])) return false;
 
-  for (int i = 0; i < 2; i++) {
+  for (size_t i = 0; i < seats_.size(); i++) {
     seats_[i].token = doc["seats"][i]["token"] | "";
     seats_[i].name = doc["seats"][i]["name"] | "";
+    seats_[i].bot = game_->bot() && !seats_[i].person() && (doc["seats"][i]["bot"] | false);
   }
   version_ = doc["version"];
   started_ = started;
+  players_ = players;
   lastStarter_ = lastStarter;
   return true;
 }

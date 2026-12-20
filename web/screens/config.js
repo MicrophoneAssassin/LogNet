@@ -1,5 +1,5 @@
 import { load } from "../store.js";
-import { ask, button, el, panel, toast } from "../ui.js";
+import { ask, button, el, panel, playerName, toast } from "../ui.js";
 import { games } from "../games/catalog.js";
 
 export const uses = ["hub"];
@@ -73,7 +73,7 @@ export function create(root, theApp) {
       txGroup,
       el("p", { className: "small" }, "Everyone shares these. If Low cuts you off, move closer to the box to change it back."),
     ),
-    panel("SEATS", el("p", { className: "small" }, "Free a seat if a phone was lost or replaced. The game is kept."), seats),
+    panel("SEATS", el("p", { className: "small" }, "Free a seat to remove a bot, or if a phone was lost or replaced. The game is kept."), seats),
     panel("CONNECTED", people),
     panel("SAVES", saved),
   );
@@ -93,7 +93,7 @@ function seatRows(game) {
     return el(
       "li",
       { className: "row" },
-      el("span", {}, `${game.title}, ${label}: ${seat.name}${seat.online ? "" : " - offline"}`),
+      el("span", {}, `${game.title}, ${label}: ${playerName(seat)}`),
       button("Free", () => freeSeat(game.id, index, seat.name), { disabled: !state.connected }),
     );
   });

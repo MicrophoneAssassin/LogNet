@@ -1,8 +1,8 @@
 # LogNet
 
-An offline two-player arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
+An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
 
-So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s (phases 1 to 3). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
+So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref and Config, and the card game 45s, each playable against a bot (phases 1 to 3b). The house rules for 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
 ## Play on this PC
 
@@ -11,6 +11,8 @@ uv run python sim/host.py
 ```
 
 Open the two addresses it prints in two browser tabs. `?player=2` gives the second tab its own identity; without it, both tabs are the same player. `Ctrl+C` stops the simulator, and the game carries on when you start it again.
+
+To play alone, sit down and tap "Add bot" on the other seat.
 
 | Option | Effect |
 |---|---|
@@ -43,8 +45,8 @@ winget install --id BrechtSanders.WinLibs.POSIX.UCRT --exact --version 16.2.0-14
 
 ## Add a game
 
-1. Implement `core/game.h` in `core/games/` and add it to `core/games/catalog.h`.
+1. Implement `core/game.h` in `core/games/`, with a bot if it can have one, and add it to `core/games/catalog.h`.
 2. Add its page module in `web/games/<id>/` and list it in `web/games/catalog.js`.
-3. Add tests in `test/test_<id>/`.
+3. Add tests in `test/test_<id>/`. `test/support/bots.h` plays bots against each other.
 
 The messages between browser and server are listed in `core/hub.h`.

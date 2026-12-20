@@ -22,7 +22,8 @@
 //   {"t":"open","game":"tictactoe"}              show this room and follow it
 //   {"t":"sit","seat":0}  {"t":"leave"}
 //   {"t":"act","v":12,"move":4}                  v = version the player saw
-//   {"t":"again","v":12}  {"t":"free","seat":1,"v":12}
+//   {"t":"start","v":12}  {"t":"free","seat":1,"v":12}
+//   {"t":"bot","seat":1}                         put a bot in an empty seat
 //        these act on the open room, or on another one named by "game"
 //   {"t":"pad","v":3,"text":"..."}               replace the scratchpad
 //   {"t":"say","text":"..."}                     add a message
@@ -44,6 +45,7 @@ class Hub {
   void connected(uint32_t client, const std::string& address = "");
   void disconnected(uint32_t client);
   void message(uint32_t client, const std::string& text);
+  void tick();  // call several times a second; bots move here
 
  private:
   struct Client {

@@ -3,9 +3,32 @@
 namespace {
 constexpr int kLines[8][3] = {{0, 1, 2}, {3, 4, 5}, {6, 7, 8}, {0, 3, 6},
                               {1, 4, 7}, {2, 5, 8}, {0, 4, 8}, {2, 4, 6}};
+
+// Wins if it can, blocks if it must, and otherwise plays anywhere. It misses
+// forks on purpose, so it can be beaten.
+size_t chooseCell(int seat, JsonObjectConst view, JsonArrayConst legal, GameContext& ctx) {
+  for (int player : {seat, 1 - seat}) {
+    for (size_t i = 0; i < legal.size(); i++) {
+      int cell = legal[i];
+      for (const auto& line : kLines) {
+        bool through = false;
+        int owned = 0;
+        for (int other : line) {
+          through |= other == cell;
+          owned += view["cells"][other].as<int>() == player;
+        }
+        if (through && owned == 2) return i;
+      }
+    }
+  }
+  return ctx.next() % legal.size();
 }
 
-void TicTacToe::start(int starter, GameContext&) {
+}  // namespace
+
+Bot TicTacToe::bot() const { return chooseCell; }
+
+void TicTacToe::start(int, int starter, GameContext&) {
   for (int& cell : cells_) cell = kEmpty;
   starter_ = starter;
   turn_ = starter;

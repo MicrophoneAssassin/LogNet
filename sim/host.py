@@ -24,6 +24,7 @@ MAX_CLIENTS = 8  # same limit as the board's Wi-Fi
 MAX_MESSAGE = 16384
 MAX_QUEUED = 32
 MAX_LINE = 1024 * 1024  # one message from the core
+TICK_SECONDS = 0.1  # how often the core can let a bot move
 
 
 class Core:
@@ -63,6 +64,11 @@ class Core:
                 queue.put_nowait(None)
             else:
                 queue.put_nowait(message["d"])
+
+    async def tick_forever(self):
+        while self.process.returncode is None:
+            self.tell(t="tick")
+            await asyncio.sleep(TICK_SECONDS)
 
 
 CORE = web.AppKey("core", Core)
@@ -122,7 +128,9 @@ async def run_core(app):
     )
     core = app[CORE] = Core(process)
     reader = asyncio.create_task(core.read_forever())
+    ticker = asyncio.create_task(core.tick_forever())
     yield
+    ticker.cancel()
     process.stdin.close()  # the core exits when its input ends
     await process.wait()
     await reader

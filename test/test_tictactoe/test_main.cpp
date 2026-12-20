@@ -3,6 +3,7 @@
 #include <random>
 #include <vector>
 
+#include "../support/bots.h"
 #include "games/tictactoe.h"
 
 static GameContext ctx{[](void*) -> uint32_t { return 0; }, nullptr, 0};
@@ -47,7 +48,7 @@ static bool restore(Game& game, const std::string& json) {
 void test_starter_moves_first() {
   for (int starter : {0, 1}) {
     TicTacToe game;
-    game.start(starter, ctx);
+    game.start(2, starter, ctx);
     TEST_ASSERT_EQUAL(9, legal(game, starter).size());
     TEST_ASSERT_EQUAL(0, legal(game, 1 - starter).size());
     TEST_ASSERT_FALSE(play(game, 1 - starter, 0));
@@ -58,7 +59,7 @@ void test_starter_moves_first() {
 
 void test_rejects_bad_moves() {
   TicTacToe game;
-  game.start(0, ctx);
+  game.start(2, 0, ctx);
   TEST_ASSERT_TRUE(play(game, 0, 4));
   std::string before = saved(game);
   TEST_ASSERT_FALSE(play(game, 1, 4));
@@ -77,7 +78,7 @@ void test_every_line_wins() {
                            {1, 4, 7}, {2, 5, 8}, {0, 4, 8}, {2, 4, 6}};
   for (const auto& line : lines) {
     TicTacToe game;
-    game.start(1, ctx);
+    game.start(2, 1, ctx);
     std::vector<int> others;
     for (int i = 0; i < 9; i++) {
       if (i != line[0] && i != line[1] && i != line[2]) others.push_back(i);
@@ -100,7 +101,7 @@ void test_every_line_wins() {
 
 void test_draw() {
   TicTacToe game;
-  game.start(0, ctx);
+  game.start(2, 0, ctx);
   int seat = 0;
   for (int cell : {0, 1, 2, 4, 3, 5, 7, 6, 8}) {
     TEST_ASSERT_TRUE(play(game, seat, cell));
@@ -132,7 +133,7 @@ void test_random_games_survive_restore() {
   for (int round = 0; round < 2000; round++) {
     TicTacToe game;
     int seat = round & 1;
-    game.start(seat, ctx);
+    game.start(2, seat, ctx);
     int moves = 0;
     while (!game.over()) {
       std::string state = saved(game);
@@ -155,6 +156,41 @@ void test_random_games_survive_restore() {
   }
 }
 
+static std::mt19937 botRng(45);
+static GameContext botCtx{[](void*) -> uint32_t { return botRng(); }, nullptr, 0};
+
+void test_bot_wins_and_blocks() {
+  struct { const char* state; int expected; } cases[] = {
+      {"{\"cells\":[0,0,-1,1,1,-1,-1,-1,-1],\"starter\":0}", 2},   // wins rather than blocks
+      {"{\"cells\":[0,0,-1,1,-1,-1,-1,-1,-1],\"starter\":0}", 2},  // blocks
+      {"{\"cells\":[0,-1,-1,1,0,-1,-1,-1,-1],\"starter\":0}", 8},
+  };
+  for (const auto& test : cases) {
+    TicTacToe game;
+    TEST_ASSERT_TRUE(restore(game, test.state));
+    int seat = view(game)["turn"];
+    TEST_ASSERT_TRUE(botMove(game, seat, botCtx));
+    TEST_ASSERT_EQUAL(seat, view(game)["cells"][test.expected].as<int>());
+  }
+}
+
+void test_bot_games() {
+  int wins = 0, losses = 0;
+  for (int round = 0; round < 1000; round++) {
+    TicTacToe game;
+    game.start(2, round & 1, botCtx);
+    while (!game.over()) TEST_ASSERT_TRUE(botMove(game, 0, botCtx) || botMove(game, 1, botCtx));
+
+    game.start(2, round & 1, botCtx);
+    while (!game.over()) TEST_ASSERT_TRUE(botMove(game, 0, botCtx) || randomMove(game, 1, botCtx));
+    JsonDocument seen = view(game);
+    wins += seen["winner"] == 0;
+    losses += seen["winner"] == 1;
+  }
+  TEST_ASSERT_TRUE(wins > 700);
+  TEST_ASSERT_TRUE(losses > 0);  // it can be beaten
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_starter_moves_first);
@@ -163,5 +199,7 @@ int main() {
   RUN_TEST(test_draw);
   RUN_TEST(test_restore_rejects_nonsense);
   RUN_TEST(test_random_games_survive_restore);
+  RUN_TEST(test_bot_wins_and_blocks);
+  RUN_TEST(test_bot_games);
   return UNITY_END();
 }

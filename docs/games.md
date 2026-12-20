@@ -9,9 +9,9 @@ Scores run from 1 (low) to 5 (high):
 
 Ranking is roughly fun per effort, with a nudge for games that prove something new for the core.
 
-- **⚑** in the Seats column means the game needs the 3-4 seat rework (phase 3b).
+- **⚑** in the Seats column means the game needs 3 or more seats filled, by people or bots.
 - **Bot** is how a computer seat would play: *search* (minimax), *heuristic* (hand-written rules), or *odds* (probability).
-- Until bot seats exist, these are human-vs-human games.
+- The core has supported bots and 2 to 4 seats since phase 3b.
 - ☐ means not built yet, ☑ means built.
 
 ## Done

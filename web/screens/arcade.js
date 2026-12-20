@@ -53,14 +53,14 @@ export function create(root) {
   );
 }
 
-function summary({ state, seats, you, yourTurn }) {
+function summary({ state, seats, you, yourTurn, canStart }) {
   if (yourTurn) return "Your turn!";
   const names = seats.filter(Boolean).map((seat) => seat.name);
-  if (state === "playing") return you === null ? `${names.join(" vs ")}` : "Waiting for the other player.";
+  if (state === "playing") return you === null ? names.join(" vs ") : `Waiting for the other player${names.length > 2 ? "s" : ""}.`;
   if (state === "over") return `${names.join(" vs ")}: finished.`;
   if (!names.length) return "Nobody is playing.";
-  if (names.length === 2) return names.join(" vs ");
-  return you === null ? `${names[0]} is waiting for a player.` : "Waiting for a second player.";
+  if (canStart) return `${names.join(" vs ")}: ready to start.`;
+  return you === null ? `Waiting for a player: ${names.join(", ")}.` : "Waiting for another player.";
 }
 
 export function render({ hub }) {

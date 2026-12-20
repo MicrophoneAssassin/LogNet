@@ -25,6 +25,7 @@ const SCREENS = {
 const ERRORS = {
   seat_taken: "Someone else just took that seat.",
   already_seated: "You already have a seat here. Leave it first.",
+  in_progress: "That game has already started.",
   illegal: "That move isn't allowed.",
 };
 

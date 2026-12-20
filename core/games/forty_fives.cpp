@@ -44,9 +44,55 @@ void addPair(JsonObject out, const char* key, T first, T second) {
   pair.add(second);
 }
 
+// Takes every trick it can as cheaply as it can, and throws away its weakest
+// card when it can't.
+size_t chooseMove(int, JsonObjectConst view, JsonArrayConst legal, GameContext&) {
+  Card turnUp = ff::parseCard(view["turnUp"] | "");
+  Card led = ff::parseCard(view["led"]["card"] | "");
+  ff::Suit trump = ff::suitOf(turnUp);
+
+  int ready = -1, weakest = -1, cheapestWinner = -1, bestTrump = -1, bestPlain = -1;
+  auto cardAt = [&](int i) {
+    std::string move = legal[i] | "";
+    return ff::parseCard(move.compare(0, 4, "rob:") == 0 ? move.substr(4) : move);
+  };
+  auto strengthAt = [&](int i) { return ff::strength(cardAt(i), trump); };
+  for (int i = 0; i < static_cast<int>(legal.size()); i++) {
+    Card card = cardAt(i);
+    if (card == ff::kNoCard) {  // "ready" or "deal"
+      ready = i;
+      continue;
+    }
+    int strength = strengthAt(i);
+    if (weakest < 0 || strength < strengthAt(weakest)) weakest = i;
+    if (led != ff::kNoCard && ff::beats(card, led, trump) &&
+        (cheapestWinner < 0 || strength < strengthAt(cheapestWinner))) {
+      cheapestWinner = i;
+    }
+    int& best = ff::isTrump(card, trump) ? bestTrump : bestPlain;
+    if (best < 0 || strength > strengthAt(best)) best = i;
+  }
+
+  if (ready >= 0) {
+    bool rob = weakest >= 0 && strengthAt(weakest) < ff::strength(turnUp, trump);
+    return rob ? weakest : ready;
+  }
+  if (led != ff::kNoCard) return cheapestWinner >= 0 ? cheapestWinner : weakest;
+  // Lead one of the top three trumps, or else keep trumps for taking tricks.
+  bool strong = bestTrump >= 0 && strengthAt(bestTrump) >= ff::strength(ff::aceOf(ff::Hearts), trump);
+  return strong || bestPlain < 0 ? bestTrump : bestPlain;
+}
+
 }  // namespace
 
-void FortyFives::start(int starter, GameContext& ctx) {
+Bot FortyFives::bot() const { return chooseMove; }
+
+uint32_t FortyFives::botPauseMs() const {
+  if (handDone()) return 8000;  // time to read the summary
+  return !played_.empty() && played_.size() % 2 == 0 ? 2000 : 1000;  // or to see who won the trick
+}
+
+void FortyFives::start(int, int starter, GameContext& ctx) {
   for (int seat : {0, 1}) scores_[seat] = lastPoints_[seat] = 0;
   deal(1 - starter, ctx);  // the player who didn't deal leads
 }

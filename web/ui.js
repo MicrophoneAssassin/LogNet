@@ -18,6 +18,9 @@ export function panel(title, ...children) {
   return el("section", { className: "window" }, el("h2", {}, title), ...children);
 }
 
+// A seated player's name, for lists.
+export const playerName = ({ name, bot, online }) => `${name}${bot ? " (bot)" : online ? "" : " - offline"}`;
+
 // Asks before something that can't be undone. Resolves to true or false.
 export function ask(text, yes) {
   const dialog = $("ask");

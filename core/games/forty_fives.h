@@ -16,7 +16,9 @@ class FortyFives : public Game {
   const char* id() const override { return "forty_fives"; }
   const char* title() const override { return "45s"; }
 
-  void start(int starter, GameContext& ctx) override;
+  Bot bot() const override;
+  uint32_t botPauseMs() const override;
+  void start(int players, int starter, GameContext& ctx) override;
   bool over() const override { return winner() >= 0; }
   void legalMoves(int seat, JsonArray out) const override;
   bool apply(int seat, JsonVariantConst move, GameContext& ctx) override;

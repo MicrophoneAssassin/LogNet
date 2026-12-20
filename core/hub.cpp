@@ -27,6 +27,7 @@ const char* errorCode(Room::Result result) {
     case Room::Result::NotSeated: return "not_seated";
     case Room::Result::Stale: return "stale";
     case Room::Result::NotPlaying: return "not_playing";
+    case Room::Result::InProgress: return "in_progress";
     case Room::Result::Illegal: return "illegal";
   }
   return "illegal";
@@ -130,6 +131,14 @@ void Hub::message(uint32_t id, const std::string& text) {
   if (!roomMessage(id, client, type, in)) sendError(id, "bad_message");
 }
 
+void Hub::tick() {
+  for (auto& room : rooms_) {
+    if (!room->tick()) continue;
+    announceRoom(*room);
+    announceHub();
+  }
+}
+
 void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   std::string token = in["token"] | "";
   std::string name = cleanName(in["name"] | "");
@@ -184,7 +193,10 @@ bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
 
 bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in) {
   auto is = [type](const char* name) { return strcmp(type, name) == 0; };
-  if (!is("sit") && !is("leave") && !is("free") && !is("act") && !is("again")) return false;
+  if (!is("sit") && !is("leave") && !is("free") && !is("act") && !is("start") &&
+      !is("bot")) {
+    return false;
+  }
 
   bool named = !in["game"].isNull();
   Room* room = named ? findRoom(in["game"] | "") : client.room;
@@ -199,6 +211,8 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
   Room::Result result;
   if (is("sit")) {
     result = room->sit(seat, client.token, client.name);
+  } else if (is("bot")) {
+    result = room->addBot(seat, client.token);
   } else if (is("leave")) {
     result = room->leave(client.token);
   } else if (is("free")) {
@@ -206,7 +220,7 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
   } else if (is("act")) {
     result = room->act(client.token, version, in["move"]);
   } else {
-    result = room->playAgain(client.token, version);
+    result = room->start(client.token, version);
   }
 
   if (result == Room::Result::Ok) {

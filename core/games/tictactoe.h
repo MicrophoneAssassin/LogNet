@@ -11,7 +11,8 @@ class TicTacToe : public Game {
   const char* id() const override { return "tictactoe"; }
   const char* title() const override { return "Tic-Tac-Toe"; }
 
-  void start(int starter, GameContext& ctx) override;
+  Bot bot() const override;
+  void start(int players, int starter, GameContext& ctx) override;
   bool over() const override;
   void legalMoves(int seat, JsonArray out) const override;
   bool apply(int seat, JsonVariantConst move, GameContext& ctx) override;

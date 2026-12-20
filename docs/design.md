@@ -37,9 +37,11 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 **Simulator:** the core compiles to a PC program that exchanges one JSON message per line over stdin/stdout. A Python script serves `web/` and bridges WebSockets to it.
 
-**Game interface:** start, legal moves, apply move, view for a given player, save, restore. Clock and random numbers are passed in so tests are repeatable. The firmware uses the ESP32 hardware random generator for shuffling.
+**Game interface:** player limits, start, legal moves, apply move, view for a given player, save, restore, and optionally a bot. Clock and random numbers are passed in so tests are repeatable. The firmware uses the ESP32 hardware random generator for shuffling.
 
-**Rooms:** one table per game with two seats. Extra devices can watch, seeing public information only. Config has a "free this seat" action for a lost or replaced phone. Later, rooms will grow to 2 to 4 seats; see "Later" for the plan. Don't add more two-seat assumptions than needed in new code.
+**Rooms:** one table per game with 2 to 4 seats, set by the game. Extra devices can watch, seeing public information only. A game starts by itself when every seat is filled. If a game allows fewer players, anyone seated can start it early; players move up to the first seats, and the others stay closed until it ends. Config has a "free this seat" action for a lost or replaced phone, which keeps the game. When the last person leaves, the table clears, bots included.
+
+**Bots:** a seated player can put a bot in an empty seat, even mid-game, and remove it to let a person in. A bot is a plain function that gets only the view and legal moves a person in that seat would be sent, so it can't see hidden cards. The shell calls `Hub::tick()` several times a second, and a bot moves after a pause the game chooses, so people can follow. The Tic-Tac-Toe bot misses forks on purpose, so it can be beaten. The 45s bot takes tricks as cheaply as it can; it beats random play about 69% of the time, the best of eight lead strategies tried, because luck decides most matches.
 
 **Identity:** a player picks a name once. The phone keeps a random token in local storage and sends it on every connect.
 

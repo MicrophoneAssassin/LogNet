@@ -5,16 +5,21 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include "game.h"
 #include "host.h"
 #include "saved.h"
 
-// One table: a game, two seats, and a version number that goes up whenever the
+// One table: a game, its seats, and a version number that goes up whenever the
 // game or the seating changes. Every change is saved before it is announced.
+//
+// Each seat is empty, a person or a bot. A game starts by itself when every
+// seat is filled. With fewer players, but enough, someone has to start it; they
+// are then moved up to the first seats, and the others stay closed until it ends.
 class Room {
  public:
-  enum class Result { Ok, Taken, AlreadySeated, NotSeated, Stale, NotPlaying, Illegal };
+  enum class Result { Ok, Taken, AlreadySeated, NotSeated, Stale, NotPlaying, InProgress, Illegal };
 
   using IsOnline = std::function<bool(const std::string& token)>;
 
@@ -27,12 +32,18 @@ class Room {
   void load();
 
   Result sit(int seat, const std::string& token, const std::string& name);
+  // Puts a bot in an empty seat. Only someone at the table can.
+  Result addBot(int seat, const std::string& token);
+  // The bots go too when the last person leaves.
   Result leave(const std::string& token);
-  // Empties a seat whose phone was lost or replaced. The game is kept, so
-  // whoever sits down next carries on from the same position.
+  // Removes a bot, or a player whose phone was lost or replaced. The game is
+  // kept, so whoever sits down next carries on from the same position.
   Result freeSeat(int seat, uint32_t version);
   Result act(const std::string& token, uint32_t version, JsonVariantConst move);
-  Result playAgain(const std::string& token, uint32_t version);
+  // Begins the first game, or the next one.
+  Result start(const std::string& token, uint32_t version);
+  // Lets a bot move if one is due. Returns true if it did.
+  bool tick();
   // Returns true if the name of a seated player changed.
   bool rename(const std::string& token, const std::string& name);
 
@@ -43,26 +54,35 @@ class Room {
 
  private:
   struct Seat {
-    std::string token;
+    std::string token;  // only people have one
     std::string name;
-    bool taken() const { return !token.empty(); }
+    bool bot = false;
+    bool person() const { return !token.empty(); }
+    bool taken() const { return bot || person(); }
   };
 
-  bool full() const { return seats_[0].taken() && seats_[1].taken(); }
-  bool playing() const { return started_ && full() && !game_->over(); }
+  bool validSeat(int seat) const { return seat >= 0 && seat < static_cast<int>(seats_.size()); }
+  int takenSeats() const;
+  bool inProgress() const { return started_ && !game_->over(); }
+  bool playing() const;  // in progress, with nobody missing
+  bool canStart() const { return !inProgress() && takenSeats() >= game_->minPlayers(); }
   const char* state() const;
   void describeCommon(const std::string& token, const IsOnline& online, JsonObject out) const;
   GameContext context();
+  Result fill(int seat, const Seat& who);
+  std::string botName() const;
   void startGame();
-  void clearSeat(int seat);
   void commit();  // bump the version and save
   bool restore(JsonObjectConst in);
 
   std::unique_ptr<Game> game_;
   Host& host_;
   Saved file_;
-  Seat seats_[2];
+  std::vector<Seat> seats_;
   uint32_t version_ = 0;
   bool started_ = false;
+  int players_ = 0;       // in the current game, in seats 0 to players_ - 1
   int lastStarter_ = -1;  // -1 until the first game; alternates after that
+  uint32_t changedMs_ = 0;   // when the version last went up
+  bool botsIdle_ = false;    // no bot can move until something changes
 };

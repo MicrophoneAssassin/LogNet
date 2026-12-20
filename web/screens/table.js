@@ -1,4 +1,4 @@
-import { ask, button, el } from "../ui.js";
+import { ask, button, el, playerName } from "../ui.js";
 import { games } from "../games/catalog.js";
 
 export const uses = ["room"];
@@ -30,6 +30,8 @@ async function freeSeat(index, name) {
   if (state.room?.seats[index]?.name === name) send({ t: "free", seat: index });
 }
 
+const inProgress = ({ state }) => state === "playing" || state === "paused";
+
 function seatRow(seat, index) {
   const { room, connected } = state;
   const label = el("span", {}, `${games[room.game].seatLabels[index]}: `);
@@ -37,19 +39,23 @@ function seatRow(seat, index) {
   const add = (text, onclick) => row.append(button(text, onclick, { disabled: !connected }));
   if (!seat) {
     label.append("empty");
+    if (inProgress(room) && index >= room.players) return row; // until the next game
     if (room.you === null) add("Sit here", () => send({ t: "sit", seat: index }));
+    else if (room.bots) add("Add bot", () => send({ t: "bot", seat: index }));
     return row;
   }
   const mine = room.you === index;
-  label.append(`${seat.name}${mine ? " (you)" : ""}${seat.online ? "" : " - offline"}`);
+  label.append(`${mine ? `${seat.name} (you)` : playerName(seat)}`);
   if (mine) add("Leave", () => send({ t: "leave" }));
-  else if (!seat.online) add("Free seat", () => freeSeat(index, seat.name));
+  else if (seat.bot) {
+    if (room.you !== null) add("Remove", () => freeSeat(index, seat.name));
+  } else if (!seat.online) add("Free seat", () => freeSeat(index, seat.name));
   return row;
 }
 
 function statusText(room) {
-  if (room.state === "waiting") return "Waiting for two players.";
-  if (room.state === "paused") return "Paused until both seats are filled.";
+  if (room.state === "waiting") return room.canStart ? "Ready to start." : "Waiting for more players.";
+  if (room.state === "paused") return "Paused until the empty seat is filled.";
   return games[room.game].status(room);
 }
 
@@ -68,7 +74,8 @@ export function render(theState) {
   if (status.textContent !== text) status.textContent = text;
   games[room.game].render(board, room, connected, (move) => send({ t: "act", move }));
   actions.replaceChildren();
-  if (room.state === "over" && room.you !== null && room.seats.every(Boolean)) {
-    actions.append(button("Play again", () => send({ t: "again" }), { disabled: !connected }));
+  if (room.canStart && room.you !== null) {
+    const label = room.state === "over" ? "Play again" : "Start";
+    actions.append(button(label, () => send({ t: "start" }), { disabled: !connected }));
   }
 }

@@ -2,6 +2,7 @@
 
 #include <ArduinoJson.h>
 
+#include <cstddef>
 #include <cstdint>
 
 // Clock and randomness are passed in so tests are repeatable.
@@ -14,9 +15,16 @@ struct GameContext {
 };
 
 constexpr int kSpectator = -1;
+constexpr int kMaxSeats = 4;
 
-// Rules for one two-player game. Players are seat 0 and seat 1. A Game knows
-// nothing about names, connections or storage; Room handles those.
+// Picks a move for a computer player: returns an index into `legal`, which is
+// never empty. It is a plain function given only what a person in that seat
+// would be sent, so it cannot look at hidden cards.
+using Bot = size_t (*)(int seat, JsonObjectConst view, JsonArrayConst legal, GameContext& ctx);
+
+// Rules for one game of 2 to kMaxSeats players, who are seats 0, 1 and so on. A
+// Game knows nothing about names, bots, connections or storage; Room handles
+// those.
 class Game {
  public:
   virtual ~Game() = default;
@@ -24,8 +32,16 @@ class Game {
   virtual const char* id() const = 0;
   virtual const char* title() const = 0;
 
-  // Begin a new game. `starter` is the seat that goes first.
-  virtual void start(int starter, GameContext& ctx) = 0;
+  virtual int minPlayers() const { return 2; }
+  virtual int maxPlayers() const { return 2; }
+
+  virtual Bot bot() const { return nullptr; }  // null if only people can play
+  // How long a bot waits before its next move, so people can follow the game.
+  virtual uint32_t botPauseMs() const { return 1000; }
+
+  // Begin a new game. `starter` is the seat that goes first. `players` is
+  // within the limits above, and save() must include it if it can vary.
+  virtual void start(int players, int starter, GameContext& ctx) = 0;
   virtual bool over() const = 0;
 
   // Moves `seat` may make now, each in the form apply() accepts.

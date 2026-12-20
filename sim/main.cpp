@@ -1,6 +1,7 @@
 // PC shell for the core. Exchanges one JSON message per line with sim/host.py:
 //   in:  {"t":"open","c":1,"a":"<address>"}  {"t":"close","c":1}
 //        {"t":"msg","c":1,"d":"<text>"}
+//        {"t":"tick"}  several times a second
 //   out: {"c":1,"d":"<text>"}
 // "d" is the WebSocket text as a string, so the core sees exactly what a
 // browser sent. Saves go to the folder given as the only argument.
@@ -100,6 +101,8 @@ int main(int argc, char** argv) {
       hub.disconnected(client);
     } else if (strcmp(type, "msg") == 0) {
       hub.message(client, doc["d"] | "");
+    } else if (strcmp(type, "tick") == 0) {
+      hub.tick();
     }
   }
   return 0;
