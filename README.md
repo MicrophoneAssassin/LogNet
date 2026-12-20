@@ -1,6 +1,6 @@
 # LogNet
 
-![LogNet](docs/banner.svg)
+![LogNet](docs/banner-90s.svg)
 
 An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
 
