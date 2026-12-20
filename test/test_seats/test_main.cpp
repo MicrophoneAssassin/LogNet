@@ -159,6 +159,7 @@ static void playThrough(const char* game, int steps) {
 }
 void test_tictactoe_against_a_bot() { playThrough("tictactoe", 20); }
 void test_forty_fives_against_a_bot() { playThrough("forty_fives", 2000); }
+void test_four_in_a_row_against_a_bot() { playThrough("four_in_a_row", 50); }
 
 void test_summary_stays_before_a_bot_deals() {
   Fixture f("forty_fives");
@@ -296,6 +297,7 @@ int main() {
   RUN_TEST(test_bot_fills_a_seat_and_plays);
   RUN_TEST(test_tictactoe_against_a_bot);
   RUN_TEST(test_forty_fives_against_a_bot);
+  RUN_TEST(test_four_in_a_row_against_a_bot);
   RUN_TEST(test_summary_stays_before_a_bot_deals);
   RUN_TEST(test_swapping_people_and_bots);
   RUN_TEST(test_table_of_four_fills_up);

@@ -1,8 +1,8 @@
 # LogNet roadmap
 
-An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats, but both games so far are for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
+An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats, but the games so far are all for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
-Status: phases 1 to 3b finished 2026-12-20. Next: phase 4 once the boards arrive. Phase 3c can go first. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row is done, Yacht is next. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 

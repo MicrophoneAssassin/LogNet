@@ -1,0 +1,8 @@
+.c4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 auto; max-width: min(100%, 60vh); }
+.c4 > button { display: grid; grid-template-rows: repeat(6, 1fr); gap: 4px; min-width: 44px; padding: 4px; }
+.c4 > button:not(:disabled) { border-color: var(--accent); }
+.c4 span { aspect-ratio: 1; border-radius: 50%; border: 2px dotted var(--border-hi); }
+.c4 .solid { border: 3px solid var(--accent); background: var(--accent); }
+.c4 .ring { border: 6px solid var(--text); }
+.c4 .last { outline: 2px solid var(--text); outline-offset: 1px; }
+.c4 .won { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }

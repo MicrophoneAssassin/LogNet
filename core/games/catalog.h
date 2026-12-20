@@ -1,6 +1,7 @@
 #pragma once
 
 #include "games/forty_fives.h"
+#include "games/four_in_a_row.h"
 #include "games/tictactoe.h"
 #include "hub.h"
 
@@ -8,4 +9,5 @@
 inline void addAllGames(Hub& hub) {
   hub.addGame(std::make_unique<FortyFives>());
   hub.addGame(std::make_unique<TicTacToe>());
+  hub.addGame(std::make_unique<FourInARow>());
 }

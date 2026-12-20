@@ -6,6 +6,7 @@
 //   render(root, room, connected, play)   draws the game; play(move) sends a move
 
 import * as forty_fives from "./forty_fives/forty_fives.js";
+import * as four_in_a_row from "./four_in_a_row/four_in_a_row.js";
 import * as tictactoe from "./tictactoe/tictactoe.js";
 
-export const games = { forty_fives, tictactoe };
+export const games = { forty_fives, four_in_a_row, tictactoe };
