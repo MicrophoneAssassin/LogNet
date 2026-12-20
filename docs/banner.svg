@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 300" role="img" aria-label="LogNet">
+<defs>
+<!-- the gap between the log's body and its cut end -->
+<mask id="body" maskUnits="userSpaceOnUse" x="0" y="0" width="1200" height="300"><rect width="1200" height="300" fill="#fff"/><circle cx="370" cy="158" r="112"/></mask>
+<!-- the L-shaped void: everything up and right of it belongs to the signal -->
+<clipPath id="wood"><path d="M260 40H358V170H490V280H260Z"/></clipPath>
+<clipPath id="signal"><path d="M382 40H490V146H382Z"/></clipPath>
+</defs>
+<rect width="1200" height="300" fill="#35206b"/>
+<g transform="translate(118.2 38.2) scale(.72)">
+<path d="M370 58H190L166 22H124L148 58H140A100 100 0 0 0 140 258H370Z" fill="#12a594" mask="url(#body)"/>
+<circle cx="370" cy="158" r="100" fill="#f6ead2" clip-path="url(#wood)"/>
+<g clip-path="url(#signal)" fill="none" stroke-width="15"><circle cx="370" cy="158" r="92.5" stroke="#f0357f"/><circle cx="370" cy="158" r="65" stroke="#ff7a2f"/><circle cx="370" cy="158" r="37.5" stroke="#ffc233"/></g>
+</g>
+<!-- wordmark drawn as strokes, so it needs no font -->
+<g fill="none" stroke="#f6ead2" stroke-width="24" transform="translate(34 17) scale(.9)">
+<path d="M560 50V202"/>
+<circle cx="640" cy="150" r="40"/>
+<circle cx="760" cy="150" r="40"/><path d="M800 98V210A40 40 0 0 1 760 250H722"/>
+<path d="M840 98V202M840 150A40 40 0 0 1 920 150V202"/>
+<path d="M960 150H1040A40 40 0 1 0 1028.3 178.3"/>
+<path d="M1094 62V162A28 28 0 0 0 1122 190H1138M1064 110H1138"/>
+</g>
+</svg>
