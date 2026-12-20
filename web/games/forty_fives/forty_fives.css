@@ -31,10 +31,20 @@
 .ff .bids { min-width: 150px; }
 .ff .bids caption { font-size: 12px; text-align: left; }
 .ff .bids td { text-align: left; }
-.ff .bids .now th { color: var(--accent); }
+.ff .bids .up th, .ff .bids .up td { font-weight: bold; color: var(--accent); }
 .ff .spot { width: 64px; }
 .ff .spot p { margin: 2px 0 0; overflow: hidden; font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .ff .spot.won p { font-weight: bold; color: var(--accent); }
+/* Whoever is to move: their row and their place in the trick. */
+.ff .scores tr.up th:first-child::before, .ff .bids tr.up th::before { content: "\25B6  "; }
+.ff .scores tr.up th:first-child { color: var(--accent); }
+.ff .spot.up p { font-weight: bold; color: var(--accent); }
+.ff .spot.up .card.empty { border: 3px dashed var(--accent); animation: ff-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes ff-pulse { to { border-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .ff .spot.up .card.empty { animation: none; } }
+
+.ff .prompt { padding: 8px; border: 2px dashed var(--border-hi); font: bold 15px/1.35 var(--mono); text-align: center; }
+.ff .prompt.mine { border: 2px solid var(--accent); color: var(--bg); background: var(--accent); }
 
 .ff .hand { display: grid; grid-template-columns: repeat(5, minmax(0, 76px)); justify-content: center; gap: 5px; }
 .ff .card {
@@ -64,6 +74,11 @@
 .night-mode .ff .card { --face: #000; --ink: var(--text); border-color: var(--border-hi); }
 .ff .buttons p { flex: 1 1 100%; margin: 0; }
 .ff .suit-pick { flex: 1; font-size: 28px; }
+.ff .buttons button { padding: 0 6px; white-space: nowrap; }
+.ff .buttons .wide { flex: 1 1 100%; }
+/* The button that ends this player's part, so it can't be missed. */
+.ff .buttons .primary { flex: 1 1 100%; min-height: 52px; font-weight: bold; color: var(--bg); background: var(--accent); }
+.ff .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 55%, var(--surface)); background: none; }
 @media (max-height: 560px) {
   .ff .card { height: 80px; }
   .ff .trick { min-height: 100px; }

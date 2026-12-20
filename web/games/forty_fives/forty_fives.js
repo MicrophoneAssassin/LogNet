@@ -48,14 +48,48 @@ export function status(room) {
   }
 }
 
+// What to do now, right above the cards: filled in when it's this player's
+// move, and plain while they wait.
+function prompt(room) {
+  const { view, you, legal } = room;
+  const name = (seat) => nameOf(room, seat);
+  const mine = view.turn !== null && view.turn === you;
+  let text;
+  if (view.winner !== null) {
+    text = status(room);
+  } else if (view.phase === "scored") {
+    const next = (view.dealer + 1) % view.players;
+    return bar(legal.includes("deal"), legal.includes("deal") ? "YOUR DEAL: check the summary, then press Deal the next hand." : `Waiting for ${name(next)} to deal…`);
+  } else if (!mine) {
+    const doing = { bid: "bid", trump: "name trump", draw: "draw", play: view.trick.length ? "play" : "lead" }[view.phase];
+    text = `Waiting for ${name(view.turn)} to ${doing}…`;
+  } else if (view.phase === "bid") {
+    text = legal.length > 1 ? "YOUR BID: pick a bid, or pass." : `YOUR BID: ${view.bid} is the top bid, so pass.`;
+  } else if (view.phase === "trump") {
+    text = `NAME TRUMP: you won the bid at ${view.bid}. Tap a suit.`;
+  } else if (view.phase === "draw") {
+    text = "DRAW: tap the cards to throw away, then press the button under them.";
+  } else {
+    text = view.trick.length ? "YOUR TURN: tap a card to play it." : "YOUR LEAD: tap a card to lead it.";
+  }
+  return bar(mine, text);
+}
+
+function bar(mine, text) {
+  const line = el("p", { className: `prompt${mine ? " mine" : ""}` }, text);
+  line.setAttribute("aria-live", "polite");
+  return line;
+}
+
 function scoreTable(room) {
   const { view } = room;
   const row = (side) => {
     const dealt = seatsOf(view, side).includes(view.dealer) ? " dealt" : "";
     const bid = view.bidder !== null && sideOf(view, view.bidder) === side ? ` bid ${view.bid}` : "";
+    const up = view.turn !== null && sideOf(view, view.turn) === side;
     return el(
       "tr",
-      {},
+      { className: up ? "up" : "" },
       el("th", { scope: "row" }, sideName(room, side), el("small", {}, dealt + bid)),
       el("td", {}, String(view.tricks[side])),
       el("td", { className: "total" }, String(view.scores[side])),
@@ -65,9 +99,9 @@ function scoreTable(room) {
   return el("table", { className: "scores" }, el("tr", {}, ...heads), ...[...Array(view.sides).keys()].map(row));
 }
 
-function spot(card, trump, caption, won = false) {
+function spot(card, trump, caption, won = false, up = false) {
   const picture = card ? drawCard(card, trump) : el("div", { className: "card empty" });
-  return el("div", { className: `spot${won ? " won" : ""}` }, picture, el("p", {}, caption));
+  return el("div", { className: `spot${won ? " won" : ""}${up ? " up" : ""}` }, picture, el("p", {}, caption));
 }
 
 // The bids while bidding, then the trick being played, or the last trick
@@ -77,8 +111,11 @@ function middle(room) {
   const name = (seat) => nameOf(room, seat);
   if (view.phase === "bid" || view.phase === "trump" || view.phase === "draw") {
     const rows = [...Array(view.players).keys()].map((seat) => {
-      const drew = view.drew[seat] === null ? "" : `drew ${view.drew[seat]}`;
-      return el("tr", { className: seat === view.turn ? "now" : "" }, el("th", { scope: "row" }, name(seat)), el("td", {}, bidText(view.bids[seat])), el("td", {}, drew));
+      const up = seat === view.turn;
+      const doing = { bid: "bidding", trump: "naming trump", draw: "drawing" }[view.phase];
+      const drew = view.drew[seat] === null ? (up && view.phase === "draw" ? doing : "") : `drew ${view.drew[seat]}`;
+      const bid = up && view.phase === "bid" ? doing : bidText(view.bids[seat]);
+      return el("tr", { className: up ? "up" : "" }, el("th", { scope: "row" }, name(seat)), el("td", {}, bid), el("td", {}, drew));
     });
     return [el("table", { className: "bids" }, el("caption", {}, "BIDS"), ...rows)];
   }
@@ -90,7 +127,11 @@ function middle(room) {
     const seat = (leader + i) % view.players;
     const played = cards.find((item) => item.seat === seat);
     const won = seat === winner;
-    return spot(played?.card, view.trump, won ? `${name(seat)} won` : name(seat), won);
+    const up = seat === view.turn;
+    let caption = name(seat);
+    if (up) caption = `▶ ${name(seat)}`; // the bar below says what they're doing
+    else if (won) caption = `${name(seat)} won`;
+    return spot(played?.card, view.trump, caption, won, up);
   });
 }
 
@@ -196,7 +237,7 @@ export function render(root, room, connected, play) {
     for (const move of strings.filter((move) => move.startsWith("bid:"))) {
       controls.push(control(`Bid ${move.slice(4)}`, tap(() => play(move))));
     }
-    controls.push(control("Pass", tap(() => play("pass"))));
+    controls.push(control("Pass", tap(() => play("pass")), { className: "wide" }));
   } else if (view.phase === "trump" && strings.length) {
     for (const move of strings) {
       const suit = move.slice(6);
@@ -210,13 +251,15 @@ export function render(root, room, connected, play) {
     const allowed = legal.some((option) => option.discard === move.discard);
     const count = selected.size;
     const draws = 5 - (view.hand.length - count);
-    const label = count === 0 ? "Keep these cards" : `Throw away ${count}, draw ${draws}`;
-    controls.push(control(label, tap(() => play(move)), { disabled: !connected || !allowed }));
+    const need = view.hand.length - 5 - count;
+    let label = count === 0 ? "Keep all 5, draw none" : `Throw away ${count}, draw ${draws}`;
+    if (need > 0) label = `Pick ${need} more to throw away`;
+    controls.push(control(label, tap(() => play(move)), { className: "primary", disabled: !connected || !allowed }));
     if (view.hand.length > 5) {
-      controls.push(el("p", { className: "small" }, `You hold the kitty too: throw away at least ${view.hand.length - 5}.`));
+      controls.push(el("p", { className: "small" }, `You hold the kitty too, so you throw away at least ${view.hand.length - 5}.`));
     }
   } else if (legal.includes("deal")) {
-    controls.push(control("Deal the next hand", tap(() => play("deal"))));
+    controls.push(control("Deal the next hand", tap(() => play("deal")), { className: "primary" }));
   }
 
   const banner = view.trump
@@ -231,6 +274,7 @@ export function render(root, room, connected, play) {
     { className: "ff" },
     banner,
     el("div", { className: "felt" }, scoreTable(room), el("div", { className: "trick" }, ...middle(room))),
+    prompt(room),
     ...(hand.length ? [hands] : []),
     ...(controls.length ? [el("div", { className: "buttons" }, ...controls)] : []),
     ...(view.phase === "scored" ? [summary(room)] : []),
