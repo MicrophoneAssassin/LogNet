@@ -16,7 +16,7 @@ Screenshots from the PC simulator, at phone size.
   <tr>
     <td align="center"><img src="docs/screenshots/arcade.jpg" width="200" alt="Arcade"><br>Arcade</td>
     <td align="center"><img src="docs/screenshots/start-menu.jpg" width="200" alt="Start menu"><br>Start menu</td>
-    <td align="center"><img src="docs/screenshots/forty-fives.jpg" width="200" alt="45s"><br>45s</td>
+    <td align="center"><img src="docs/screenshots/forty-fives.jpg" width="200" alt="Auction 45s"><br>Auction 45s</td>
     <td align="center"><img src="docs/screenshots/tictactoe.jpg" width="200" alt="Tic-Tac-Toe"><br>Tic-Tac-Toe</td>
   </tr>
   <tr>
