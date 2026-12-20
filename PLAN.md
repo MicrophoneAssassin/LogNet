@@ -11,6 +11,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 - [docs/design.md](docs/design.md): decisions, architecture, protocol, hub screens and style.
 - [docs/45s-rules.md](docs/45s-rules.md): the 45s house rules, required tests and interface.
 - [docs/hardware.md](docs/hardware.md): boards, pins, toolchain, board settings, power.
+- [docs/handhelds.md](docs/handhelds.md): candidate NES, SNES and GBA games for handheld netplay.
 
 ## Phases
 
@@ -45,3 +46,4 @@ The boards and the Wi-Fi password are needed for phase 4.
 - [ ] Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
 - [ ] Real Ref content: Casey can edit `web/ref.html` any time.
 - [ ] RetroArch menu names on the netplay card: check them on the handhelds in phase 5.
+- [ ] GBA link play through gpSP: the wireless adapter works, but only with games that support it. Find out which. See [docs/handhelds.md](docs/handhelds.md).
