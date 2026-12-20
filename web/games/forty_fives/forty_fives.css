@@ -14,12 +14,12 @@
   color: var(--accent);
 }
 
-.ff .felt { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.ff .felt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
 .ff table { border-collapse: collapse; font-family: var(--mono); font-size: 14px; }
 .ff th { text-align: left; }
 .ff td, .ff th[scope="col"] { text-align: right; }
 .ff th, .ff td { padding: 3px 4px; }
-.ff .scores { flex: 1; min-width: 0; }
+.ff .scores { flex: 1 1 190px; }
 .ff .scores th[scope="col"] { font-size: 12px; font-weight: normal; }
 .ff .scores small { font-weight: normal; }
 .ff .scores .total { font-size: 20px; font-weight: bold; color: var(--accent); }
@@ -27,7 +27,11 @@
 .ff .summary caption { padding: 4px; font-weight: bold; text-align: left; color: var(--accent); }
 .ff .summary .total { border-top: 1px solid var(--border-hi); font-weight: bold; }
 
-.ff .trick { display: flex; flex: none; gap: 6px; min-height: 112px; }
+.ff .trick { display: flex; flex: none; justify-content: center; gap: 6px; min-height: 112px; margin: 0 auto; }
+.ff .bids { min-width: 150px; }
+.ff .bids caption { font-size: 12px; text-align: left; }
+.ff .bids td { text-align: left; }
+.ff .bids .now th { color: var(--accent); }
 .ff .spot { width: 64px; }
 .ff .spot p { margin: 2px 0 0; overflow: hidden; font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
 .ff .spot.won p { font-weight: bold; color: var(--accent); }
@@ -54,9 +58,12 @@
 .ff button.card:not(:disabled) { outline: 2px solid var(--accent); }
 .ff button.card:not(:disabled):focus-visible { outline-width: 4px; }
 .ff .card.illegal { opacity: 0.35; }
+/* A card picked to throw away sits lower, dimmed and crossed out. */
+.ff .card.selected { transform: translateY(8px); opacity: 0.55; text-decoration: line-through; }
 /* A pale card would spoil night vision, so these are outlines. */
 .night-mode .ff .card { --face: #000; --ink: var(--text); border-color: var(--border-hi); }
 .ff .buttons p { flex: 1 1 100%; margin: 0; }
+.ff .suit-pick { flex: 1; font-size: 28px; }
 @media (max-height: 560px) {
   .ff .card { height: 80px; }
   .ff .trick { min-height: 100px; }

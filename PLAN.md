@@ -9,7 +9,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 ## Docs
 
 - [docs/design.md](docs/design.md): decisions, architecture, protocol, hub screens and style.
-- [docs/45s-rules.md](docs/45s-rules.md): the 45s house rules, required tests and interface.
+- [docs/45s-rules.md](docs/45s-rules.md): the Auction 45s house rules, required tests and interface.
 - [docs/hardware.md](docs/hardware.md): boards, pins, toolchain, board settings, power.
 - [docs/handhelds.md](docs/handhelds.md): candidate NES, SNES and GBA games for handheld netplay.
 
@@ -39,7 +39,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
   Saved for Opus, since their rules or bots are harder to get right: Cribbage, Gin Rummy, Love Letter-style, Liar's Dice, Euchre, Hanabi-style and the rest of the trick-taking games.
 - [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
-  Done when: an iPhone and an Android phone finish a 45s match, and it resumes after the plug is pulled.
+  Done when: an iPhone and an Android phone finish an Auction 45s match, and it resumes after the plug is pulled.
 - [ ] **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
   Done when: it runs a full night unattended and both handhelds complete a netplay session.
 
@@ -47,7 +47,6 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 - Other games, ranked in [docs/games.md](docs/games.md), and a turn indicator on the LED.
 - The first real 3-4 player game. The core supports them and is tested with a small made-up game. Check the 8-client Wi-Fi limit against a full table plus spectators.
-- A 3-4 player 45s variant, once its rules are decided: partnerships or solo, robbing, first lead, scoring target. The current rules are two-player only.
 - Whether several tables can run at once. Currently one table per game.
 
 ## Still open

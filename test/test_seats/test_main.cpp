@@ -167,18 +167,21 @@ void test_summary_stays_before_a_bot_deals() {
   Fixture f("forty_fives");
   f.seat(1, "sit", 0);
   f.seat(1, "bot", 1);
+  check("", f.act(1, "start"));  // the table could take more players
   for (int step = 0; step < 500; step++) {
     JsonDocument room = f.room();
     if (room["view"]["phase"] == "scored" && room["legal"].size() == 0 && room["state"] == "playing") {
       TEST_ASSERT_FALSE(f.tick(7999));
       TEST_ASSERT_TRUE(f.tick(1));
-      TEST_ASSERT_EQUAL_STRING("ready", f.room()["view"]["phase"]);
+      TEST_ASSERT_EQUAL_STRING("bid", f.room()["view"]["phase"]);
       return;
     }
     if (room["state"] == "over") {
       f.act(1, "start");
     } else if (room["legal"].size()) {
-      f.act(1, "act", ",\"move\":\"" + room["legal"][0].as<std::string>() + "\"");
+      std::string move;
+      serializeJson(room["legal"][room["legal"].size() - 1], move);  // bid 30, so nobody passes it out
+      f.act(1, "act", ",\"move\":" + move);
     } else {
       f.tick(8000);
     }

@@ -2,48 +2,67 @@ import { button, el } from "../../ui.js";
 import { cardName, drawCard, inlineCard, suitIcon, suitName } from "./cards.js";
 
 export const file = "45S.EXE";
-export const seatLabels = ["Player 1", "Player 2"];
+export const seatLabels = ["P1", "P2", "P3", "P4"];
 
 // After a tap the next card or button can appear under the same finger, so a
 // double tap would also use that one.
 const TAP_GAP_MS = 600;
 
 let lastTap = -TAP_GAP_MS;
-let robbing = false; // choosing which card to give up
+let selected = new Set(); // cards picked to throw away in the draw
 let drawn = ""; // what is on screen, to leave it alone when nothing changed
 
 const nameOf = ({ seats }, seat) => seats[seat]?.name ?? seatLabels[seat];
+const sideOf = (view, seat) => seat % view.sides;
+const seatsOf = (view, side) => [...Array(view.players).keys()].filter((seat) => sideOf(view, seat) === side);
+const sideName = (room, side) =>
+  seatsOf(room.view, side)
+    .map((seat) => nameOf(room, seat))
+    .join(" & ");
+
+function bidText(bid) {
+  if (bid === null) return "…";
+  return bid === 0 ? "pass" : String(bid);
+}
 
 export function status(room) {
   const { view, you, legal } = room;
   const name = (seat) => nameOf(room, seat);
+  const mine = view.turn === you;
   if (view.winner !== null) {
-    return view.winner === you ? "You win the match!" : `${name(view.winner)} wins the match.`;
+    const us = you !== null && sideOf(view, you) === view.winner;
+    return us ? "You win the match!" : `${sideName(room, view.winner)} ${view.sides === view.players ? "wins" : "win"} the match.`;
   }
-  if (view.phase === "scored") {
-    return legal.includes("deal") ? "Your deal." : `${name(1 - view.dealer)} deals next.`;
+  switch (view.phase) {
+    case "scored":
+      return legal.includes("deal") ? "Your deal." : `${name((view.dealer + 1) % view.players)} deals next.`;
+    case "bid":
+      return mine ? "Your bid." : `${name(view.turn)} is bidding.`;
+    case "trump":
+      return mine ? `You won the bid at ${view.bid}. Name trump.` : `${name(view.turn)} is naming trump.`;
+    case "draw":
+      if (!mine) return `${name(view.turn)} is drawing.`;
+      return view.hand.length > 5 ? `Throw away at least ${view.hand.length - 5}, then draw.` : "Pick cards to throw away, then draw.";
+    default:
+      return mine ? `Your turn to ${view.trick.length ? "play" : "lead"}.` : `${name(view.turn)}'s turn.`;
   }
-  if (view.phase === "ready") {
-    if (legal.includes("ready")) return "Look at your cards, then start.";
-    const waiting = [0, 1].filter((seat) => !view.ready[seat]);
-    return `Waiting for ${waiting.map(name).join(" and ")} to be ready.`;
-  }
-  const action = view.led ? "play" : "lead";
-  return view.turn === you ? `Your turn to ${action}.` : `${name(view.turn)}'s turn to ${action}.`;
 }
 
 function scoreTable(room) {
   const { view } = room;
-  const row = (seat) =>
-    el(
+  const row = (side) => {
+    const dealt = seatsOf(view, side).includes(view.dealer) ? " dealt" : "";
+    const bid = view.bidder !== null && sideOf(view, view.bidder) === side ? ` bid ${view.bid}` : "";
+    return el(
       "tr",
       {},
-      el("th", { scope: "row" }, nameOf(room, seat), el("small", {}, seat === view.dealer ? " dealt" : "")),
-      el("td", {}, String(view.tricks[seat])),
-      el("td", { className: "total" }, String(view.scores[seat])),
+      el("th", { scope: "row" }, sideName(room, side), el("small", {}, dealt + bid)),
+      el("td", {}, String(view.tricks[side])),
+      el("td", { className: "total" }, String(view.scores[side])),
     );
+  };
   const heads = ["", "Tricks", "Score"].map((text) => el("th", { scope: "col" }, text));
-  return el("table", { className: "scores" }, el("tr", {}, ...heads), row(0), row(1));
+  return el("table", { className: "scores" }, el("tr", {}, ...heads), ...[...Array(view.sides).keys()].map(row));
 }
 
 function spot(card, trump, caption, won = false) {
@@ -51,25 +70,27 @@ function spot(card, trump, caption, won = false) {
   return el("div", { className: `spot${won ? " won" : ""}` }, picture, el("p", {}, caption));
 }
 
-// The turned-up card before play, then the trick being played, or the last
-// trick until someone leads again.
+// The bids while bidding, then the trick being played, or the last trick
+// until someone leads again.
 function middle(room) {
   const { view } = room;
   const name = (seat) => nameOf(room, seat);
-  if (view.phase === "ready") {
-    const taken = view.robber !== null;
-    return [spot(view.turnUp, view.trump, taken ? `${name(view.robber)} took it` : "Turned up", taken)];
+  if (view.phase === "bid" || view.phase === "trump" || view.phase === "draw") {
+    const rows = [...Array(view.players).keys()].map((seat) => {
+      const drew = view.drew[seat] === null ? "" : `drew ${view.drew[seat]}`;
+      return el("tr", { className: seat === view.turn ? "now" : "" }, el("th", { scope: "row" }, name(seat)), el("td", {}, bidText(view.bids[seat])), el("td", {}, drew));
+    });
+    return [el("table", { className: "bids" }, el("caption", {}, "BIDS"), ...rows)];
   }
-  if (view.led) {
-    return [
-      spot(view.led.card, view.trump, name(view.led.seat)),
-      spot(null, view.trump, name(1 - view.led.seat)),
-    ];
-  }
-  if (!view.lastTrick) return [spot(null, view.trump, `${name(view.turn)} leads`)];
-  return view.lastTrick.cards.map(({ card, seat }) => {
-    const won = seat === view.lastTrick.winner;
-    return spot(card, view.trump, won ? `${name(seat)} won` : name(seat), won);
+  // Each trick starts with its leader, in seat order round the table.
+  const cards = view.trick.length || !view.lastTrick ? view.trick : view.lastTrick.cards;
+  const winner = view.trick.length ? null : view.lastTrick?.winner;
+  const leader = cards.length ? cards[0].seat : view.turn;
+  return [...Array(view.players).keys()].map((i) => {
+    const seat = (leader + i) % view.players;
+    const played = cards.find((item) => item.seat === seat);
+    const won = seat === winner;
+    return spot(played?.card, view.trump, won ? `${name(seat)} won` : name(seat), won);
   });
 }
 
@@ -77,34 +98,52 @@ function notes(room) {
   const { view } = room;
   const name = (seat) => nameOf(room, seat);
   const list = [];
-  if (view.phase === "ready" && view.points) {
-    list.push([`Last hand: ${name(0)} +${view.points[0]}, ${name(1)} +${view.points[1]}.`]);
+  if (view.phase === "bid") {
+    if (view.redealt) list.push(["Everyone passed, so the deal moved on."]);
+    if (view.last) {
+      const parts = [...Array(view.sides).keys()].map((side) => `${sideName(room, side)} ${view.last[side] >= 0 ? "+" : ""}${view.last[side]}`);
+      list.push([`Last hand: ${parts.join(", ")}.`]);
+    }
   }
   if (view.phase === "play") {
-    if (view.robber !== null) list.push([`${name(view.robber)} robbed the `, inlineCard(view.turnUp), "."]);
-    if (view.led && view.lastTrick) {
+    if (view.trick.length && view.lastTrick) {
       const { cards, winner } = view.lastTrick;
-      list.push([`${name(winner)} won the last trick: `, inlineCard(cards[0].card), " then ", inlineCard(cards[1].card), "."]);
+      const shown = cards.flatMap(({ card }, i) => (i ? [", ", inlineCard(card)] : [inlineCard(card)]));
+      list.push([`${name(winner)} won the last trick: `, ...shown, "."]);
     }
     if (view.best) list.push(["Best trump so far: ", inlineCard(view.best.card), `, ${name(view.best.seat)}.`]);
+    const drew = [...Array(view.players).keys()].map((seat) => `${name(seat)} ${view.drew[seat]}`);
+    list.push([`Cards drawn: ${drew.join(", ")}.`]);
   }
   return list.map((parts) => el("p", { className: "small" }, ...parts));
 }
 
 function summary(room) {
   const { view } = room;
+  const { taken, change, made } = view.result;
+  const sides = [...Array(view.sides).keys()];
+  const bidSide = sideOf(view, view.bidder);
   const row = (label, values, className = "") =>
     el("tr", { className }, el("th", { scope: "row" }, ...label), ...values.map((value) => el("td", {}, String(value))));
-  const bonus = [0, 1].map((seat) => (view.best?.seat === seat ? 5 : 0));
+  const signed = (points) => (points >= 0 ? `+${points}` : String(points));
   return el(
     "table",
     { className: "summary" },
     el("caption", {}, "HAND SUMMARY"),
-    el("tr", {}, el("td"), ...[0, 1].map((seat) => el("th", { scope: "col" }, nameOf(room, seat)))),
+    el("tr", {}, el("td"), ...sides.map((side) => el("th", { scope: "col" }, sideName(room, side)))),
     row(["Tricks, 5 each"], view.tricks.map((tricks) => tricks * 5)),
-    row(view.best ? ["Best trump, ", inlineCard(view.best.card)] : ["No trump played"], bonus),
-    row(["This hand"], view.points.map((points) => `+${points}`), "total"),
+    row(view.best ? ["Best trump, ", inlineCard(view.best.card)] : ["No trump played"], sides.map((side) => (view.best && sideOf(view, view.best.seat) === side ? 5 : 0))),
+    row([`Bid ${view.bid}: ${made ? "made" : "set"}`], sides.map((side) => (side !== bidSide ? "" : made ? "✓" : `${taken[side]} < ${view.bid}`))),
+    row(["This hand"], change.map(signed), "total"),
   );
+}
+
+function discardMove(view) {
+  let mask = 0;
+  view.hand.forEach((code, i) => {
+    if (selected.has(code)) mask |= 1 << i;
+  });
+  return { discard: mask };
 }
 
 export function render(root, room, connected, play) {
@@ -113,10 +152,11 @@ export function render(root, room, connected, play) {
     drawn = "";
     return root.replaceChildren();
   }
-  const mayRob = legal.some((move) => move.startsWith("rob:"));
-  if (!mayRob) robbing = false;
+  const drawing = view.phase === "draw" && view.turn === room.you;
+  if (!drawing) selected = new Set();
+  for (const code of selected) if (!view.hand.includes(code)) selected.delete(code);
 
-  const now = JSON.stringify([view, legal, room.seats.map((seat) => seat?.name), room.you, connected, robbing]);
+  const now = JSON.stringify([view, legal, room.seats.map((seat) => seat?.name), room.you, connected, [...selected]]);
   if (root.querySelector(".ff") && drawn === now) return;
   drawn = now;
   const focused = root.contains(document.activeElement);
@@ -126,46 +166,70 @@ export function render(root, room, connected, play) {
     lastTap = performance.now();
     action();
   };
-  const choose = (value) =>
-    tap(() => {
-      robbing = value;
-      render(root, room, connected, play);
-    });
+  const redraw = () => render(root, room, connected, play);
   const control = (label, action, properties) => button(label, action, { disabled: !connected, ...properties });
 
   const hand = (view.hand ?? []).map((code) => {
-    const move = robbing ? `rob:${code}` : code;
-    const card = drawCard(code, view.trump, tap(() => play(move)));
-    const allowed = legal.includes(move);
+    if (drawing) {
+      // Picking cards to throw away doesn't need the tap gap.
+      const card = drawCard(code, view.trump, () => {
+        if (selected.has(code)) selected.delete(code);
+        else selected.add(code);
+        redraw();
+      });
+      card.disabled = !connected;
+      card.classList.toggle("selected", selected.has(code));
+      card.setAttribute("aria-pressed", String(selected.has(code)));
+      return card;
+    }
+    const card = drawCard(code, view.trump, tap(() => play(code)));
+    const allowed = legal.includes(code);
     card.disabled = !connected || !allowed;
     // Grey only when it is this player's choice, not while they wait.
-    card.classList.toggle("illegal", !allowed && (robbing || view.turn === room.you));
+    card.classList.toggle("illegal", !allowed && view.phase === "play" && view.turn === room.you);
     return card;
   });
 
   const controls = [];
-  if (robbing) {
-    controls.push(el("p", {}, "Tap the card to give up for the ", inlineCard(view.turnUp), "."));
-    controls.push(control("Cancel", choose(false)));
-  } else if (mayRob) {
-    const rob = control("Rob the ", choose(true));
-    rob.append(inlineCard(view.turnUp));
-    rob.setAttribute("aria-label", `Rob the ${cardName(view.turnUp)}`);
-    controls.push(rob, control("Keep my cards", tap(() => play("ready"))));
-  } else if (legal.includes("ready")) {
-    controls.push(control("Ready", tap(() => play("ready"))));
+  const strings = legal.filter((move) => typeof move === "string");
+  if (view.phase === "bid" && strings.length) {
+    for (const move of strings.filter((move) => move.startsWith("bid:"))) {
+      controls.push(control(`Bid ${move.slice(4)}`, tap(() => play(move))));
+    }
+    controls.push(control("Pass", tap(() => play("pass"))));
+  } else if (view.phase === "trump" && strings.length) {
+    for (const move of strings) {
+      const suit = move.slice(6);
+      const pick = control("", tap(() => play(move)), { className: "suit-pick" });
+      pick.append(suitIcon(suit));
+      pick.setAttribute("aria-label", `${suitName(suit)} are trump`);
+      controls.push(pick);
+    }
+  } else if (drawing) {
+    const move = discardMove(view);
+    const allowed = legal.some((option) => option.discard === move.discard);
+    const count = selected.size;
+    const draws = 5 - (view.hand.length - count);
+    const label = count === 0 ? "Keep these cards" : `Throw away ${count}, draw ${draws}`;
+    controls.push(control(label, tap(() => play(move)), { disabled: !connected || !allowed }));
+    if (view.hand.length > 5) {
+      controls.push(el("p", { className: "small" }, `You hold the kitty too: throw away at least ${view.hand.length - 5}.`));
+    }
   } else if (legal.includes("deal")) {
     controls.push(control("Deal the next hand", tap(() => play("deal"))));
   }
 
+  const banner = view.trump
+    ? el("p", { className: "trump" }, suitIcon(view.trump), `${suitName(view.trump).toUpperCase()} ARE TRUMP`, suitIcon(view.trump))
+    : el("p", { className: "trump" }, view.bid ? `HIGH BID ${view.bid}, ${nameOf(room, view.bidder).toUpperCase()}` : "BIDDING");
   const hands = el("div", { className: "hand" }, ...hand);
   hands.setAttribute("role", "group");
-  hands.setAttribute("aria-label", "Your cards");
+  hands.setAttribute("aria-label", drawing ? "Your cards: tap the ones to throw away" : "Your cards");
   const style = el("link", { rel: "stylesheet", href: new URL("forty_fives.css", import.meta.url).href });
   const table = el(
     "div",
     { className: "ff" },
-    el("p", { className: "trump" }, suitIcon(view.trump), `${suitName(view.trump).toUpperCase()} ARE TRUMP`, suitIcon(view.trump)),
+    banner,
     el("div", { className: "felt" }, scoreTable(room), el("div", { className: "trick" }, ...middle(room))),
     ...(hand.length ? [hands] : []),
     ...(controls.length ? [el("div", { className: "buttons" }, ...controls)] : []),
@@ -182,13 +246,25 @@ export function render(root, room, connected, play) {
 }
 
 export const help = `
-<p>A trick-taking card game for two, with these house rules.</p>
+<p>Auction 45s, a trick-taking card game for 2 to 4. Two or three play each for themselves; four play as two partnerships, sitting across from each other (players 1 and 3 against 2 and 4).</p>
 <h3>Goal</h3>
-<p>Be the first to 45 points. Scores are checked only at the end of a hand. If you are tied at 45 or more, play another hand until the tie breaks.</p>
+<p>Be the first to 120 points. Scores are checked only at the end of a hand. If the bidder makes their bid and reaches 120, they win, even if someone else passed 120 on the same hand. Otherwise the highest score at 120 or more wins; if that is a tie, play another hand.</p>
 <h3>The deal</h3>
 <ul>
-  <li>Each player gets 5 cards. The next card is turned up, and its suit is trump for that hand.</li>
-  <li>The deal swaps every hand. The player who didn't deal leads the first trick, and after that whoever won the last trick leads.</li>
+  <li>Each player gets 5 cards, and 3 more go face down as the kitty. The deal passes to the left every hand.</li>
+</ul>
+<h3>Bidding</h3>
+<ul>
+  <li>Starting on the dealer's left, each player bids once: 15, 20, 25 or 30, or passes.</li>
+  <li>Every bid must be higher than the one before. The dealer can't match a bid; they must go higher too.</li>
+  <li>If everyone passes, the cards are thrown in and the next player deals.</li>
+  <li>The highest bidder names trump and takes the kitty.</li>
+</ul>
+<h3>The draw</h3>
+<ul>
+  <li>Starting on the dealer's left, each player throws away any of their cards, face down, and is dealt as many new ones. The bidder goes last.</li>
+  <li>The bidder holds 8 cards with the kitty, so throws away at least 3, and also ends up with 5.</li>
+  <li>Everyone sees how many cards each player drew, but not which.</li>
 </ul>
 <h3>Card order, high to low</h3>
 <p>The ace of hearts (A♥) is always a trump, and always the third-best one, whatever suit is trump.</p>
@@ -202,14 +278,9 @@ export const help = `
   <tr><td>♥</td><td>K Q J 10 9 8 7 6 5 4 3 2</td></tr>
 </table>
 <p>In black suits, low cards are better; in red suits, high cards are better.</p>
-<h3>Robbing</h3>
-<ul>
-  <li>Before the first trick, whoever holds the ace of trumps may swap any card from their hand for the turned-up card. When hearts are trump, A♥ is the ace of trumps.</li>
-  <li>If the turned-up card is itself an ace, the dealer may take it the same way.</li>
-  <li>Robbing is optional. Both players tap Ready every hand, so nobody can tell who was asked.</li>
-</ul>
 <h3>Playing a trick</h3>
 <ul>
+  <li>The player on the dealer's left leads the first trick, and after that whoever won the last trick leads.</li>
   <li>If a plain suit is led, follow suit or play a trump. If you can't follow suit, play anything.</li>
   <li>If a trump is led, you must play a trump if you have one. But the 5 and J of trumps and A♥ can be held back when they outrank the trump that was led.</li>
   <li>The highest trump wins the trick. With no trump in it, the highest card of the suit led wins.</li>
@@ -217,7 +288,8 @@ export const help = `
 </ul>
 <h3>Scoring</h3>
 <ul>
-  <li>5 points for each trick you win.</li>
-  <li>5 more for winning the trick with the highest trump played that hand. If no trump was played, nobody gets this bonus.</li>
+  <li>5 points for each trick won, and 5 more for winning the trick with the highest trump played that hand. A hand is worth 30, or 25 if no trump was played.</li>
+  <li>If the bidder's side takes at least what they bid, they score everything they took. If not, they are set: the bid is taken off their score, which can go below zero.</li>
+  <li>Everyone else scores what they took.</li>
 </ul>
 `;
