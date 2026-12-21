@@ -1,5 +1,7 @@
 #include "games/yacht.h"
 
+#include <climits>
+
 namespace {
 constexpr int kDice = Yacht::kDice;
 constexpr int kBoxes = Yacht::kBoxes;
@@ -75,18 +77,19 @@ int totalOf(const int* sheet) {
 // What a box usually earns over a game. Filling a box is worth its score minus
 // this, so the bot spends a poor roll on a box it would rarely fill well, and
 // keeps the boxes that are worth saving. Three of each face earns the bonus.
-constexpr double kPar[kBoxes] = {3, 6, 9, 12, 15, 18, 22, 13, 14, 10, 10, 3};
+//
+// The bot works in whole numbers, because the ESP32-S3 has no hardware for
+// doubles. Averages are kept as a total over all 6^5 rolls of five dice.
+constexpr int kAllRolls = 7776;
+constexpr int kPar[kBoxes] = {3, 6, 9, 12, 15, 18, 22, 13, 14, 10, 10, 3};
 
 // The best a roll of `dice` can do in the boxes still open.
-double bestValue(const int* dice, const bool* open, int* bestBox = nullptr) {
-  double best = -1000;
+int bestValue(const int* dice, const bool* open) {
+  int best = -1000;
   for (int box = 0; box < kBoxes; box++) {
     if (!open[box]) continue;
-    double value = boxScore(box, dice) - kPar[box];
-    if (value > best) {
-      best = value;
-      if (bestBox) *bestBox = box;
-    }
+    int value = boxScore(box, dice) - kPar[box];
+    if (value > best) best = value;
   }
   return best;
 }
@@ -96,37 +99,37 @@ constexpr int kChoose[kDice + 1][kDice + 1] = {
     {1, 3, 3, 1, 0, 0}, {1, 4, 6, 4, 1, 0},  {1, 5, 10, 10, 5, 1},
 };
 
-// Adds up bestValue() over every distinct set of faces the dice in `slots` can
-// show, from `face` up, weighted by how many ordered rolls give that set. So a
-// reroll of all five is 252 cases rather than 7776.
-void sumOutcomes(int* dice, const int* slots, int placed, int total, int face, const bool* open, double ways,
-                 double& sum, double& weight) {
+// The total of bestValue() over every distinct set of faces the dice in `slots`
+// can show, from `face` up, weighted by how many ordered rolls give that set. So
+// a reroll of all five is 252 cases rather than 7776.
+int sumOutcomes(int* dice, const int* slots, int placed, int total, int face, const bool* open, int ways) {
   int remaining = total - placed;
   if (face == 6) {
     for (int i = placed; i < total; i++) dice[slots[i]] = 6;
-    sum += ways * bestValue(dice, open);
-    weight += ways;
-    return;
+    return ways * bestValue(dice, open);
   }
+  int sum = 0;
   for (int n = 0; n <= remaining; n++) {
     for (int i = 0; i < n; i++) dice[slots[placed + i]] = face;
-    sumOutcomes(dice, slots, placed + n, total, face + 1, open, ways * kChoose[remaining][n], sum, weight);
+    sum += sumOutcomes(dice, slots, placed + n, total, face + 1, open, ways * kChoose[remaining][n]);
   }
+  return sum;
 }
 
-// The average of bestValue() over every way to reroll the dice not kept. Each
-// roll still to come after this one is worth a little extra, because the
-// bot only looks one roll ahead.
-double rerollValue(const int* dice, int keep, const bool* open, int rollsAfter) {
+// The average of bestValue() over every way to reroll the dice not kept, times
+// kAllRolls. Each roll still to come after this one is worth a little extra,
+// because the bot only looks one roll ahead.
+int rerollValue(const int* dice, int keep, const bool* open, int rollsAfter) {
   int slots[kDice], count = 0;
   int rolled[kDice];
+  int perRoll = kAllRolls;  // how many of the 6^5 each reroll stands for
   for (int i = 0; i < kDice; i++) {
     rolled[i] = dice[i];
-    if (!(keep >> i & 1)) slots[count++] = i;
+    if (keep >> i & 1) continue;
+    slots[count++] = i;
+    perRoll /= 6;
   }
-  double sum = 0, weight = 0;
-  sumOutcomes(rolled, slots, 0, count, 1, open, 1, sum, weight);
-  return sum / weight + 2.0 * rollsAfter;
+  return sumOutcomes(rolled, slots, 0, count, 1, open, 1) * perRoll + 2 * rollsAfter * kAllRolls;
 }
 
 // Rolls again or scores, whichever the numbers like better.
@@ -137,23 +140,24 @@ size_t chooseMove(int seat, JsonObjectConst view, JsonArrayConst legal, GameCont
   for (int i = 0; i < kDice; i++) dice[i] = view["dice"][i] | 1;
   for (int box = 0; box < kBoxes; box++) open[box] = view["sheets"][seat][box].isNull();
 
-  double best = -1e9;
+  int best = INT_MIN;
   size_t picks[64];
   size_t count = 0;
   for (size_t i = 0; i < legal.size() && count < 64; i++) {
-    double value;
+    int value;  // times kAllRolls
     if (legal[i]["score"].is<int>()) {
-      value = boxScore(legal[i]["score"].as<int>(), dice) - kPar[legal[i]["score"].as<int>()];
+      int box = legal[i]["score"];
+      value = (boxScore(box, dice) - kPar[box]) * kAllRolls;
     } else if (rollsLeft == kRolls) {
       value = 0;  // the first roll of a turn has no choice to make
     } else {
       value = rerollValue(dice, legal[i]["roll"].as<int>(), open, rollsLeft - 1);
     }
-    if (value > best + 1e-9) {
+    if (value > best) {
       best = value;
       count = 0;
     }
-    if (value > best - 1e-9) picks[count++] = i;
+    if (value == best) picks[count++] = i;
   }
   return picks[ctx.next() % count];
 }
