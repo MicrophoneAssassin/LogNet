@@ -6,7 +6,8 @@
 Each game is played to the end twice, against a bot and between two tabs, by
 pressing random buttons at phone size. Two random players can take forever, so
 in a long game the first one leaves, watches, and a bot takes the seat. It fails on a script error, sideways
-scrolling, a button with no name, missing help, or a game that never ends.
+scrolling, a button with no name, missing help, or a game that never ends. It
+also tries other screen widths, and checks each page is small enough for the board.
 .pio/try/<game>.png then shows the game in three themes, its end and its help,
 so the look can be checked at a glance.
 
@@ -30,6 +31,8 @@ ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / ".pio" / "try"
 WIDTH, HEIGHT = 375, 812
 SPEED = 20
+WIDTHS = [320, 430, 560]  # other screens each game has to fit: small phone, big phone, the widest the hub gets
+SIZE_LIMIT = 32 * 1024  # bytes for one game's page, as the board stores and serves them all
 TIME_LIMIT = 60  # seconds for one playthrough
 LEAVE_AFTER = 8  # seconds before a bot takes over from the first of two players
 AT_ONCE = max(1, min(6, (os.cpu_count() or 4) // 4))  # playthroughs
@@ -124,7 +127,7 @@ class Tab:
         await self.call("Log.enable")
         await self.call("Page.enable")
         await self.call("Page.addScriptToEvaluateOnNewDocument", source=FASTER)
-        await self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+        await self.resize(width, height)
         await self.call("Page.navigate", url=url)
         return self
 
@@ -152,6 +155,9 @@ class Tab:
             raise RuntimeError(result["exceptionDetails"].get("exception", {}).get("description", "script failed"))
         return result["result"].get("value")
 
+    async def resize(self, width, height):
+        await self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+
     async def picture(self):
         return (await self.call("Page.captureScreenshot", format="png"))["data"]
 
@@ -168,6 +174,27 @@ async def three_themes(tab):
         pictures.append(await tab.picture())
     await tab.run("document.body.classList.remove('night-mode')")
     return pictures
+
+
+async def other_widths(tab):
+    """Looks for sideways scrolling on smaller and bigger screens."""
+    trouble = set()
+    for width in WIDTHS:
+        await tab.resize(width, HEIGHT)
+        if await tab.run("const main = document.querySelector('main'); return main.scrollWidth > main.clientWidth"):
+            trouble.add(f"scrolls sideways at {width} px")
+    await tab.resize(WIDTH, HEIGHT)
+    return trouble
+
+
+def page_trouble(game):
+    """Whether the page's files suit the board: small, and drawn rather than pictures."""
+    files = [path for path in (ROOT / "web" / "games" / game).rglob("*") if path.is_file()]
+    size = sum(path.stat().st_size for path in files)
+    trouble = {f"{path.name}: only .js and .css files, so draw it with CSS or SVG" for path in files if path.suffix not in (".js", ".css")}
+    if size > SIZE_LIMIT:
+        trouble.add(f"the page is {size} bytes, over the limit of {SIZE_LIMIT}")
+    return trouble
 
 
 async def play(http, browser, game, bot, folder):
@@ -215,7 +242,9 @@ async def play(http, browser, game, bot, folder):
                 while looks and pressed >= looks[-1]:
                     looks.pop()
                 pictures = await three_themes(tabs[0])
+                trouble.update(await other_widths(tabs[0]))
         if bot:
+            trouble.update(page_trouble(game) | await other_widths(tabs[0]))
             pictures.append(await tabs[0].picture())
             help_box = await tabs[0].run(HELP)
             if help_box["words"] < 200:

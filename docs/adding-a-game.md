@@ -59,12 +59,16 @@ All tests must pass with no compiler warnings, which the script counts as failur
 
 - `file` is an 8.3-style title such as `YACHT.EXE`.
 - Build the DOM once, then only update it in `render()`, as Four in a Row does. Link the CSS from the module.
-- Use the CSS variables from [web/style.css](../web/style.css) only. Players can pick a theme, some of them light, and Night Mode turns everything red, so tell players and pieces apart by shape or text, never by color alone. Card games are the exception, below.
-- Touch targets at least 44px. Check it fits at 375px wide without scrolling sideways.
+- **Every game has its own UI:** its own layout, colors and materials, like a real thing on the table, whatever the hub's theme. Cribbage's wooden board on felt is the standard to match. New colors on a plain layout aren't enough: give it a playing surface, and seat the players around it.
+  - Keep every style inside the game's own class so it doesn't leak into the hub. Set the theme's variables (`--bg`, `--text`, `--accent` and so on) there, and buttons follow.
+  - Night Mode must turn everything dark and red, with outlines in place of materials: a `.night-mode .<class>` block that sets every variable again.
+  - Tell players and pieces apart by shape or text, never by color alone, and keep text at a contrast of at least 4.5:1. Put words on a plain panel, not on a pattern.
+  - `web/games/players.js` draws a strip for each player, with their piece, name and score. `seatAround()` puts one above and one below a two-player board.
+- **Keep it small and scalable for the ESP32-S3,** which stores every page and sends it to every phone. Draw with CSS and SVG: no image files, fonts or libraries. One game's folder may take up to 32 KB. Use fractions and `minmax(0, 1fr)` rather than fixed widths, so the page fits from 320 to 560px.
+- Touch targets at least 44px at 375px wide, and as near as fits at 320px.
 - Give buttons `aria-label`s that say what tapping does or what's in the cell.
 - **Help is required.** `help` is the full rules as an HTML string, shown in a HELP box under the table. Use `<h3>` headings (Goal, Playing, End or Scoring, plus whatever the game needs), short `<p>`s and `<ul>` lists, and a `<table>` only if it fits at 375px. Write for a person who has never played: how to win, what a turn is, how to do it on this page, how it ends and how it scores. Any house rule or variant this version uses goes in too. The rules in `core/` and the help must agree.
 - Dice and cards: draw them with `web/games/dice.js` and `web/games/cards.js`. The core's cards are in `core/games/cards.h`.
-- **Card games can have their own UI:** their own layout, colors and card style, instead of the theme's and `cards.js`'s. Keep the styles inside the game's own class so they don't leak into the hub. Night Mode still has to turn everything dark and red, and the rules here on contrast, shapes, touch targets, 375px, labels and help still apply.
 
 ## 5. Try it in the simulator
 
@@ -72,7 +76,7 @@ All tests must pass with no compiler warnings, which the script counts as failur
 uv run python tools/try_games.py <id>
 ```
 
-It builds the core, then plays the game to the end in a hidden Chrome or Edge at 375x812, against a bot and between two tabs. It fails on script errors, sideways scrolling, buttons with no name, missing help, or a game that never ends. If a new game is reported as never ending, check that random presses can finish it at all.
+It builds the core, then plays the game to the end in a hidden Chrome or Edge at 375x812, against a bot and between two tabs. It fails on script errors, sideways scrolling at any width from 320 to 560px, a page over 32 KB or with image files, buttons with no name, missing help, or a game that never ends. If a new game is reported as never ending, check that random presses can finish it at all.
 
 Then look at `.pio/try/<id>.png`, which shows the game in Campfire, Desktop 95 and Night Mode, its end, and its help. There is no need to play whole games by hand. Preview the `sim` launch configuration only for what the picture can't show, such as a move that needs several taps. It runs with `--no-build`, so run `uv run pio run -e sim` first if the core has changed since the script ran.
 
