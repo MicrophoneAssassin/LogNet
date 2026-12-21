@@ -166,6 +166,7 @@ void test_forty_fives_against_a_bot() { playThrough("forty_fives", 2000); }
 void test_four_in_a_row_against_a_bot() { playThrough("four_in_a_row", 50); }
 void test_yacht_against_a_bot() { playThrough("yacht", 300); }
 void test_farkle_against_a_bot() { playThrough("farkle", 3000, true); }
+void test_cribbage_against_a_bot() { playThrough("cribbage", 1000); }
 
 void test_summary_stays_before_a_bot_deals() {
   Fixture f("forty_fives");
@@ -309,6 +310,7 @@ int main() {
   RUN_TEST(test_four_in_a_row_against_a_bot);
   RUN_TEST(test_yacht_against_a_bot);
   RUN_TEST(test_farkle_against_a_bot);
+  RUN_TEST(test_cribbage_against_a_bot);
   RUN_TEST(test_summary_stays_before_a_bot_deals);
   RUN_TEST(test_swapping_people_and_bots);
   RUN_TEST(test_table_of_four_fills_up);

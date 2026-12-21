@@ -6,6 +6,7 @@ Part of the [roadmap](../PLAN.md). The checklist for one game from [games.md](ga
 |---|---|
 | Four in a Row (`four_in_a_row`) | A board, open information, a search bot |
 | 45s (`forty_fives`) | Cards, hidden hands, several phases, a heuristic bot |
+| Cribbage (`cribbage`) | Cards, and both players choosing at once |
 | Tic-Tac-Toe (`tictactoe`) | Nothing more than a tiny board |
 
 ## 1. Rules in the core
@@ -59,7 +60,7 @@ All tests must pass with no compiler warnings.
 - Touch targets at least 44px. Check it fits at 375px wide without scrolling sideways.
 - Give buttons `aria-label`s that say what tapping does or what's in the cell.
 - **Help is required.** `help` is the full rules as an HTML string, shown in a HELP box under the table. Use `<h3>` headings (Goal, Playing, End or Scoring, plus whatever the game needs), short `<p>`s and `<ul>` lists, and a `<table>` only if it fits at 375px. Write for a person who has never played: how to win, what a turn is, how to do it on this page, how it ends and how it scores. Any house rule or variant this version uses goes in too. The rules in `core/` and the help must agree.
-- Dice: the first dice game builds `web/games/dice.js` for drawing dice, so the later ones can reuse it.
+- Dice and cards: draw them with `web/games/dice.js` and `web/games/cards.js`. The core's cards are in `core/games/cards.h`.
 
 ## 5. Try it in the simulator
 
