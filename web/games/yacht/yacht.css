@@ -1,17 +1,70 @@
-.yacht { display: grid; gap: 10px; }
-.yacht-dice { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-.yacht-dice button { display: grid; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px; color: inherit; font: 11px/1 var(--mono); text-align: center; }
-.yacht-dice button:not(:disabled) { border-color: var(--accent); }
-.yacht-dice button[aria-pressed="true"] { color: var(--bg); }
-.yacht-dice small { min-height: 11px; }
-.yacht-roll { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.yacht-roll button { min-height: 44px; padding: 6px 14px; color: inherit; font: inherit; }
-.yacht-roll button:not(:disabled) { border-color: var(--accent); }
-.yacht-sheet { width: 100%; border-collapse: collapse; font-size: 14px; }
-.yacht-sheet th, .yacht-sheet td { padding: 2px 3px; border: 1px solid var(--border-hi); text-align: center; }
-.yacht-sheet th:first-child { text-align: left; font-weight: normal; }
-.yacht-sheet thead th { font-family: var(--mono); font-size: 13px; overflow-wrap: anywhere; }
-.yacht-sheet thead th.on-turn::before { content: "\25B6 "; }
-.yacht-sheet td button { width: 100%; min-width: 44px; min-height: 44px; padding: 0; color: inherit; font: bold 14px/1 var(--mono); border-color: var(--accent); }
-.yacht-sheet tfoot th, .yacht-sheet tfoot td { font-weight: bold; }
-.yacht-sheet tr.sub th, .yacht-sheet tr.sub td { color: inherit; font-size: 12px; opacity: 0.85; }
+/* On deck at sea: ivory dice on the planks, and the scores in a paper log. */
+.yacht {
+  --bg: #0a2136; --surface: #17456b;
+  --border-hi: #4f8fbe; --border-lo: #061421;
+  --text: #f4f9ff; --accent: #ffcf5a;
+  --die: #fffaf0; --die-edge: #b9a888; --pip: #14304a;
+  --deck: repeating-linear-gradient(#8f6238 0 21px, #5b3a1d 21px 23px);
+  display: grid;
+  gap: 10px;
+  margin: 0 -10px;
+  padding: 10px;
+  color: var(--text);
+  background: radial-gradient(circle at 50% 100%, transparent 9px, #2a6a96 9px 10px, transparent 10px) 0 0 / 24px 12px, #0f3557;
+}
+.yacht-log, .yacht-tabs [aria-pressed="true"] {
+  --bg: #fffdf5; --surface: #f6ecd2;
+  --border-hi: #b9a77c; --border-lo: #7d6c45;
+  --text: #14304a; --accent: #9c1c1c; --fold: #7d6c4566;
+}
+.night-mode .yacht, .night-mode .yacht-log, .night-mode .yacht-tabs [aria-pressed="true"] {
+  --bg: #000; --surface: #140404;
+  --border-hi: #6b1616; --border-lo: #2c0909;
+  --text: #ff3b3b; --accent: #ff6b6b;
+  --die: #000; --die-edge: #ff3b3b; --pip: #ff3b3b;
+  --deck: #000; --fold: #6b1616;
+}
+.night-mode .yacht { background: #000; }
+
+.yacht-dice { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; padding: 8px; border: 3px solid var(--accent); border-radius: 10px; background: var(--deck); }
+.yacht-dice button { display: grid; gap: 3px; min-width: 0; min-height: 44px; padding: 4px; border: 0; border-radius: 10px; color: inherit; font: bold 11px/1 var(--mono); text-align: center; background: none; }
+.yacht-dice button[aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+.yacht-dice small { min-height: 11px; font-size: 11px; }
+.yacht .die { border: 2px solid var(--die-edge); border-radius: 20%; box-shadow: inset 0 -4px 5px #0003, 0 3px 4px #0006; background: var(--die); }
+.night-mode .yacht .die, .yacht .die.blank { box-shadow: none; }
+/* As they fell, not lined up. */
+.yacht-dice button:nth-child(3n + 1) .die:not(.blank) { rotate: -5deg; }
+.yacht-dice button:nth-child(3n + 2) .die:not(.blank) { rotate: 4deg; }
+.yacht .die.blank { border-style: dashed; background: none; }
+.yacht .die i.on { background: var(--pip); }
+
+.yacht-roll { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.yacht-roll button { flex: 1; min-height: 48px; border-radius: 24px; font-weight: bold; }
+.yacht-roll button:not(:disabled) { color: var(--bg); background: var(--accent); }
+.yacht-roll span { padding: 4px 12px; border-radius: 16px; font-weight: bold; background: var(--bg); }
+.yacht-roll span:empty { display: none; }
+
+/* A tab in the log for each player. The open one is paper too. */
+.yacht-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.yacht-tabs button { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 0 12px; border: 2px solid var(--border-hi); border-radius: 22px; font: bold 16px/1 system-ui, sans-serif; color: var(--text); background: var(--bg); }
+.yacht-tabs button[aria-pressed="true"] { background: var(--surface); }
+.yacht-tabs button.up { border-color: var(--accent); }
+.yacht-tabs button.up span::before { content: "\25B6  "; }
+.yacht-tabs span { flex: 1; min-width: 0; overflow: hidden; line-height: 1.3; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
+.yacht-tabs b { font: bold 22px/1 var(--mono); color: var(--accent); }
+
+/* An open book: two pages, with a shadow down the fold. */
+.yacht-log { display: grid; grid-template: repeat(6, 50px) / minmax(0, 11fr) minmax(0, 13fr); grid-auto-flow: column; border: 3px solid var(--border-lo); border-radius: 8px; color: var(--text); background: linear-gradient(90deg, transparent 42.3%, var(--fold) 45.8%, transparent 49.3%), var(--surface); }
+.yacht-log .box { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0 8px; border-bottom: 1px solid var(--border-hi); }
+.yacht-log .box:nth-child(6n) { border-bottom: 0; }
+.yacht-log .box > :first-child { flex: 1; min-width: 0; font-size: 14px; font-weight: bold; line-height: 1.15; }
+.yacht-log .box:nth-child(-n + 6) > :first-child { display: flex; align-items: center; gap: 5px; }
+.yacht-log small { display: block; font-size: 12px; font-weight: normal; }
+.yacht-log .box > :last-child { flex: none; min-width: 30px; font: bold 18px/1 var(--mono); text-align: center; }
+.yacht-log button { width: 46px; min-height: 44px; padding: 0; border: 2px solid var(--accent); border-radius: 8px; font: bold 16px/1 var(--mono); color: var(--bg); background: var(--accent); }
+.yacht-log button.nothing { color: var(--accent); background: var(--bg); }
+.yacht .yacht-log .die { flex: none; width: 26px; padding: 3px; border-width: 1px; box-shadow: none; }
+.yacht-bonus { margin: 0; padding: 6px 12px; border-radius: 16px; font-size: 14px; font-weight: bold; text-align: center; background: linear-gradient(var(--surface) 0 0) no-repeat 0 0 / calc(var(--progress) * 100%) 100%, var(--bg); }
+@media (max-width: 359px) {
+  .yacht-log .die, .yacht-log small { display: none; }
+}

@@ -1,17 +1,56 @@
-.farkle { display: grid; gap: 10px; }
-.farkle-dice { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
-.farkle-dice button { display: grid; gap: 2px; min-width: 44px; min-height: 44px; padding: 3px; color: inherit; font: 10px/1 var(--mono); text-align: center; }
+/* A stitched leather tray of bone dice, with the scores chalked up on slate. */
+.farkle {
+  --bg: #24120a; --surface: #5a3018;
+  --border-hi: #a8693a; --border-lo: #1b0c05;
+  --text: #fdeeda; --accent: #ffc061;
+  --die: #f6e8cb; --die-edge: #a58a5c; --pip: #7a1410;
+  --tray: radial-gradient(circle, #0002 0 1px, transparent 2px) 0 0 / 7px 7px, radial-gradient(ellipse, #9a552c, #5f2f15); --stitch: #e3b27c;
+  --slate: linear-gradient(115deg, #2b3434 30%, #394343 45%, #2b3434 60%); --frame: #a8763f; --chalk: #f2f5ee;
+  display: grid;
+  gap: 10px;
+  margin: 0 -10px;
+  padding: 10px;
+  color: var(--text);
+  background: #351b0e;
+}
+.night-mode .farkle {
+  --bg: #000; --surface: #140404;
+  --border-hi: #6b1616; --border-lo: #2c0909;
+  --text: #ff3b3b; --accent: #ff6b6b;
+  --die: #000; --die-edge: #ff3b3b; --pip: #ff3b3b;
+  --tray: #000; --stitch: #6b1616;
+  --slate: #000; --frame: #6b1616; --chalk: #ff3b3b;
+  background: #000;
+}
+
+/* Two rows of three, so the dice are big enough to pick with cold hands. */
+.farkle-dice { display: grid; grid-template-columns: repeat(3, minmax(0, 84px)); justify-content: center; gap: 6px 14px; padding: 18px 10px; border-radius: 18px; box-shadow: inset 0 0 0 4px var(--border-lo), inset 0 6px 14px #0008; outline: 2px dashed var(--stitch); outline-offset: -11px; background: var(--tray); }
+.farkle-dice button { display: grid; justify-items: center; gap: 3px; min-width: 0; min-height: 44px; padding: 6px 6px 4px; border: 2px solid transparent; border-radius: 12px; color: inherit; font: bold 12px/1 var(--mono); background: none; }
 .farkle-dice button:not(:disabled) { border-color: var(--accent); }
-.farkle-dice button[aria-pressed="true"] { color: var(--bg); }
-.farkle-dice small { min-height: 10px; }
-.farkle-turn { margin: 0; font: 14px/1.3 var(--mono); }
+.farkle-dice button[aria-pressed="true"] { color: var(--bg); background: var(--accent); }
+.farkle-dice small { min-height: 12px; font-size: 12px; }
+.farkle .die { width: 54px; border: 2px solid var(--die-edge); border-radius: 24%; box-shadow: inset 0 -4px 5px #0003, 0 3px 4px #0006; background: var(--die); }
+.night-mode .farkle .die, .farkle .die.blank { box-shadow: none; }
+/* As they fell, not lined up. */
+.farkle-dice button:nth-child(3n + 1) .die:not(.blank) { rotate: -7deg; }
+.farkle-dice button:nth-child(3n + 2) .die:not(.blank) { rotate: 5deg; }
+.farkle-dice button:nth-child(4) .die:not(.blank) { rotate: 9deg; }
+.farkle .die.blank { border-style: dashed; background: none; }
+.farkle .die i.on { background: var(--pip); }
+/* Dice set aside sink into the leather. */
+.farkle-dice .held .die { transform: scale(0.8); }
+
+.farkle-turn { margin: 0; min-height: 1.3em; font: bold 18px/1.3 var(--mono); color: var(--accent); text-align: center; }
+.farkle-turn:empty { display: none; }
 .farkle-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-.farkle-actions button { flex: 1 1 120px; min-height: 44px; padding: 6px 14px; color: inherit; font: inherit; border-color: var(--accent); }
-.farkle-actions button:disabled { border-color: var(--border-hi); }
-.farkle-actions [hidden] { display: none; }
-.farkle-scores { width: 100%; border-collapse: collapse; font-size: 14px; }
-.farkle-scores th, .farkle-scores td { padding: 4px 6px; border: 1px solid var(--border-hi); }
-.farkle-scores th { font-family: var(--mono); font-size: 13px; font-weight: normal; text-align: left; overflow-wrap: anywhere; }
-.farkle-scores td { font: bold 14px/1 var(--mono); text-align: right; }
+.farkle-actions button { flex: 1 1 120px; min-height: 52px; border-radius: 10px; font-weight: bold; }
+.farkle-actions button:not(:disabled) { color: var(--bg); background: var(--accent); }
+
+.farkle-scores { width: 100%; border: 6px solid var(--frame); border-collapse: collapse; color: var(--chalk); background: var(--slate); }
+.farkle-scores th, .farkle-scores td { padding: 6px 10px; font: bold 15px/1.2 var(--mono); }
+.farkle-scores th { width: 100%; text-align: left; overflow-wrap: anywhere; }
+.farkle-scores td { font-size: 20px; text-align: right; white-space: nowrap; }
 .farkle-scores tr.on-turn th::before { content: "\25B6 "; }
-.farkle-note { margin: 0; font-size: 13px; opacity: 0.85; }
+/* How far each player is along the way to the target. */
+.farkle-scores i { display: block; height: 5px; margin-top: 5px; border-bottom: 1px dashed var(--chalk); background: linear-gradient(var(--chalk) 0 0) no-repeat 0 0 / calc(var(--progress) * 100%) 100%; }
+.farkle-note { margin: 0; font-size: 14px; text-align: center; }

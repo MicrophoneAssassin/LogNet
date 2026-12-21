@@ -4,8 +4,9 @@ export const file = "YACHT.EXE";
 export const seatLabels = ["P1", "P2", "P3", "P4"];
 
 const BOXES = [
-  "Ones", "Twos", "Threes", "Fours", "Fives", "Sixes",
-  "Choice", "Four of a Kind", "Full House", "Little Straight", "Big Straight", "Yacht",
+  ["Ones"], ["Twos"], ["Threes"], ["Fours"], ["Fives"], ["Sixes"],
+  ["Choice", "any dice"], ["Four of a Kind", "add all five"], ["Full House", "add all five"],
+  ["Little Straight", "1 to 5, for 30"], ["Big Straight", "2 to 6, for 30"], ["Yacht", "all alike, for 50"],
 ];
 const DICE = 5;
 
@@ -13,6 +14,8 @@ const DICE = 5;
 // the dice change, and a tap changes it here until the roll is sent.
 let selected = 0;
 let seenDice = "";
+let shown = 0; // whose log is open
+let seenTurn;
 let latest = null;
 
 export function status({ view, you, seats }) {
@@ -48,29 +51,41 @@ function build(root, title, players) {
   roll.append(document.createElement("button"), document.createElement("span"));
   roll.firstChild.type = "button";
 
-  const sheet = document.createElement("table");
-  sheet.className = "yacht-sheet";
-  const head = sheet.createTHead().insertRow();
-  head.append(document.createElement("th"));
-  for (let seat = 0; seat < players; seat++) head.append(document.createElement("th"));
-  const body = sheet.createTBody();
-  const row = (label, className) => {
-    const tr = body.insertRow();
-    if (className) tr.className = className;
-    tr.append(document.createElement("th"));
-    tr.firstChild.textContent = label;
-    for (let seat = 0; seat < players; seat++) tr.insertCell();
-    return tr;
-  };
-  BOXES.forEach((label) => row(label));
-  row("Upper", "sub");
-  row("Bonus 63+", "sub");
-  const foot = sheet.createTFoot().insertRow();
-  foot.append(document.createElement("th"));
-  foot.firstChild.textContent = "Total";
-  for (let seat = 0; seat < players; seat++) foot.insertCell();
+  const tabs = document.createElement("div");
+  tabs.className = "yacht-tabs";
+  for (let seat = 0; seat < players; seat++) {
+    const tab = document.createElement("button");
+    tab.type = "button";
+    tab.append(document.createElement("span"), document.createElement("b"));
+    tabs.append(tab);
+  }
 
-  board.append(dice, roll, sheet);
+  // The two pages of the log: Ones to Sixes, then the rest.
+  const log = document.createElement("div");
+  log.className = "yacht-log";
+  BOXES.forEach(([name, hint], box) => {
+    const row = document.createElement("div");
+    row.className = "box";
+    const label = document.createElement("span");
+    if (box < 6) {
+      const die = makeDie();
+      setDie(die, box + 1);
+      label.append(die);
+    }
+    label.append(name);
+    if (hint) {
+      const small = document.createElement("small");
+      small.textContent = hint;
+      label.append(small);
+    }
+    row.append(label, document.createElement("span"));
+    log.append(row);
+  });
+
+  const bonus = document.createElement("p");
+  bonus.className = "yacht-bonus";
+
+  board.append(tabs, dice, roll, log, bonus);
   root.replaceChildren(diceStylesheet(), stylesheet(), board);
 }
 
@@ -115,38 +130,56 @@ function draw() {
   roll.onclick = () => play({ roll: view.rolls === 3 ? 0 : selected });
   info.textContent = view.turn === null ? "" : `Rolls left: ${view.rolls}`;
 
-  const heads = root.querySelectorAll(".yacht-sheet thead th");
-  const rows = root.querySelectorAll(".yacht-sheet tbody tr");
-  const foot = root.querySelectorAll(".yacht-sheet tfoot td");
-  for (let seat = 0; seat < view.players; seat++) {
-    heads[seat + 1].textContent = seat === you ? "You" : seats[seat]?.name ?? seatLabels[seat];
-    heads[seat + 1].classList.toggle("on-turn", view.turn === seat);
-    BOXES.forEach((name, box) => {
-      const cell = rows[box].cells[seat + 1];
-      const value = view.sheets[seat][box];
-      const pick = seat === you && legal.some((move) => move.score === box);
-      if (pick) {
-        const points = view.potential[box];
-        const button = cell.firstChild instanceof HTMLButtonElement ? cell.firstChild : cell.appendChild(document.createElement("button"));
-        button.type = "button";
-        button.textContent = `+${points}`;
-        button.setAttribute("aria-label", `Score ${points} in ${name}`);
-        button.disabled = !connected;
-        button.onclick = () => play({ score: box });
-      } else {
-        cell.textContent = value ?? "";
-      }
-    });
-    rows[BOXES.length].cells[seat + 1].textContent = view.upper[seat];
-    rows[BOXES.length + 1].cells[seat + 1].textContent = view.bonus[seat] ? `+${view.bonus[seat]}` : "";
-    foot[seat].textContent = view.totals[seat];
+  // A tap on a player shows their log. It goes back to this player's own when
+  // it's their turn. Someone watching follows whoever is playing.
+  if (view.turn !== seenTurn) {
+    seenTurn = view.turn;
+    if (you === null || view.turn === you) shown = view.turn ?? 0;
   }
+  const nameOf = (seat) => (seat === you ? "You" : seats[seat]?.name ?? seatLabels[seat]);
+  root.querySelectorAll(".yacht-tabs button").forEach((tab, seat) => {
+    const up = view.turn === seat;
+    tab.firstChild.textContent = nameOf(seat);
+    tab.lastChild.textContent = view.totals[seat];
+    tab.classList.toggle("up", up);
+    tab.setAttribute("aria-pressed", seat === shown);
+    tab.setAttribute("aria-label", `${nameOf(seat)}: ${view.totals[seat]} points${up ? ", playing now" : ""}. Show this log`);
+    tab.onclick = () => {
+      shown = seat;
+      draw();
+    };
+  });
+
+  root.querySelectorAll(".yacht-log .box").forEach((row, box) => {
+    const value = view.sheets[shown][box];
+    const cell = row.lastChild;
+    if (shown === you && legal.some((move) => move.score === box)) {
+      const points = view.potential[box];
+      const button = cell.firstChild instanceof HTMLButtonElement ? cell.firstChild : document.createElement("button");
+      if (!button.parentNode) cell.replaceChildren(button);
+      button.type = "button";
+      button.textContent = `+${points}`;
+      button.classList.toggle("nothing", points === 0);
+      button.setAttribute("aria-label", `Score ${points} in ${BOXES[box][0]}`);
+      button.disabled = !connected;
+      button.onclick = () => play({ score: box });
+    } else {
+      cell.textContent = value ?? "";
+    }
+  });
+
+  const upper = view.upper[shown];
+  const bonus = root.querySelector(".yacht-bonus");
+  bonus.style.setProperty("--progress", Math.min(1, upper / 63));
+  bonus.textContent = view.bonus[shown] ? `Ones to Sixes: ${upper}, bonus +${view.bonus[shown]}` : `Ones to Sixes: ${upper} of 63 for +35`;
 }
 
 export function render(root, room, connected, play) {
   if (!room.view) return root.replaceChildren();
   if (root.querySelector(".yacht")?.dataset.players !== String(room.view.players)) {
     build(root, room.title, room.view.players);
+    shown = room.you < room.view.players ? room.you ?? 0 : 0;
+    seenTurn = undefined;
   }
   latest = { root, room, connected, play };
   draw();
@@ -161,6 +194,7 @@ export const help = `
   <li>You may roll up to three times. After each roll, tap the dice you want to keep (they say KEEP), then tap <b>Roll</b> to roll the others again. Tap a kept die again to roll it too.</li>
   <li>When you're happy, or after the third roll, tap a box on your sheet. The dice score in that box, and the turn ends. You must fill one box every turn, even with a bad roll, and a box can only be used once.</li>
   <li>You can score in a box at any point after your first roll, with 0 points if the dice don't fit it.</li>
+  <li>The page shows one player's log at a time. Tap a name at the top to look at theirs.</li>
   <li>The game lasts twelve turns each. The first player changes from one game to the next.</li>
 </ul>
 <h3>The boxes</h3>

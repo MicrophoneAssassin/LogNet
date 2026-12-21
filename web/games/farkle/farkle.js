@@ -63,7 +63,9 @@ function build(root, title, players) {
   const body = scores.createTBody();
   for (let seat = 0; seat < players; seat++) {
     const row = body.insertRow();
-    row.append(document.createElement("th"));
+    const name = document.createElement("th");
+    name.append(document.createElement("span"), document.createElement("i"));
+    row.append(name);
     row.insertCell();
   }
 
@@ -94,6 +96,7 @@ function draw() {
     const taken = picking && Boolean(selected >> i & 1);
     setDie(button.firstChild, view.dice[i]);
     button.lastChild.textContent = held ? "SET" : taken ? "TAKE" : "";
+    button.classList.toggle("held", held);
     button.setAttribute("aria-pressed", taken);
     const label = view.dice[i] ? `Die ${i + 1}: ${view.dice[i]}` : `Die ${i + 1}: not rolled`;
     button.setAttribute("aria-label", label + (held ? ", set aside" : taken ? ", picked" : ""));
@@ -131,7 +134,9 @@ function draw() {
   const rows = root.querySelectorAll(".farkle-scores tr");
   for (let seat = 0; seat < view.players; seat++) {
     rows[seat].classList.toggle("on-turn", view.turn === seat);
-    rows[seat].cells[0].textContent = seat === you ? "You" : seats[seat]?.name ?? seatLabels[seat];
+    const [label, bar] = rows[seat].cells[0].children;
+    bar.style.setProperty("--progress", Math.min(1, view.scores[seat] / view.target));
+    label.textContent = seat === you ? "You" : seats[seat]?.name ?? seatLabels[seat];
     rows[seat].cells[1].textContent = view.scores[seat];
   }
 
