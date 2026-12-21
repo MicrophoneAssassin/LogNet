@@ -60,7 +60,7 @@ Change [web/ref.html](web/ref.html) and reload the page. It starts with placehol
 ## Run the tests
 
 ```powershell
-uv run pio test -e test
+uv run python tools/test.py
 ```
 
 ## Build for the board
