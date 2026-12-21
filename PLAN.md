@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Nine Men's Morris is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -28,20 +28,26 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 - [ ] **3c. More games (optional).** Build games from [docs/games.md](docs/games.md), each with a bot, following [docs/adding-a-game.md](docs/adding-a-game.md). Pause at a clean point when the boards arrive.
   Done when: each game plays through in the simulator against a bot and in two tabs, its tests pass, and its HELP box has the full rules.
 
-  The simpler games go first, one per chat on Sonnet, in this order. Tick each one off here when it's committed.
+  The simpler games go first, one per chat on Sonnet, in this order. Tick each one off here when it's committed. In both lists, the engine games come first: they build shared code that later games reuse. See "Engine games" in [docs/games.md](docs/games.md).
   - [x] Four in a Row
   - [x] Yacht: the first dice game and the first real table of 3-4. Builds `web/games/dice.js`.
   - [x] Farkle: reuses the dice (`web/games/dice.js`).
-  - [ ] Nine Men's Morris: a mill removes a piece, so a turn can need two choices.
+  - [ ] Mancala (Kalah): engine game. Makes the search bot from Four in a Row shared, and allows extra turns.
+  - [ ] Nine Men's Morris: engine game, on the shared search. A mill removes a piece, so a turn can need two choices.
+  - [ ] Crazy Eights: engine game. Builds the draw and discard piles, for 2 to 4 hands.
   - [ ] Hex: the bot needs a shortest-path measure, since plain search is weak on Hex.
-  - [ ] Mancala (Kalah)
   - [ ] Shut the Box: two seats; alone means against a bot.
   - [ ] Mastermind / Bulls and Cows: the code stays hidden from the breaker.
   - [ ] Dots and Boxes: completing a box earns another turn.
 
   Saved for Opus, since their rules or bots are harder to get right:
   - [x] Cribbage: two seats. Moves the 45s cards to `web/games/cards.js` and `core/games/cards.h` for later card games.
-  - [ ] Gin Rummy, Love Letter-style, Liar's Dice, Euchre, Hanabi-style and the rest of the trick-taking games.
+  - [ ] Liar's Dice: engine game. Builds claims and challenges, on the existing dice.
+  - [ ] Gin Rummy: engine game, on the Crazy Eights piles. Adds finding sets and runs.
+  - [ ] Love Letter-style: engine game. Adds secret roles and choosing a target.
+  - [ ] Oh Hell: engine game. Builds shared trick-taking, with bids and changing trumps.
+  - [ ] Euchre: engine game, on the shared tricks. Adds partners and a reordered trump suit.
+  - [ ] Hanabi-style and the rest of the trick-taking games.
 - [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. It is written and compiles, but hasn't run on a board yet; see "Bare hardware test" in [docs/hardware.md](docs/hardware.md). Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
   Done when: an iPhone and an Android phone finish an Auction 45s match, and it resumes after the plug is pulled.
 - [ ] **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
@@ -49,7 +55,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 ## Later
 
-- Other games, ranked in [docs/games.md](docs/games.md), and a turn indicator on the LED.
+- Other games, listed in [docs/games.md](docs/games.md), and a turn indicator on the LED.
 - Check the 8-client Wi-Fi limit against a full table of 4 plus spectators.
 - Whether several tables can run at once. Currently one table per game.
 

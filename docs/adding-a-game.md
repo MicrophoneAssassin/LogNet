@@ -9,6 +9,8 @@ Part of the [roadmap](../PLAN.md). The checklist for one game from [games.md](ga
 | Cribbage (`cribbage`) | Cards, and both players choosing at once |
 | Tic-Tac-Toe (`tictactoe`) | Nothing more than a tiny board |
 
+If the game is under "Engine games" in [games.md](games.md), it also builds code that later games reuse; that section says what. Put the shared part in its own files next to `cards.h` in `core/games/` or `cards.js` in `web/games/`, and keep the game's own rules out of it. If it takes code from a finished game, move that game onto the shared version in the same commit, with its tests still passing. For any other game, check that section for shared code to reuse.
+
 ## 1. Rules in the core
 
 `core/games/<id>.h` and `.cpp`, implementing `Game` from [core/game.h](../core/game.h).
@@ -82,7 +84,7 @@ Then look at `.pio/try/<id>.png`, which shows the game in Campfire, Desktop 95 a
 
 ## 6. Docs and commit
 
-- [games.md](games.md): move the game from "Ranked" to "Done" with phase 3c, and renumber the ranked list.
+- [games.md](games.md): move the game from "Engine games" or "Ranked" to "Done" with phase 3c, and renumber the ranked list if it was there.
 - [PLAN.md](../PLAN.md): update the status line and the next game in the phase 3c queue.
 - [README.md](../README.md): add the game to the "So far" line.
 - One commit per game, such as `Add Yacht with an odds bot (phase 3c)`, on `main`. Don't push or tag unless asked.

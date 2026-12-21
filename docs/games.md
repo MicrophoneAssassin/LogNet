@@ -1,13 +1,13 @@
 # LogNet game list
 
-Part of the [roadmap](../PLAN.md). A ranked list of candidate games, built from a brainstorm that started with the game list at wifi-games.com. Titles marked "-style" are our own versions of a commercial game's mechanic, under a new name.
+Part of the [roadmap](../PLAN.md). A sorted list of candidate games, built from a brainstorm that started with the game list at wifi-games.com. Titles marked "-style" are our own versions of a commercial game's mechanic, under a new name.
 
 Scores run from 1 (low) to 5 (high):
 
 - **Effort** covers rules, phone UI and bot together.
 - **Fun** is for two players at a camp table.
 
-Ranking is roughly fun per effort, with a nudge for games that prove something new for the core.
+The ranked list is sorted by effort, lowest first, then by fun, highest first. Games that would build shared code for others are kept apart, under "Engine games".
 
 - **⚑** in the Seats column means the game needs 3 or more seats filled, by people or bots.
 - **Bot** is how a computer seat would play: *search* (minimax), *heuristic* (hand-written rules), or *odds* (probability).
@@ -25,50 +25,64 @@ Ranking is roughly fun per effort, with a nudge for games that prove something n
 | ☑ | Farkle | 3c |
 | ☑ | Cribbage | 3c |
 
+## Engine games
+
+Built first where possible, because each one leaves behind shared code that later games reuse. At most two games per engine: together they cover what the rest of the family needs. Same sort as the ranked list.
+
+| | Game | Engine | Seats | Effort | Fun | Bot | Notes |
+|---|---|---|---|:-:|:-:|---|---|
+| ☐ | Mancala (Kalah) | Board search | 2 | 1 | 3 | search | |
+| ☐ | Crazy Eights | Draw and discard | 2-4 | 1 | 3 | heuristic | |
+| ☐ | Liar's Dice | Bluffing | 2-4 ⚑ | 2 | 5 | odds | Best with 3 or more |
+| ☐ | Nine Men's Morris | Board search | 2 | 2 | 4 | search | |
+| ☐ | Gin Rummy | Draw and discard | 2 | 2 | 4 | heuristic | |
+| ☐ | Love Letter-style | Bluffing | 2-4 | 2 | 4 | heuristic | Tiny hidden-information game |
+| ☐ | Euchre | Trick-taking | 4, partners ⚑ | 3 | 5 | heuristic | Two humans plus two bots on teams |
+| ☐ | Oh Hell (Contract Whist) | Trick-taking | 3-4 ⚑ | 3 | 4 | heuristic | |
+
+What each engine should leave behind, and which games reuse it:
+
+- **Board search:** the alpha-beta search now private to Four in a Row, made general. Mancala's extra turns mean it can't assume the players alternate. Nine Men's Morris adds moving pieces between points and turns with two choices. *Reused by* Gomoku, Reversi, Dots and Boxes, Fox and Geese, and Checkers.
+- **Trick-taking:** following suit, who takes a trick, bidding, and a table for 3 or 4 hands. Oh Hell covers plain tricks, changing trumps and exact bids. Euchre adds partners and a reordered trump suit. The 45s rules are too particular to share as they are. *Reused by* Spades, Hearts and Sixty-six.
+- **Bluffing:** making a claim, challenging it, revealing, and knocking players out. Liar's Dice covers claims and challenges, on the existing dice. Love Letter-style adds secret roles and choosing a target. *Reused by* Cheat / BS, Skull-style and Coup-style.
+- **Draw and discard:** a draw pile, a discard pile, and picking cards from a hand. Crazy Eights covers the piles and 2 to 4 hands. Gin Rummy adds finding sets and runs. *Reused by* Golf, President, Durak, Go Fish and Old Maid.
+
 ## Ranked
 
 | # | | Game | Seats | Effort | Fun | Bot | Notes |
 |--:|---|---|---|:-:|:-:|---|---|
-| 1 | ☐ | Nine Men's Morris | 2 | 2 | 4 | search | |
-| 2 | ☐ | Gin Rummy | 2 | 2 | 4 | heuristic | |
-| 3 | ☐ | Love Letter-style | 2-4 | 2 | 4 | heuristic | Tiny hidden-information game |
-| 4 | ☐ | Liar's Dice | 2-4 ⚑ | 2 | 5 | odds | Best with 3 or more |
-| 5 | ☐ | Euchre | 4, partners ⚑ | 3 | 5 | heuristic | Two humans plus two bots on teams |
-| 6 | ☐ | Hanabi-style (co-op) | 2-5 | 3 | 5 | heuristic | Bots fill empty seats as teammates |
-| 7 | ☐ | Hex | 2 | 2 | 4 | search | |
-| 8 | ☐ | Cheat / BS | 3-5 ⚑ | 2 | 4 | odds | Bluffing with hidden cards |
-| 9 | ☐ | Hearts | 4 ⚑ | 3 | 4 | heuristic | |
-| 10 | ☐ | Spades | 4, partners ⚑ | 3 | 4 | heuristic | |
-| 11 | ☐ | Oh Hell (Contract Whist) | 3-4 ⚑ | 3 | 4 | heuristic | |
-| 12 | ☐ | Mancala (Kalah) | 2 | 1 | 3 | search | |
-| 13 | ☐ | Shut the Box | 1-2 | 1 | 3 | odds | |
-| 14 | ☐ | Mastermind / Bulls and Cows | 1-2 | 1 | 3 | search | Bot can set the code or break it |
-| 15 | ☐ | Dots and Boxes | 2 | 2 | 3 | search | |
-| 16 | ☐ | Ludo / Pachisi | 2-4 | 2 | 3 | heuristic | |
-| 17 | ☐ | Coup-style | 2-6 ⚑ | 3 | 4 | heuristic | Hidden roles and bluffing |
-| 18 | ☐ | Texas Hold'em | 2-4 | 4 | 4 | odds | Play chips only. Side pots are the hard part |
-| 19 | ☐ | Reversi | 2 | 2 | 3 | search | |
-| 20 | ☐ | Checkers | 2 | 3 | 3 | search | Mandatory captures, flying kings |
-| 21 | ☐ | Backgammon | 2 | 4 | 4 | heuristic | Needs a good phone board |
-| 22 | ☐ | Skull-style | 3-4 ⚑ | 3 | 4 | odds | |
-| 23 | ☐ | Golf (cards) | 2-4 | 2 | 3 | heuristic | |
-| 24 | ☐ | Crazy Eights | 2-4 | 1 | 3 | heuristic | |
-| 25 | ☐ | Casino (Cassino) | 2-4 | 3 | 3 | heuristic | |
-| 26 | ☐ | Gomoku | 2 | 1 | 3 | search | |
-| 27 | ☐ | Fox and Geese | 2 | 2 | 3 | search | Asymmetric sides |
-| 28 | ☐ | Sixty-six | 2 | 3 | 3 | heuristic | |
-| 29 | ☐ | Durak | 2-4 | 3 | 3 | heuristic | |
-| 30 | ☐ | President | 3-4 ⚑ | 2 | 3 | heuristic | |
-| 31 | ☐ | No Thanks-style | 3-5 ⚑ | 1 | 3 | odds | |
-| 32 | ☐ | Chinese Checkers | 2-4 | 3 | 3 | search | |
-| 33 | ☐ | Chess | 2 | 4 | 4 | none | A real engine is out of scope |
-| 34 | ☐ | Ghost (word game) | 2-4 | 2 | 3 | heuristic | Needs a word list |
-| 35 | ☐ | Wordle duel | 2 | 2 | 3 | search | Needs a word list |
-| 36 | ☐ | Blackjack | 1-4 | 1 | 2 | odds | Play chips only |
-| 37 | ☐ | Memory | 1-4 | 1 | 2 | odds | |
-| 38 | ☐ | Pig / Left Right Center | 2-4 | 1 | 2 | odds | |
-| 39 | ☐ | Go Fish | 2-4 | 1 | 2 | heuristic | |
-| 40 | ☐ | Old Maid | 2-4 | 1 | 1 | heuristic | |
+| 1 | ☐ | Shut the Box | 1-2 | 1 | 3 | odds | |
+| 2 | ☐ | Mastermind / Bulls and Cows | 1-2 | 1 | 3 | search | Bot can set the code or break it |
+| 3 | ☐ | Gomoku | 2 | 1 | 3 | search | |
+| 4 | ☐ | No Thanks-style | 3-5 ⚑ | 1 | 3 | odds | |
+| 5 | ☐ | Blackjack | 1-4 | 1 | 2 | odds | Play chips only |
+| 6 | ☐ | Memory | 1-4 | 1 | 2 | odds | |
+| 7 | ☐ | Pig / Left Right Center | 2-4 | 1 | 2 | odds | |
+| 8 | ☐ | Go Fish | 2-4 | 1 | 2 | heuristic | |
+| 9 | ☐ | Old Maid | 2-4 | 1 | 1 | heuristic | |
+| 10 | ☐ | Hex | 2 | 2 | 4 | search | |
+| 11 | ☐ | Cheat / BS | 3-5 ⚑ | 2 | 4 | odds | Bluffing with hidden cards |
+| 12 | ☐ | Dots and Boxes | 2 | 2 | 3 | search | |
+| 13 | ☐ | Ludo / Pachisi | 2-4 | 2 | 3 | heuristic | |
+| 14 | ☐ | Reversi | 2 | 2 | 3 | search | |
+| 15 | ☐ | Golf (cards) | 2-4 | 2 | 3 | heuristic | |
+| 16 | ☐ | Fox and Geese | 2 | 2 | 3 | search | Asymmetric sides |
+| 17 | ☐ | President | 3-4 ⚑ | 2 | 3 | heuristic | |
+| 18 | ☐ | Ghost (word game) | 2-4 | 2 | 3 | heuristic | Needs a word list |
+| 19 | ☐ | Wordle duel | 2 | 2 | 3 | search | Needs a word list |
+| 20 | ☐ | Hanabi-style (co-op) | 2-5 | 3 | 5 | heuristic | Bots fill empty seats as teammates |
+| 21 | ☐ | Hearts | 4 ⚑ | 3 | 4 | heuristic | |
+| 22 | ☐ | Spades | 4, partners ⚑ | 3 | 4 | heuristic | |
+| 23 | ☐ | Coup-style | 2-6 ⚑ | 3 | 4 | heuristic | Hidden roles and bluffing |
+| 24 | ☐ | Skull-style | 3-4 ⚑ | 3 | 4 | odds | |
+| 25 | ☐ | Checkers | 2 | 3 | 3 | search | Mandatory captures, flying kings |
+| 26 | ☐ | Casino (Cassino) | 2-4 | 3 | 3 | heuristic | |
+| 27 | ☐ | Sixty-six | 2 | 3 | 3 | heuristic | |
+| 28 | ☐ | Durak | 2-4 | 3 | 3 | heuristic | |
+| 29 | ☐ | Chinese Checkers | 2-4 | 3 | 3 | search | |
+| 30 | ☐ | Texas Hold'em | 2-4 | 4 | 4 | odds | Play chips only. Side pots are the hard part |
+| 31 | ☐ | Backgammon | 2 | 4 | 4 | heuristic | Needs a good phone board |
+| 32 | ☐ | Chess | 2 | 4 | 4 | none | A real engine is out of scope |
 
 ## Humans only
 
