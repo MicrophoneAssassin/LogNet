@@ -63,6 +63,14 @@ Change [web/ref.html](web/ref.html) and reload the page. It starts with placehol
 uv run pio test -e test
 ```
 
+## Build for the board
+
+```powershell
+uvx --python 3.12 --from platformio==6.2.0 pio run -e board
+```
+
+So far this is a hardware test, not the games. [docs/hardware.md](docs/hardware.md) has the steps to flash it.
+
 ## Set up a new PC
 
 1. Install [uv](https://docs.astral.sh/uv/).

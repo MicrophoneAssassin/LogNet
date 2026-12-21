@@ -19,27 +19,32 @@ Checked 2026-12-20. Pin exact versions; don't track "latest" or "stable".
 
 - pioarduino platform `55.03.313` (Arduino core 3.3.13). Core 4.0.0 is newer, but the web server libraries only state support for 2.x and 3.x.
 - `ESP32Async/ESPAsyncWebServer` 3.12.1 and `ESP32Async/AsyncTCP` 3.6.1. Their docs don't name the S3 specifically, so prove this early in phase 4.
-- PlatformIO in a project virtual environment made with `uv`. pioarduino lists Python 3.15, which is installed.
+- PlatformIO in a project virtual environment made with `uv`. The simulator and tests use Python 3.15; board builds need 3.12, see below.
 - PC compiler for tests and the simulator: WinLibs GCC 16.2.0, installed with winget. PC builds use PlatformIO's `native` platform 1.2.1 and ArduinoJson 7.4.3.
 
-Board settings that matter:
+The board settings are in the `board` environment of [platformio.ini](../platformio.ini), and the flash layout is in [partitions.csv](../partitions.csv): two 3 MB app slots, 1 MB for saves and about 9 MB for the web files. Saved games and notes must survive a web file update, so they have their own partition.
 
-```ini
-board_build.arduino.memory_type = qio_opi
-board_build.flash_mode = qio
-board_upload.flash_size = 16MB
-board_build.filesystem = littlefs
-board_build.partitions = partitions.csv
-build_flags = -DBOARD_HAS_PSRAM
-```
-
-Partitions: two 3 MB app slots, and most of the remaining ~10 MB as LittleFS. Saved games and notes must survive a web file update, so keep them in a separate small partition.
+Build and flash from PowerShell, because Espressif's installer refuses to run in Git Bash. Use Python 3.12 for the board, as in the command below: `littlefs-python`, which the platform needs, had no Windows build for 3.15 on 2026-12-20. The simulator and tests stay on 3.15.
 
 WebSocket care: call `cleanupClients()` about once a second and `Hub::tick()` about ten times, close a client whose queue is full instead of discarding messages (it reconnects and gets everything afresh), and handle game messages on one task.
 
 `Host::status()` fills the Task Manager: heap and PSRAM from `ESP.getHeapSize()`, `getFreeHeap()`, `getPsramSize()` and `getFreePsram()`, storage from the saves partition, the chip temperature from `temperatureRead()`, and the restart reason from `esp_reset_reason()` in plain words. "Brownout" there points at the power bank. Leave out any reading that fails.
 
-The Wi-Fi password lives in a file that Git ignores, with an example file committed.
+The Wi-Fi password lives in `firmware/secrets.h`, which Git ignores. Copy `firmware/secrets.example.h` to make it. Without a password the Wi-Fi stays off.
+
+## Bare hardware test
+
+`firmware/main.cpp` is the test that starts phase 4. It checks flash, PSRAM and saves, times every bot on the chip, then serves a page with a WebSocket ping and a button for each possible LED pin.
+
+1. Put a password in `firmware/secrets.h`.
+2. Plug a cable into the port marked `COM`, then upload and watch the results:
+
+```powershell
+uvx --python 3.12 --from platformio==6.2.0 pio run -e board -t upload -t monitor
+```
+
+3. Join the `LogNet` Wi-Fi on a phone and open `http://192.168.4.1`. Try Ping, then the LED buttons, and note which pin lights up.
+4. Pull the plug and start it again. The start number should go up by one.
 
 ## Power
 
