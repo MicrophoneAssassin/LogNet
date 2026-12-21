@@ -2,6 +2,7 @@
 .yacht-dice { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
 .yacht-dice button { display: grid; gap: 2px; min-width: 44px; min-height: 44px; padding: 4px; color: inherit; font: 11px/1 var(--mono); text-align: center; }
 .yacht-dice button:not(:disabled) { border-color: var(--accent); }
+.yacht-dice button[aria-pressed="true"] { color: var(--bg); }
 .yacht-dice small { min-height: 11px; }
 .yacht-roll { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .yacht-roll button { min-height: 44px; padding: 6px 14px; color: inherit; font: inherit; }
