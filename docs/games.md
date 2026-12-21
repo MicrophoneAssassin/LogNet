@@ -116,6 +116,18 @@ These need a tick-based mode that the core doesn't have yet: a server loop at ab
 | ☐ | Cell Eater | Many | Heavy on state |
 | ☐ | Maze (3D co-op) | Many | Heavy on the client |
 
+## Bigger ideas
+
+Not designed or scheduled yet. Scores are rough guesses, and effort goes past 5 because these are larger than anything above. Both would need an exception to the 32 KB limit per game.
+
+| | Game | Seats | Effort | Fun | Notes |
+|---|---|---|:-:|:-:|---|
+| ☐ | Co-op expedition | 2-4 | 6 | 5 | Explore a random wilderness, manage food and fire, and survive the nights. Each phone holds a private pack, skills and secret finds |
+| ☐ | Campfire whodunit | 2-4 | 5 | 4 | A generated mystery. Each phone gets different clues and witnesses, so players solve it by talking |
+
+- **Expedition, first version:** one map, four roles and about 30 event cards, with more added later. Bots could fill spare roles.
+- **Expedition needs save slots.** A table clears when the last person leaves, which would wipe a long campaign.
+
 ## Dropped
 
 - Battleship, dropped earlier when the plan was split.
