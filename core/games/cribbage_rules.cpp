@@ -9,9 +9,10 @@ int valueOf(Card card) { return std::min(rankOf(card), 10); }
 
 Count countHand(const std::vector<Card>& four, Card starter, bool isCrib) {
   Count count;
-  std::vector<Card> all = four;
-  all.push_back(starter);
-  int size = static_cast<int>(all.size());
+  // An array, not a vector: the bot counts hundreds of hands for each discard,
+  // and allocating for each one is slow on the board.
+  constexpr int size = 5;
+  const Card all[size] = {four[0], four[1], four[2], four[3], starter};
 
   for (int mask = 1; mask < 1 << size; mask++) {
     int sum = 0;
