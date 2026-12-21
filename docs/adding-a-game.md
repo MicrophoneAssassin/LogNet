@@ -6,7 +6,7 @@ Part of the [roadmap](../PLAN.md). The checklist for one game from [games.md](ga
 |---|---|
 | Four in a Row (`four_in_a_row`) | A board, open information, a search bot |
 | 45s (`forty_fives`) | Cards, hidden hands, several phases, a heuristic bot |
-| Cribbage (`cribbage`) | Cards, and both players choosing at once (see the open problem with this in [PLAN.md](../PLAN.md)) |
+| Cribbage (`cribbage`) | Cards, and both players choosing at once |
 | Tic-Tac-Toe (`tictactoe`) | Nothing more than a tiny board |
 
 If the game is under "Engine games" in [games.md](games.md), it also builds code that later games reuse; that section says what. Put the shared part in its own files next to `cards.h` in `core/games/` or `cards.js` in `web/games/`, and keep the game's own rules out of it. If it takes code from a finished game, move that game onto the shared version in the same commit, with its tests still passing. For any other game, check that section for shared code to reuse.
@@ -17,7 +17,7 @@ If the game is under "Engine games" in [games.md](games.md), it also builds code
 
 - **id:** short snake_case, such as `yacht` or `nine_mens_morris`. The table is saved as `room_<id>`, so keep it short and never rename it after release.
 - **Seats:** override `minPlayers()` and `maxPlayers()` for 2 to 4. One person plays alone by adding bots; one-seat tables are not supported. If the player count can vary, `save()` must include it.
-- **Moves** are small JSON values: a number, or a short string or object. `apply()` returns false and changes nothing for anything illegal, including the wrong type.
+- **Moves** are small JSON values: a number, or a short string or object. If players choose at once, see the comment on `legalMoves` in `game.h`. `apply()` returns false and changes nothing for anything illegal, including the wrong type.
 - **Randomness** comes only from `ctx.next()`: dice, shuffles, deals. Never `rand()` or a clock, or the tests stop being repeatable.
 - **Hidden information** stays out of `view()` for anyone who shouldn't see it: other hands, a secret code, the deck. `save()` writes everything, secrets included.
 - **restore()** checks the data really describes a reachable state and returns false otherwise. Look at `FourInARow::restore` for the kind of checks.

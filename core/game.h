@@ -44,7 +44,10 @@ class Game {
   virtual void start(int players, int starter, GameContext& ctx) = 0;
   virtual bool over() const = 0;
 
-  // Moves `seat` may make now, each in the form apply() accepts.
+  // Moves `seat` may make now, each in the form apply() accepts. If two seats
+  // have moves at once, a tap made just before the other seat's move still counts
+  // while this list stays the same. So if that move can start a new choice with
+  // the same list, such as the next round, put something in the moves that differs.
   virtual void legalMoves(int seat, JsonArray out) const = 0;
 
   // Returns false and changes nothing if the move is not legal.

@@ -88,7 +88,11 @@ struct Fixture {
   std::string state() { return room()["state"]; }
   // Sends an action and returns the error it got, or "".
   std::string act(uint32_t client, const std::string& type, const std::string& more = "") {
-    std::string v = std::to_string(room(client)["v"].as<uint32_t>());
+    return actAt(room(client)["v"], client, type, more);
+  }
+  // The same, from a phone that had only seen this version of the table.
+  std::string actAt(uint32_t version, uint32_t client, const std::string& type, const std::string& more = "") {
+    std::string v = std::to_string(version);
     host.sent[client].erase(
         std::remove_if(host.sent[client].begin(), host.sent[client].end(),
                        [](const std::string& m) { return m.find("\"t\":\"error\"") != std::string::npos; }),
@@ -289,6 +293,57 @@ void test_game_without_bots() {
   check("illegal", f.seat(1, "bot", 1));
 }
 
+// Both throw to the crib before either phone hears about the other's throw.
+void test_choosing_at_the_same_moment() {
+  Fixture f("cribbage");
+  f.seat(1, "sit", 0);
+  f.seat(2, "sit", 1);
+  uint32_t seen = f.room()["v"];
+  const std::string crib = ",\"move\":{\"crib\":3}";
+  check("", f.actAt(seen, 1, "act", crib));
+  check("stale", f.actAt(seen, 1, "act", crib));  // a double tap still does nothing
+  check("", f.actAt(seen, 2, "act", crib));
+  TEST_ASSERT_EQUAL_STRING("play", f.room()["view"]["phase"]);
+  TEST_ASSERT_EQUAL(seen + 2, f.room()["v"].as<uint32_t>());
+  check("stale", f.actAt(seen, 2, "act", crib));
+}
+
+// The same against a bot, which throws while a person's tap is on its way.
+void test_choosing_while_a_bot_does() {
+  Fixture f("cribbage");
+  f.seat(1, "sit", 0);
+  f.seat(1, "bot", 1);
+  uint32_t seen = f.room()["v"];
+  TEST_ASSERT_TRUE(f.tick(10000));
+  check("stale", f.actAt(seen - 1, 1, "act", ",\"move\":{\"crib\":3}"));  // from before the deal
+  check("", f.actAt(seen, 1, "act", ",\"move\":{\"crib\":3}"));
+}
+
+// Seeing an old table is only fine while the choice is the same one.
+void test_old_choices_are_stale() {
+  Fixture f("cribbage");
+  f.seat(1, "sit", 0);
+  f.seat(2, "sit", 1);
+  uint32_t seen = f.room()["v"];
+  const std::string crib = ",\"move\":{\"crib\":3}";
+  check("", f.actAt(seen, 1, "act", crib));
+  check("", f.seat(3, "free", 1));  // someone else takes over Bob's hand
+  check("", f.seat(3, "sit", 1));
+  check("stale", f.actAt(seen, 3, "act", crib));
+  check("", f.act(3, "act", crib));
+
+  // On to the next hand, where the same two cards of a new six could be thrown.
+  for (int step = 0; f.room()["view"]["phase"] != "discard"; step++) {
+    TEST_ASSERT_TRUE_MESSAGE(step < 100, "the hand never ends");
+    uint32_t client = f.room(1)["legal"].size() ? 1 : 3;
+    std::string move;
+    serializeJson(f.room(client)["legal"][0], move);
+    check("", f.act(client, "act", ",\"move\":" + move));
+  }
+  check("stale", f.actAt(seen, 1, "act", crib));
+  check("stale", f.actAt(seen, 3, "act", crib));
+}
+
 // A table saved before bots existed still loads.
 void test_old_save() {
   Fixture f("tictactoe");
@@ -316,6 +371,9 @@ int main() {
   RUN_TEST(test_table_of_four_fills_up);
   RUN_TEST(test_starting_with_empty_seats);
   RUN_TEST(test_game_without_bots);
+  RUN_TEST(test_choosing_at_the_same_moment);
+  RUN_TEST(test_choosing_while_a_bot_does);
+  RUN_TEST(test_old_choices_are_stale);
   RUN_TEST(test_old_save);
   return UNITY_END();
 }

@@ -253,7 +253,7 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 - **Pages (step 1):** a phone can only follow a table, so it needs a way to follow a page of the world. "Not saving!" must cover the world too.
 - **Loading (step 1):** every game's page loads up front. Bobtown's should load when first opened, so phones that never go there don't fetch them.
 - **Help (step 2):** the HELP box belongs to the table screen. The shop and camp need one too.
-- **Picking at once (step 4b):** `Room::act` rejects any move based on an older version, and every accepted move raises the version. Two people choosing together clash, and one tap is lost without a word. Let a game accept a move that names the current round instead. Cribbage has the same problem when both throw to the crib, so fix it there first.
+- **Picking at once (step 4b):** tables already accept two people choosing at the same moment, as Cribbage needs. The dungeon must put the round number in its combat picks, so that a late tap can't count for the next round.
 - **Characters (step 4b):** a `Game` knows only how many players there are, not who they are. The room needs to hand it something for each seat when a delve starts.
 - **Rewards (step 4b):** a table can't tell the hub that something was earned. The dungeon and the arcade tokens both need that.
 - **Arcade (step 4b):** it lists every table that has a page, so the dungeon needs a way to be left out.

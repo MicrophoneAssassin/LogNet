@@ -21,7 +21,8 @@
 //   {"t":"ping"}
 //   {"t":"open","game":"tictactoe"}              show this room and follow it
 //   {"t":"sit","seat":0}  {"t":"leave"}
-//   {"t":"act","v":12,"move":4}                  v = version the player saw
+//   {"t":"act","v":12,"move":4}                  v = version the player saw; an older
+//        one will do while the choice of moves is still the same
 //   {"t":"start","v":12}  {"t":"free","seat":1,"v":12}
 //   {"t":"bot","seat":1}                         put a bot in an empty seat
 //   {"t":"close","v":12}                         end the game and empty the table

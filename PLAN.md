@@ -70,7 +70,6 @@ The boards and the Wi-Fi password are needed for phase 4.
 - [ ] Wi-Fi password: Casey picks one before phase 4.
 - [ ] Which board LED pin is correct: check in phase 4.
 - [ ] Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
-- [ ] Cribbage: if both players throw to the crib at the same moment, the second throw can be rejected without a word, because the first one raised the table's version. Found by reading the code, not yet reproduced. Bobtown's dungeon needs the same fix.
 - [ ] Bobtown: how many people usually play, and who Bob is. See "Still open" in [docs/bobtown.md](docs/bobtown.md).
 - [ ] Real Ref content: Casey can edit `web/ref.html` any time.
 - [ ] RetroArch menu names on the netplay card: check them on the handhelds in phase 5.

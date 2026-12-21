@@ -118,12 +118,33 @@ Room::Result Room::freeSeat(int seat, uint32_t version) {
 Room::Result Room::act(const std::string& token, uint32_t version, JsonVariantConst move) {
   int seat = seatOf(token);
   if (seat == kSpectator) return Result::NotSeated;
-  if (version != version_) return Result::Stale;
+  if (version < seats_[seat].choosingSince || version > version_) return Result::Stale;
   if (!playing()) return Result::NotPlaying;
+  return play(seat, move) ? Result::Ok : Result::Illegal;
+}
+
+bool Room::play(int seat, JsonVariantConst move) {
+  std::vector<std::string> before;
+  for (int i = 0; i < players_; i++) before.push_back(i == seat ? "" : choices(i));
   GameContext ctx = context();
-  if (!game_->apply(seat, move, ctx)) return Result::Illegal;
+  if (!game_->apply(seat, move, ctx)) return false;
+
+  std::vector<uint32_t> since;
+  for (const Seat& each : seats_) since.push_back(each.choosingSince);
   commit();
-  return Result::Ok;
+  for (int i = 0; i < players_; i++) {
+    if (!before[i].empty() && choices(i) == before[i]) seats_[i].choosingSince = since[i];
+  }
+  return true;
+}
+
+std::string Room::choices(int seat) const {
+  std::string text;
+  if (!seats_[seat].person()) return text;
+  JsonDocument legal;
+  game_->legalMoves(seat, legal.to<JsonArray>());
+  if (legal.size() > 0) serializeJson(legal, text);
+  return text;
 }
 
 Room::Result Room::start(const std::string& token, uint32_t version) {
@@ -146,11 +167,10 @@ bool Room::tick() {
     game_->view(seat, view.to<JsonObject>());
     GameContext ctx = context();
     size_t choice = game_->bot()(seat, view.as<JsonObjectConst>(), legal.as<JsonArrayConst>(), ctx);
-    if (!game_->apply(seat, legal[choice].as<JsonVariantConst>(), ctx)) {
+    if (!play(seat, legal[choice].as<JsonVariantConst>())) {
       host_.log(std::string("a bot made an illegal move: ") + game_->id());
       break;
     }
-    commit();
     return true;
   }
   botsIdle_ = true;
@@ -218,6 +238,7 @@ void Room::describe(const std::string& token, const IsOnline& online, JsonObject
 
 void Room::commit() {
   version_++;
+  for (Seat& seat : seats_) seat.choosingSince = version_;
   changedMs_ = host_.nowMs();
   botsIdle_ = false;
   JsonDocument doc;
@@ -260,6 +281,7 @@ bool Room::restore(JsonObjectConst doc) {
     seats_[i].bot = game_->bot() && !seats_[i].person() && (doc["seats"][i]["bot"] | false);
   }
   version_ = doc["version"];
+  for (Seat& seat : seats_) seat.choosingSince = version_;
   started_ = started;
   players_ = players;
   lastStarter_ = lastStarter;

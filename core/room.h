@@ -42,6 +42,8 @@ class Room {
   // Ends the game and empties every seat. Anyone can, so a table that was
   // walked away from can be cleared.
   Result close(uint32_t version);
+  // `version` may be older than the table's if this seat has had the same choice
+  // since then, because players who choose at once can't wait for each other.
   Result act(const std::string& token, uint32_t version, JsonVariantConst move);
   // Begins the first game, or the next one.
   Result start(const std::string& token, uint32_t version);
@@ -60,6 +62,8 @@ class Room {
     std::string token;  // only people have one
     std::string name;
     bool bot = false;
+    // The oldest version whose choice of moves is still this seat's. Not saved.
+    uint32_t choosingSince = 0;
     bool person() const { return !token.empty(); }
     bool taken() const { return bot || person(); }
   };
@@ -74,6 +78,10 @@ class Room {
   GameContext context();
   Result fill(int seat, const Seat& who);
   std::string botName() const;
+  // Makes the move, if it is legal, and saves it.
+  bool play(int seat, JsonVariantConst move);
+  // The moves a person in this seat has now, as text. Empty if there are none.
+  std::string choices(int seat) const;
   void startGame();
   void clearTable();
   void commit();  // bump the version and save
