@@ -126,11 +126,8 @@ Not scheduled yet. Scores are rough guesses, and effort goes past 5 because thes
 | ☐ | Camp | 1+ | 6 | 4 | Part of Bobtown. A builder that carries on while everyone is away |
 | ☐ | Dungeon | 2-4 | 8 | 5 | Part of Bobtown. A co-op party RPG with dice and lasting characters. Replaces the co-op expedition |
 | ☐ | Campfire whodunit | 2-4 | 5 | 4 | A generated mystery. Each phone gets different clues and witnesses, so players solve it by talking |
-| ☐ | Real-world quests | 1+ | 5 | 4 | Go outside, find or do things around camp, and come back to report them |
 
-Bobtown is a suite of three games sharing one world for the length of a trip. Its design and build order are in [bobtown.md](bobtown.md). The whodunit and the real-world quests are separate and not designed yet.
-
-Real-world quests is the Pokémon Go idea, fitted to what the hub can do. Browsers only give location and live camera access to secure pages, and the hub serves plain HTTP, so there can be no GPS map. Phones also lose the hub's Wi-Fi once they walk out of range. So a quest is picked up at camp, done away from it, and reported on return: "see a heron", "skip a stone five times", or a creature that turns up only for people who found a certain kind of place. Another player confirms it, since the hub can't check.
+Bobtown is a suite of three games sharing one world for the length of a trip. Its design and build order are in [bobtown.md](bobtown.md). The whodunit is separate and not designed yet.
 
 ## Dropped
 
