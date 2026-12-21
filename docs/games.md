@@ -118,15 +118,16 @@ These need a tick-based mode that the core doesn't have yet: a server loop at ab
 
 ## Bigger ideas
 
-Not designed or scheduled yet. Scores are rough guesses, and effort goes past 5 because these are larger than anything above. Both would need an exception to the 32 KB limit per game.
+Not scheduled yet. Scores are rough guesses, and effort goes past 5 because these are larger than anything above. All would need an exception to the 32 KB limit per game.
 
 | | Game | Seats | Effort | Fun | Notes |
 |---|---|---|:-:|:-:|---|
-| ☐ | Co-op expedition | 2-4 | 6 | 5 | Explore a random wilderness, manage food and fire, and survive the nights. Each phone holds a private pack, skills and secret finds |
+| ☐ | Tackle shop | 1+ | 6 | 4 | Camp suite. Fish the lake and run one shared shop |
+| ☐ | Camp | 1+ | 6 | 4 | Camp suite. A builder that carries on while everyone is away |
+| ☐ | Dungeon | 2-4 | 8 | 5 | Camp suite. A co-op party RPG with dice and lasting characters. Replaces the co-op expedition |
 | ☐ | Campfire whodunit | 2-4 | 5 | 4 | A generated mystery. Each phone gets different clues and witnesses, so players solve it by talking |
 
-- **Expedition, first version:** one map, four roles and about 30 event cards, with more added later. Bots could fill spare roles.
-- **Expedition needs save slots.** A table clears when the last person leaves, which would wipe a long campaign.
+The camp suite is three games sharing one world for the length of a trip. Its design and build order are in [suite.md](suite.md). The whodunit is separate and not designed yet.
 
 ## Dropped
 
