@@ -7,6 +7,7 @@ Part of the [roadmap](../PLAN.md). Three larger games that share one world for t
 | Topic | Decision | Why |
 |---|---|---|
 | Worlds | One shared world per trip, with "archive and start new trip" in Config | Simpler than save slots, and everyone at camp plays in the same one |
+| In the hub | Its own `Bobtown` folder in the main Start menu, not in Arcade | It is one place with several parts, and two of them have no table |
 | Links between games | Bonuses only | Each game must be fun alone, never a chore for another |
 | Shop | One shared shop | Playing together; the record board supplies the rivalry |
 | Dungeon | A party RPG with dice, not cards | The game queue already has plenty of cards |
@@ -34,6 +35,10 @@ Built first, because all three games stand on it.
 - **Rewards from tables:** a table and the world are saved separately, so a power cut can land between the two. Each reward carries an id, and the world remembers recent ones and pays each only once.
 - **New trip:** confirmed first, since it affects everyone. The old journal and records are kept to read; the rest starts over.
 - **Size:** the saves partition is 1 MB for everything. Aim for under 32 KB for the world, and cap the journal.
+
+## Start menu
+
+`Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The Start menu has no folders today, so this adds them.
 
 ## Trip clock
 
@@ -100,7 +105,7 @@ That is all of Bobtown. New ideas go into one of these before becoming a fourth 
 
 Each step is playable or testable by itself.
 
-- [ ] 1. Shared world: save, trip clock, stores and journal
+- [ ] 1. Shared world: save, trip clock, stores and journal, plus the Start menu folder
 - [ ] 2. Tackle shop
 - [ ] 3. Camp and kitchen
 - [ ] 4. Dungeon
@@ -110,4 +115,3 @@ Each step is playable or testable by itself.
 
 - [ ] Page size: these won't fit the 32 KB limit per game, which `tools/try_games.py` enforces. 64 KB each is a first guess; the web partition has about 9 MB.
 - [ ] Page checks: `tools/try_games.py` plays a table to its end, but the shop and camp never end, so they need their own check.
-- [ ] Where the shop and camp appear in the hub: in Arcade, or under their own Start menu entry.
