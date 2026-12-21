@@ -2,6 +2,8 @@
 
 An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats. Auction 45s, Yacht and Farkle play 2 to 4; the other games so far are for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
+Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
+
 Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Nine Men's Morris is next in the queue below. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
