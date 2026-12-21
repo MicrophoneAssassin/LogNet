@@ -114,8 +114,8 @@ struct Setup {
   int dealer = 1;
   Strings hands;
   std::string kitty = "10S 9S 8S";
-  std::string stock;
-  std::vector<int> scores;  // per side; all 0 if empty
+  std::string stock = {};
+  std::vector<int> scores = {};  // per side; all 0 if empty
 
   JsonDocument json() const {
     Strings deck;
