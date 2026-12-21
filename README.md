@@ -16,14 +16,20 @@ Screenshots from the PC simulator, at phone size.
   <tr>
     <td align="center"><img src="docs/screenshots/arcade.jpg" width="200" alt="Arcade"><br>Arcade</td>
     <td align="center"><img src="docs/screenshots/start-menu.jpg" width="200" alt="Start menu"><br>Start menu</td>
-    <td align="center"><img src="docs/screenshots/forty-fives.jpg" width="200" alt="Auction 45s"><br>Auction 45s</td>
-    <td align="center"><img src="docs/screenshots/tictactoe.jpg" width="200" alt="Tic-Tac-Toe"><br>Tic-Tac-Toe</td>
+    <td align="center"><img src="docs/screenshots/task-manager.jpg" width="200" alt="Task Manager"><br>Task Manager</td>
+    <td align="center"><img src="docs/screenshots/config.jpg" width="200" alt="Config and themes"><br>Config and themes</td>
   </tr>
   <tr>
+    <td align="center"><img src="docs/screenshots/forty-fives.jpg" width="200" alt="Auction 45s"><br>Auction 45s</td>
+    <td align="center"><img src="docs/screenshots/cribbage.jpg" width="200" alt="Cribbage"><br>Cribbage</td>
+    <td align="center"><img src="docs/screenshots/yacht.jpg" width="200" alt="Yacht"><br>Yacht</td>
+    <td align="center"><img src="docs/screenshots/farkle.jpg" width="200" alt="Farkle"><br>Farkle</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/screenshots/four-in-a-row.jpg" width="200" alt="Four in a Row"><br>Four in a Row</td>
+    <td align="center"><img src="docs/screenshots/tictactoe.jpg" width="200" alt="Tic-Tac-Toe"><br>Tic-Tac-Toe</td>
     <td align="center"><img src="docs/screenshots/notes.jpg" width="200" alt="Notes"><br>Notes</td>
-    <td align="center"><img src="docs/screenshots/config.jpg" width="200" alt="Config"><br>Config</td>
     <td align="center"><img src="docs/screenshots/night-mode.jpg" width="200" alt="Night Mode"><br>Night Mode</td>
-    <td></td>
   </tr>
 </table>
 
