@@ -1,56 +1,99 @@
-.ff > * { margin: 0 0 8px; }
-
-.ff .trump {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: 10px;
-  padding: 4px;
-  border: 2px solid var(--accent);
-  font: bold 17px var(--mono);
-  color: var(--accent);
+/* Cards on a buffalo plaid blanket. Words sit on dark panels, since the checks
+   would make them hard to read. */
+.ff {
+  --bg: #1c1210; --surface: #3a1d19;
+  --border-hi: #a34a3e; --border-lo: #0d0605;
+  --text: #fff3e0; --accent: #ffd166;
+  --back: repeating-linear-gradient(90deg, #0009 0 26px, transparent 26px 52px), repeating-linear-gradient(#0009 0 26px, transparent 26px 52px), #a3201d;
+  --card-back: repeating-linear-gradient(45deg, #1d3f6e 0 3px, #5b86c0 3px 5px); --card-edge: #fffaf0;
+  margin: 0 -10px;
+  padding: 10px;
+  color: var(--text);
+  background: var(--back);
 }
+.night-mode .ff {
+  --bg: #000; --surface: #140404;
+  --border-hi: #6b1616; --border-lo: #2c0909;
+  --text: #ff3b3b; --accent: #ff6b6b;
+  --back: #000; --card-back: repeating-linear-gradient(45deg, #000 0 3px, #6b1616 3px 5px); --card-edge: #6b1616;
+}
+.ff > * { margin: 0 0 8px; }
+.ff > :last-child { margin-bottom: 0; }
+.ff .summary, .ff > .small { border: 1px solid var(--border-hi); border-radius: 10px; background: var(--bg); }
+.ff > .small { padding: 5px 10px; }
 
-.ff .felt { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
-.ff table { border-collapse: collapse; font-family: var(--mono); font-size: 14px; }
-.ff th { text-align: left; }
-.ff td, .ff th[scope="col"] { text-align: right; }
-.ff th, .ff td { padding: 3px 4px; }
-.ff .scores { flex: 1 1 220px; white-space: nowrap; }
-.ff .scores th[scope="col"] { font-size: 12px; font-weight: normal; }
-.ff .scores small { font-weight: normal; }
-.ff .scores .total { font-size: 20px; font-weight: bold; color: var(--accent); }
-.ff .summary { width: 100%; border: 2px solid var(--border-hi); }
-.ff .summary caption { padding: 4px; font-weight: bold; text-align: left; color: var(--accent); }
-.ff .summary .total { border-top: 1px solid var(--border-hi); font-weight: bold; }
+/* The players, with a small card for each trick their side has won. */
+.ff .others { display: grid; gap: 4px; }
+.ff .tricks { display: flex; flex: none; gap: 2px; }
+.ff .tricks i { width: 9px; height: 14px; border: 1px solid var(--border-hi); border-radius: 2px; }
+.ff .tricks i.on { border-color: var(--accent); background: var(--accent); }
+.ff .strip .team { width: 14px; height: 14px; border: 3px solid var(--accent); border-radius: 50%; }
+.ff .strip .team.square { border-radius: 0; background: var(--accent); }
 
-.ff .trick { display: flex; flex: none; justify-content: center; gap: 6px; min-height: 112px; margin: 0 auto; }
-.ff .bids { min-width: 150px; }
-.ff .bids caption { font-size: 12px; text-align: left; }
-.ff .bids td { text-align: left; }
-.ff .bids .up th, .ff .bids .up td { font-weight: bold; color: var(--accent); }
-.ff .spot { width: 64px; }
-.ff .spot p { margin: 2px 0 0; overflow: hidden; font-size: 12px; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
-.ff .spot.won p { font-weight: bold; color: var(--accent); }
-/* Whoever is to move: their row and their place in the trick. */
-.ff .scores tr.up th:first-child::before, .ff .bids tr.up th::before { content: "\25B6  "; }
-.ff .scores tr.up th:first-child { color: var(--accent); }
-.ff .spot.up p { font-weight: bold; color: var(--accent); }
-.ff .spot.up .card.empty { border: 3px dashed var(--accent); animation: ff-pulse 1.2s ease-in-out infinite alternate; }
+/* The blanket between them: trump on a sewn patch, and the cards. */
+.ff .middle { display: grid; grid-template-columns: 78px minmax(0, 1fr); align-items: center; gap: 10px; min-height: 136px; }
+.ff .side p, .ff .pile p, .ff .spot p { margin: 0; padding: 1px 6px; border-radius: 8px; font-size: 13px; text-align: center; background: var(--bg); }
+.ff .patch { display: grid; place-items: center; align-content: center; gap: 4px; height: 76px; margin: 6px 3px; border: 2px dashed var(--accent); border-radius: 8px; box-shadow: 0 0 0 3px var(--surface); color: var(--accent); background: var(--surface); }
+.ff .patch .suit { width: 38px; height: 38px; }
+.ff .patch b { font: bold 13px/1 var(--mono); }
+.ff .patch b:only-child { font-size: 34px; }
+.ff .trick { display: flex; justify-content: center; gap: 6px; min-width: 0; }
+.ff .spot { flex: 0 1 68px; min-width: 0; }
+.ff .pile { display: grid; justify-items: center; gap: 10px; }
+.ff .pile > div { display: flex; }
+.ff .pile .card { width: 62px; }
+.ff .pile .card + .card { margin-left: -14px; }
+.ff .pile .card:first-child:not(:only-child) { rotate: -7deg; }
+.ff .pile .card:last-child:not(:only-child) { rotate: 7deg; }
+/* The rest of the pack, squared up. */
+.ff .pile .card:only-child { box-shadow: 2px 2px 0 var(--card-edge), 4px 4px 0 var(--border-lo), 6px 6px 0 var(--card-edge); }
+
+/* Cards: rank in the corner and a big suit opposite. */
+.ff .card { --face: #fffaf0; --ink: #16100e; position: relative; display: block; height: 92px; padding: 0; border: 1px solid var(--border-lo); border-radius: 7px; box-shadow: 0 2px 4px #0008; text-align: left; }
+.ff .card.red { --ink: #b3140e; }
+.night-mode .ff .card { --face: #000; --ink: var(--text); }
+/* Placed by hand, since browsers center what is inside a button. */
+.ff .card .rank { position: absolute; top: 6px; left: 6px; letter-spacing: -2px; }
+.ff .card .suit { position: absolute; right: 6px; bottom: 7px; width: 32px; height: 32px; }
+.ff .card .tag { position: absolute; top: 35px; left: 4px; white-space: nowrap; }
+.ff .card.empty { border: 2px dashed var(--accent); background: var(--bg); }
+.ff .card.facedown { border: 3px solid var(--card-edge); background: var(--card-back); }
+/* Darkened, not see-through, or the plaid would show in them. */
+.ff .card.illegal { opacity: 1; filter: brightness(0.45); }
+.ff .card.selected { opacity: 1; filter: brightness(0.6); }
+.ff .spot p { margin-top: 5px; overflow: hidden; padding: 1px 2px; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ff .spot.won p, .ff .spot.up p { font-weight: bold; color: var(--accent); }
+.ff .spot.won .card { outline: 3px solid var(--accent); }
+.ff .spot.up .card.empty { border-width: 3px; animation: ff-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes ff-pulse { to { border-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .ff .spot.up .card.empty { animation: none; } }
 
-.ff .prompt { padding: 8px; border: 2px dashed var(--border-hi); font: bold 15px/1.35 var(--mono); text-align: center; }
+.ff .summary { width: 100%; border-collapse: separate; border-spacing: 0; font-family: var(--mono); font-size: 14px; }
+.ff .summary caption { padding: 4px 10px; border-radius: 10px 10px 0 0; font-weight: bold; text-align: left; color: var(--accent); background: var(--bg); }
+.ff .summary th, .ff .summary td { padding: 4px 8px; text-align: right; }
+.ff .summary th[scope="row"] { text-align: left; }
+.ff .summary .total > * { border-top: 1px solid var(--border-hi); font-weight: bold; }
+
+.ff .prompt { padding: 8px; border: 2px dashed var(--border-hi); border-radius: 10px; background: var(--bg); font: bold 15px/1.35 var(--mono); text-align: center; }
 .ff .prompt.mine { border: 2px solid var(--accent); color: var(--bg); background: var(--accent); }
 
-.ff .hand { display: grid; grid-template-columns: repeat(5, minmax(0, 76px)); justify-content: center; gap: 5px; }
-.ff .buttons p { flex: 1 1 100%; margin: 0; }
+.ff .hand { display: flex; justify-content: center; gap: 5px; }
+.ff .hand .card { flex: 0 1 72px; min-width: 0; }
+/* With the kitty in hand, two even rows. */
+.ff .hand.many { display: grid; grid-template-columns: repeat(4, minmax(0, 76px)); }
+.ff .hand.many .card { height: 76px; }
+.ff .hand.many .suit { width: 27px; height: 27px; }
+.ff .hand.many .tag { top: 30px; }
+.ff .buttons p { flex: 1 1 100%; margin: 0; padding: 5px 10px; border-radius: 10px; background: var(--bg); }
 .ff .suit-pick { flex: 1; font-size: 28px; }
-.ff .buttons button { padding: 0 6px; white-space: nowrap; }
+.ff .buttons button { padding: 0 6px; border-radius: 8px; white-space: nowrap; }
 .ff .buttons .wide { flex: 1 1 100%; }
 /* The button that ends this player's part, so it can't be missed. */
 .ff .buttons .primary { flex: 1 1 100%; min-height: 52px; font-weight: bold; color: var(--bg); background: var(--accent); }
-.ff .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 55%, var(--surface)); background: none; }
-@media (max-height: 560px) {
-  .ff .trick { min-height: 100px; }
+.ff .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 55%, var(--surface)); background: var(--bg); }
+@media (max-width: 359px) {
+  .ff .strip { gap: 5px; padding: 0 8px; }
+  .ff .tricks { gap: 1px; }
+  .ff .tricks i { width: 6px; }
+  .ff .card .tag { left: 2px; font-size: 10px; letter-spacing: -1px; }
 }

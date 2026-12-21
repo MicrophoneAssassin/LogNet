@@ -1,5 +1,6 @@
 import { button, el } from "../../ui.js";
 import { cardStylesheet, drawCard as drawPlain, inlineCard, suitIcon, suitName, suitOf } from "../cards.js";
+import { playersStylesheet, playerStrip } from "../players.js";
 
 export const file = "45S.EXE";
 export const seatLabels = ["P1", "P2", "P3", "P4"];
@@ -21,11 +22,6 @@ const sideName = (room, side) =>
   seatsOf(room.view, side)
     .map((seat) => nameOf(room, seat))
     .join(" & ");
-
-function bidText(bid) {
-  if (bid === null) return "…";
-  return bid === 0 ? "pass" : String(bid);
-}
 
 export function status(room) {
   const { view, you, legal } = room;
@@ -83,22 +79,32 @@ function bar(mine, text) {
   return line;
 }
 
-function scoreTable(room) {
+// One player's strip: their part in the auction, their side's tricks and score.
+function seatStrip(room, seat) {
   const { view } = room;
-  const row = (side) => {
-    const dealt = seatsOf(view, side).includes(view.dealer) ? " dealt" : "";
-    const bid = view.bidder !== null && sideOf(view, view.bidder) === side ? ` bid ${view.bid}` : "";
-    const up = view.turn !== null && sideOf(view, view.turn) === side;
-    return el(
-      "tr",
-      { className: up ? "up" : "" },
-      el("th", { scope: "row" }, sideName(room, side), el("small", {}, dealt + bid)),
-      el("td", {}, String(view.tricks[side])),
-      el("td", { className: "total" }, String(view.scores[side])),
-    );
-  };
-  const heads = ["", "Tricks", "Score"].map((text) => el("th", { scope: "col" }, text));
-  return el("table", { className: "scores" }, el("tr", {}, ...heads), ...[...Array(view.sides).keys()].map(row));
+  const side = sideOf(view, seat);
+  const tags = [];
+  if (seat === view.dealer) tags.push("DEAL");
+  if (view.phase === "bid" && view.bids[seat] !== null) tags.push(view.bids[seat] ? `BID ${view.bids[seat]}` : "PASS");
+  else if (view.phase !== "bid" && seat === view.bidder) tags.push(`BID ${view.bid}`);
+  if (view.phase === "draw" && view.drew[seat] !== null) tags.push(`DREW ${view.drew[seat]}`);
+  const extra = [];
+  if (view.phase === "play" || view.phase === "scored") {
+    const won = view.tricks[side];
+    const pips = el("span", { className: "tricks" }, ...Array.from({ length: 5 }, (_, i) => el("i", { className: i < won ? "on" : "" })));
+    pips.setAttribute("role", "img");
+    pips.setAttribute("aria-label", `${won} trick${won === 1 ? "" : "s"}`);
+    extra.push(pips);
+  }
+  // Partners share a mark, a ring or a square.
+  const mark = view.sides < view.players ? el("i", { className: `team${side ? " square" : ""}` }) : undefined;
+  return playerStrip(nameOf(room, seat), { mark, up: view.turn === seat, tags, extra, score: view.scores[side] });
+}
+
+// Beside the cards: the trump suit, and what it was won with.
+function trumpSide({ view }) {
+  const patch = view.trump ? [suitIcon(view.trump), el("b", {}, suitName(view.trump))] : [el("b", {}, "?")];
+  return el("div", { className: "side" }, el("p", {}, "Trump"), el("div", { className: "patch" }, ...patch), el("p", {}, view.bid ? `Bid ${view.bid}` : "No bid"));
 }
 
 function spot(card, trump, caption, won = false, up = false) {
@@ -106,21 +112,16 @@ function spot(card, trump, caption, won = false, up = false) {
   return el("div", { className: `spot${won ? " won" : ""}${up ? " up" : ""}` }, picture, el("p", {}, caption));
 }
 
-// The bids while bidding, then the trick being played, or the last trick
-// until someone leads again.
+// The kitty until it's picked up, then the trick being played, or the last
+// trick until someone leads again.
 function middle(room) {
   const { view } = room;
   const name = (seat) => nameOf(room, seat);
-  if (view.phase === "bid" || view.phase === "trump" || view.phase === "draw") {
-    const rows = [...Array(view.players).keys()].map((seat) => {
-      const up = seat === view.turn;
-      const doing = { bid: "bidding", trump: "naming trump", draw: "drawing" }[view.phase];
-      const drew = view.drew[seat] === null ? (up && view.phase === "draw" ? doing : "") : `drew ${view.drew[seat]}`;
-      const bid = up && view.phase === "bid" ? doing : bidText(view.bids[seat]);
-      return el("tr", { className: up ? "up" : "" }, el("th", { scope: "row" }, name(seat)), el("td", {}, bid), el("td", {}, drew));
-    });
-    return [el("table", { className: "bids" }, el("caption", {}, "BIDS"), ...rows)];
-  }
+  const pile = (cards, text) =>
+    [el("div", { className: "pile" }, el("div", {}, ...Array.from({ length: cards }, () => el("div", { className: "card facedown" }))), el("p", {}, text))];
+  if (view.phase === "bid") return pile(3, "The kitty, for the top bidder");
+  if (view.phase === "trump") return pile(3, `The kitty goes to ${name(view.bidder)}`);
+  if (view.phase === "draw") return pile(1, `${name(view.turn)} to draw`);
   // Each trick starts with its leader, in seat order round the table.
   const cards = view.trick.length || !view.lastTrick ? view.trick : view.lastTrick.cards;
   const winner = view.trick.length ? null : view.lastTrick?.winner;
@@ -264,18 +265,19 @@ export function render(root, room, connected, play) {
     controls.push(control("Deal the next hand", tap(() => play("deal")), { className: "primary" }));
   }
 
-  const banner = view.trump
-    ? el("p", { className: "trump" }, suitIcon(view.trump), `${suitName(view.trump).toUpperCase()} ARE TRUMP`, suitIcon(view.trump))
-    : el("p", { className: "trump" }, view.bid ? `HIGH BID ${view.bid}, ${nameOf(room, view.bidder).toUpperCase()}` : "BIDDING");
-  const hands = el("div", { className: "hand" }, ...hand);
+  const hands = el("div", { className: `hand${hand.length > 5 ? " many" : ""}` }, ...hand);
   hands.setAttribute("role", "group");
   hands.setAttribute("aria-label", drawing ? "Your cards: tap the ones to throw away" : "Your cards");
   const style = el("link", { rel: "stylesheet", href: new URL("forty_fives.css", import.meta.url).href });
+  // This player at the bottom, and the rest in turn order above the cards.
+  const below = room.you < view.players ? room.you ?? 0 : 0;
+  const others = Array.from({ length: view.players - 1 }, (_, i) => (below + 1 + i) % view.players);
   const table = el(
     "div",
     { className: "ff cards" },
-    banner,
-    el("div", { className: "felt" }, scoreTable(room), el("div", { className: "trick" }, ...middle(room))),
+    el("div", { className: "others" }, ...others.map((seat) => seatStrip(room, seat))),
+    el("div", { className: "middle" }, trumpSide(room), el("div", { className: "trick" }, ...middle(room))),
+    seatStrip(room, below),
     prompt(room),
     ...(hand.length ? [hands] : []),
     ...(controls.length ? [el("div", { className: "buttons" }, ...controls)] : []),
@@ -285,7 +287,7 @@ export function render(root, room, connected, play) {
   // The stylesheet stays put; loading it again would make the table flicker.
   const old = root.querySelector(".ff");
   if (old) old.replaceWith(table);
-  else root.replaceChildren(cardStylesheet(), style, table);
+  else root.replaceChildren(cardStylesheet(), playersStylesheet(), style, table);
 
   // Handhelds move between buttons with a d-pad, so don't lose their place.
   if (focused) table.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
