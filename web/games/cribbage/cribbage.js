@@ -79,56 +79,79 @@ function peg(seat, x, y, back = false) {
     : svg("rect", { ...attributes, x: x - 2.7, y: y - 2.7, width: 5.4, height: 5.4 });
 }
 
-// Hole 1 is at the top left and 60 at the top right; 61 starts the second row.
-// The start sits before the first hole and 121 after the last.
+// Three rows of forty holes, joined into one track that winds right, left and
+// right again. The start sits before the first hole and 121 after the last.
+const ROW_Y = [13, 39, 65];
+const LANE = 4; // from the middle of the track to each player's holes
 function holeAt(seat, score) {
-  const second = score > 60;
-  const step = second ? score - 60 : score;
-  const x = 8 + step * 4.6 + (step ? Math.floor((step - 1) / 5) * 1.6 : 0);
-  return [x, (second ? 38 : 10) + seat * 9];
+  const row = score === 0 ? 0 : Math.min(2, Math.floor((score - 1) / 40));
+  const step = score - row * 40; // 1 to 40, 0 at the start, 41 at the end
+  let x = 28 + (step - 1) * 6.3 + Math.floor((step - 1) / 5) * 2.6;
+  if (step === 0) x = 17;
+  if (step === 41) x = 304;
+  const back = row === 1;
+  // Seat 0 keeps to the same side of the track, so its lane swaps on the way back.
+  return [back ? 320 - x : x, ROW_Y[row] + (seat === 0) * (back ? 2 : -2) * LANE + (back ? -LANE : LANE)];
 }
 
 function board(room) {
   const { view } = room;
-  const parts = [];
+  const parts = [svg("path", { class: "track", d: "M17 13H292a13 13 0 0 1 0 26H28a13 13 0 0 0 0 26H304" })];
   for (const seat of [0, 1]) {
     for (let score = 0; score <= TARGET; score++) {
       const [cx, cy] = holeAt(seat, score);
-      parts.push(svg("circle", { class: "hole", cx, cy, r: score === TARGET ? 1.8 : 0.9 }));
+      parts.push(svg("circle", { class: "hole", cx, cy, r: score === TARGET ? 2.4 : 1.4 }));
     }
   }
-  const skunkX = (holeAt(0, 90)[0] + holeAt(0, 91)[0]) / 2;
-  parts.push(svg("line", { class: "skunk", x1: skunkX, x2: skunkX, y1: 33, y2: 52 }));
-  for (const [score, y] of [[30, 27], [60, 27], [90, 60], [120, 60]]) {
+  // The skunk lines, after 60 and 90.
+  for (const [score, y] of [[60, ROW_Y[1]], [90, ROW_Y[2]]]) {
+    const x = (holeAt(0, score)[0] + holeAt(0, score + 1)[0]) / 2;
+    parts.push(svg("line", { class: "skunk", x1: x, x2: x, y1: y - 9, y2: y + 9 }));
+  }
+  for (const [score, y] of [[20, 28.5], [40, 28.5], [60, 54.5], [80, 54.5], [100, 80.5], [120, 80.5]]) {
     parts.push(svg("text", { x: holeAt(0, score)[0], y, "text-anchor": "middle" }, String(score)));
   }
   for (const seat of [0, 1]) {
     if (view.scores[seat] > 0) parts.push(peg(seat, ...holeAt(seat, view.back[seat]), true));
     parts.push(peg(seat, ...holeAt(seat, view.scores[seat])));
   }
-  const picture = svg("svg", { class: "board", viewBox: "0 0 312 63", role: "img" }, ...parts);
+  const picture = svg("svg", { class: "board", viewBox: "0 0 320 84", role: "img" }, ...parts);
   picture.setAttribute("aria-label", `Cribbage board: ${[0, 1].map((seat) => `${nameOf(room, seat)} ${view.scores[seat]}`).join(", ")}`);
   return picture;
 }
 
-function scoreTable(room) {
+// --- The table ---
+
+const cardBack = () => el("span", { className: "back" });
+
+// One player's side of the table: peg, name, cards left and score.
+function playerStrip(room, seat, className) {
   const { view } = room;
-  const rows = [0, 1].map((seat) => {
-    const shape = svg("svg", { viewBox: "0 0 8 8", "aria-hidden": "true" }, peg(seat, 4, 4));
-    const up = view.winner === null && (view.turn === seat || (view.phase === "discard" && !view.ready[seat]));
-    return el(
-      "tr",
-      { className: up ? "up" : "" },
-      el("th", { scope: "row" }, shape, nameOf(room, seat), el("small", {}, seat === view.dealer ? " has the crib" : "")),
-      el("td", { className: "total" }, String(view.scores[seat])),
-    );
-  });
-  return el("table", { className: "scores" }, ...rows);
+  const shape = svg("svg", { viewBox: "0 0 8 8", "aria-hidden": "true" }, peg(seat, 4, 4));
+  const up = view.winner === null && (view.turn === seat || (view.phase === "discard" && !view.ready[seat]));
+  const strip = el("div", { className: `player ${className}${up ? " up" : ""}` }, shape, el("span", { className: "name" }, nameOf(room, seat)));
+  if (seat === view.dealer) strip.append(el("span", { className: "crib-mark" }, "CRIB"));
+  if (view.phase === "play") {
+    const left = view.counts[seat];
+    const backs = el("span", { className: "backs" }, ...Array.from({ length: left }, cardBack));
+    backs.setAttribute("role", "img");
+    backs.setAttribute("aria-label", `${left} card${left === 1 ? "" : "s"} left`);
+    strip.append(backs);
+  }
+  const score = el("span", { className: "total" }, String(view.scores[seat]));
+  score.setAttribute("role", "img");
+  score.setAttribute("aria-label", points(view.scores[seat]));
+  strip.append(score);
+  return strip;
 }
 
-function starterSpot({ view }) {
-  const card = view.starter ? drawCard(view.starter) : el("div", { className: "card empty" });
-  return el("div", { className: "side" }, card, el("p", {}, "Starter"));
+// While the crib is filling up: two cards from each player.
+function cribSpot(room) {
+  const { view } = room;
+  const thrown = view.ready.filter(Boolean).length * 2;
+  const slots = Array.from({ length: 4 }, (_, i) => el("div", { className: i < thrown ? "card facedown" : "card empty" }));
+  const owner = whose(room, view.dealer);
+  return el("div", { className: "middle crib" }, el("p", {}, `${owner[0].toUpperCase()}${owner.slice(1)} crib`), el("div", { className: "slots" }, ...slots));
 }
 
 // --- The play ---
@@ -148,17 +171,19 @@ function plays(room) {
   const below = you ?? 1;
   const cards = view.played.map((item, i) => {
     const card = drawCard(item.card);
-    card.style.gridColumn = i + 1;
+    card.style.gridColumn = `${i + 1} / span 2`;
     card.style.gridRow = item.seat === below ? 2 : 1;
     card.classList.toggle("done", i < view.pile);
     card.setAttribute("aria-label", `${nameOf(room, item.seat)}: ${cardName(item.card)}, count ${item.count}`);
     return card;
   });
-  const row = (seat) => {
-    const left = view.counts[seat];
-    return el("p", { className: "rows" }, el("span", {}, nameOf(room, seat)), el("span", {}, `${left} card${left === 1 ? "" : "s"} left`));
-  };
-  return el("div", {}, row(1 - below), el("div", { className: "plays" }, ...cards), row(below), el("p", { className: "count" }, `COUNT ${view.count}`));
+  const starter = view.starter ? drawCard(view.starter) : el("div", { className: "card empty" });
+  return el(
+    "div",
+    { className: "middle play" },
+    el("div", { className: "side" }, el("p", {}, "Starter"), starter, el("p", { className: "count" }, "Count ", el("b", {}, String(view.count)))),
+    el("div", { className: "plays" }, ...cards),
+  );
 }
 
 // The newest card and what it scored.
@@ -226,6 +251,7 @@ export function render(root, room, connected, play) {
     if (throwing) {
       // Picking cards doesn't need the tap gap. A third takes the oldest's place.
       const card = drawCard(code, {
+        tag: selected.has(code) ? "crib" : "",
         onclick: () => {
           if (!selected.delete(code)) selected.add(code);
           if (selected.size > 2) selected.delete(selected.values().next().value);
@@ -261,12 +287,14 @@ export function render(root, room, connected, play) {
   const thrown = view.thrown?.length
     ? [el("p", { className: "small" }, "You threw ", inlineCard(view.thrown[0]), " and ", inlineCard(view.thrown[1]), ` into ${whose(room, view.dealer)} crib.`)]
     : [];
+  const below = room.you ?? 1;
   const table = el(
     "div",
     { className: "cribbage cards" },
     board(room),
-    el("div", { className: "top" }, scoreTable(room), starterSpot(room)),
-    ...(view.phase === "play" ? [plays(room)] : []),
+    playerStrip(room, 1 - below, "them"),
+    ...(view.phase === "play" ? [plays(room)] : view.phase === "discard" ? [cribSpot(room)] : []),
+    playerStrip(room, below, "me"),
     prompt(room),
     ...(hand.length ? [hands] : []),
     ...(controls.length ? [el("div", { className: "buttons" }, ...controls)] : []),
@@ -280,7 +308,7 @@ export function render(root, room, connected, play) {
   if (old) old.replaceWith(table);
   else root.replaceChildren(cardStylesheet(), style, table);
 
-  // Handhelds move between buttons with a d-pad, so don't lose their place.
+  // Someone using a keyboard shouldn't lose their place.
   if (focused !== null) {
     const same = focused && table.querySelector(`button[data-card="${focused}"]:not(:disabled)`);
     (same || table.querySelector("button:not(:disabled)"))?.focus({ preventScroll: true });
@@ -335,7 +363,7 @@ export const help = `
   <li>The last one is called "his nobs". A starter jack isn't his nobs.</li>
 </ul>
 <h3>The board</h3>
-<p>Player 1 has round pegs and player 2 square ones. The solid peg is the score now, and the hollow one is where it was before, so the gap is the last points scored. Finishing with 90 or fewer, behind the dashed line, is a skunk; with 60 or fewer, a double skunk. Those are only for bragging.</p>
+<p>The track winds along the top row to 40, back along the middle to 80, and along the bottom to 121. Player 1 has round pegs and player 2 square ones. The solid peg is the score now, and the hollow one is where it was before, so the gap is the last points scored. The dashed lines come after 60 and 90. Losing with 90 or fewer is a skunk; with 60 or fewer, a double skunk. Those are only for bragging.</p>
 <h3>On this page</h3>
 <p>All points are counted for you, so there is no "muggins" (claiming points the other player missed). There is no cut for the first deal either: it is picked at random, then alternates between games.</p>
 `;

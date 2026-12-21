@@ -1,61 +1,96 @@
+/* Cribbage has its own look, a wooden board on green felt, whatever the theme.
+   Setting the theme's variables here carries it to the buttons as well. */
+.cribbage {
+  --bg: #0b2b1b; --surface: #174a30;
+  --border-hi: #3f7d5b; --border-lo: #071c11;
+  --text: #fbf1d9; --accent: #ffcf5a;
+  --wood: linear-gradient(#8a5630, #75431f 45%, #633716);
+  --track: #4a2811; --hole: #1a0c04; --etched: #ffe9c4;
+  --peg-0: #fff6e0; --peg-1: #7fd0ff;
+  --back: repeating-linear-gradient(45deg, #8c1c2c 0 3px, #b5475a 3px 5px);
+  --back-edge: #fbf1d9;
+  margin: 0 -10px;
+  padding: 10px;
+  color: var(--text);
+  background: radial-gradient(ellipse at 50% 40%, #1f5f3e, #123d27);
+}
+/* No felt or wood at night, only outlines. */
+.night-mode .cribbage {
+  --bg: #000; --surface: #140404;
+  --border-hi: #6b1616; --border-lo: #2c0909;
+  --text: #ff3b3b; --accent: #ff6b6b;
+  --wood: #000; --track: #1c0505; --hole: #a32525; --etched: #ff3b3b;
+  --peg-0: #ff6b6b; --peg-1: #ff6b6b;
+  --back: repeating-linear-gradient(45deg, #000 0 3px, #6b1616 3px 5px);
+  --back-edge: #6b1616;
+  background: #000;
+}
 .cribbage > * { margin: 0 0 8px; }
+.cribbage > :last-child { margin-bottom: 0; }
 
-/* The board: two rows of sixty holes, a lane for each player. */
-.cribbage .board { display: block; width: 100%; border: 2px solid; border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo); background: var(--bg); }
-.cribbage .board .hole { fill: var(--text); opacity: 0.45; }
-.cribbage .board .skunk { stroke: var(--text); stroke-width: 0.6; stroke-dasharray: 2 1.5; }
-.cribbage .board text { font: 6px var(--mono); fill: var(--text); }
-.cribbage .peg { fill: var(--accent); stroke: var(--bg); stroke-width: 0.5; }
-.cribbage .peg.back { fill: var(--bg); stroke: var(--accent); stroke-width: 1.2; }
+/* The board: a winding track with a lane for each player. */
+.cribbage .board { display: block; width: 100%; border: 2px solid; border-color: var(--border-hi) var(--border-lo) var(--border-lo) var(--border-hi); border-radius: 10px; background: var(--wood); }
+.cribbage .board .track { fill: none; stroke: var(--track); stroke-width: 17; stroke-linecap: round; }
+.cribbage .board .hole { fill: var(--hole); stroke: var(--etched); stroke-width: 0.6; stroke-opacity: 0.8; }
+.cribbage .board .skunk { stroke: var(--etched); stroke-width: 0.8; stroke-dasharray: 2 1.5; }
+.cribbage .board text { font: bold 7px var(--mono); fill: var(--etched); }
+.cribbage .peg { fill: var(--peg-1); stroke: #000; stroke-width: 0.6; }
+.cribbage circle.peg { fill: var(--peg-0); }
+.cribbage .peg.back { fill: var(--hole); stroke: var(--peg-1); stroke-width: 1.2; }
+.cribbage circle.peg.back { stroke: var(--peg-0); }
+.night-mode .cribbage .peg.back { fill: #000; }
 
-.cribbage .top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.cribbage table { border-collapse: collapse; font-family: var(--mono); font-size: 14px; }
-.cribbage th { text-align: left; }
-.cribbage td { text-align: right; }
-.cribbage th, .cribbage td { padding: 3px 4px; }
-.cribbage .scores { flex: 1; }
-.cribbage .scores small { font-weight: normal; }
-.cribbage .scores svg { width: 12px; height: 12px; margin-right: 6px; }
-.cribbage .scores .total { font-size: 20px; font-weight: bold; color: var(--accent); }
-.cribbage .scores tr.up th { color: var(--accent); }
-.cribbage .scores tr.up th::before { content: "\25B6  "; }
-.cribbage .side { width: 52px; flex: none; }
-.cribbage .side p { margin: 2px 0 0; font-size: 12px; text-align: center; }
+/* The two players, facing each other across the cards. */
+.cribbage .player { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border: 2px solid transparent; border-radius: 17px; background: var(--bg); }
+.cribbage .player.up { border-color: var(--accent); }
+.cribbage .player.up .name::before { content: "\25B6  "; }
+.cribbage .player svg { flex: none; width: 14px; height: 14px; }
+.cribbage .name { min-width: 0; overflow: hidden; font-weight: bold; text-overflow: ellipsis; white-space: nowrap; }
+.cribbage .crib-mark { flex: none; padding: 0 5px; border: 1px solid; border-radius: 4px; font: bold 11px/16px var(--mono); }
+.cribbage .total { flex: none; margin-left: auto; font: bold 22px/1 var(--mono); color: var(--accent); }
+.cribbage .backs { display: flex; flex: none; gap: 2px; }
+.cribbage .backs .back { width: 11px; height: 16px; border: 1px solid var(--back-edge); border-radius: 2px; background: var(--back); }
 
-/* Smaller cards on the table than in the hand. */
-.cribbage .side .card, .cribbage .plays .card, .cribbage .counted .card { height: 58px; padding: 3px 0; font-size: 18px; }
-.cribbage .side .card .suit, .cribbage .plays .card .suit, .cribbage .counted .card .suit { width: 20px; height: 20px; }
-.cribbage .side .card .tag, .cribbage .plays .card .tag, .cribbage .counted .card .tag { display: none; }
+/* Cards: rank in the corner and a big suit opposite. */
+.cribbage .card { position: relative; display: block; height: 92px; padding: 0; border: 1px solid var(--border-lo); border-radius: 7px; text-align: left; }
+/* Placed by hand, since browsers center what is inside a button. */
+.cribbage .card .rank { position: absolute; top: 6px; left: 6px; letter-spacing: -2px; }
+.cribbage .card .suit { position: absolute; right: 6px; bottom: 7px; width: 32px; height: 32px; }
+.cribbage .card .tag { position: absolute; top: 34px; left: 5px; }
+.cribbage .card.empty { border: 2px dashed var(--border-hi); }
+.cribbage .card.facedown { border: 3px solid var(--back-edge); background: var(--back); }
+/* Picked for the crib: pushed up out of the hand. */
+.cribbage .card.selected { transform: translateY(-10px); opacity: 1; text-decoration: none; outline-width: 4px; }
 
+/* Smaller cards on the table than in the hand, with the suit under the rank so
+   both show when the next card covers the rest. */
+.cribbage .middle .card, .cribbage .counted .card { height: 62px; font-size: 20px; }
+.cribbage .middle .card .rank, .cribbage .counted .card .rank { top: 5px; left: 5px; }
+.cribbage .middle .card .suit, .cribbage .counted .card .suit { right: auto; bottom: 7px; left: 5px; width: 21px; height: 21px; }
+.cribbage .middle p { margin: 0; font-size: 13px; text-align: center; }
+
+.cribbage .crib .slots { display: grid; grid-template-columns: repeat(4, 46px); justify-content: center; gap: 6px; margin-top: 4px; }
+
+.cribbage .play { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; }
+.cribbage .side { display: flex; flex-direction: column; justify-content: space-between; }
+.cribbage .side .card { width: 46px; margin: 0 auto; }
+.cribbage .side .count { padding: 2px 0; border: 2px solid var(--accent); border-radius: 8px; line-height: 1.1; background: var(--bg); }
+.cribbage .side .count b { display: block; font: bold 22px/1 var(--mono); color: var(--accent); }
 /* Every card played this hand, in order: theirs above and yours below. */
-.cribbage .plays { display: grid; grid-template: 58px 58px / repeat(8, minmax(0, 48px)); justify-content: center; gap: 4px 3px; }
-.cribbage .plays .card.done { opacity: 0.4; }
-.cribbage .rows { display: flex; justify-content: space-between; margin-bottom: 2px; font: 12px var(--mono); }
-.cribbage .count { margin: 4px 0 0; padding: 4px; border: 2px solid var(--accent); font: bold 17px var(--mono); text-align: center; color: var(--accent); }
+.cribbage .plays { display: grid; grid-template: 62px 62px / repeat(9, minmax(0, 28px)); align-content: center; gap: 6px 0; }
+.cribbage .plays .card { max-width: 46px; box-shadow: -1px 0 3px #0006; }
+/* Darkened, not see-through, as cards overlap. */
+.cribbage .plays .card.done { filter: brightness(0.55); }
 
-.cribbage .prompt { padding: 8px; border: 2px dashed var(--border-hi); font: bold 15px/1.35 var(--mono); text-align: center; }
+.cribbage .prompt { padding: 7px 10px; border: 2px dashed var(--border-hi); border-radius: 8px; font: bold 15px/1.35 var(--mono); text-align: center; }
 .cribbage .prompt.mine { border: 2px solid var(--accent); color: var(--bg); background: var(--accent); }
-.cribbage .hand { display: grid; grid-template-columns: repeat(6, minmax(0, 76px)); justify-content: center; gap: 5px; margin-bottom: 14px; }
+.cribbage .hand { display: grid; grid-template-columns: repeat(6, minmax(0, 70px)); justify-content: center; gap: 5px; padding-top: 6px; }
+.cribbage .buttons button { border-radius: 8px; }
 .cribbage .buttons .primary { flex: 1 1 100%; min-height: 52px; font-weight: bold; color: var(--bg); background: var(--accent); }
-.cribbage .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 55%, var(--surface)); background: none; }
+.cribbage .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 65%, var(--surface)); background: var(--bg); }
 
-.cribbage .counted { padding: 8px; border: 2px solid var(--border-hi); }
+.cribbage .counted { padding: 8px 10px; border: 2px solid var(--border-hi); border-radius: 8px; background: var(--bg); }
 .cribbage .counted h3 { display: flex; justify-content: space-between; margin: 0 0 6px; }
-.cribbage .counted .five { display: grid; grid-template-columns: repeat(4, minmax(0, 48px)) 10px minmax(0, 48px); gap: 4px; }
+.cribbage .counted .five { display: grid; grid-template-columns: repeat(4, minmax(0, 46px)) 10px minmax(0, 46px); gap: 4px; }
 .cribbage .counted .five .cut { grid-column: 6; }
 .cribbage .counted p { margin: 6px 0 0; }
-
-/* Handhelds: the scores beside the play and no board, so the hand fits. */
-@media (min-width: 480px) and (max-height: 560px) {
-  .cribbage { display: grid; grid-template-columns: 190px minmax(0, 1fr); column-gap: 10px; }
-  .cribbage > * { grid-column: 1 / -1; min-width: 0; }
-  .cribbage .board { display: none; }
-  .cribbage .top:has(+ div:not(.prompt)) { grid-column: 1; }
-  .cribbage .top + div { grid-column: 2; }
-  .cribbage .scores small { display: block; }
-  .cribbage .plays { grid-template-rows: 46px 46px; }
-  .cribbage .plays .card { height: 46px; }
-  .cribbage .plays .card .suit { width: 16px; height: 16px; }
-  .cribbage .hand .card { height: 62px; }
-  .cribbage .hand .card .tag { display: none; }
-}
