@@ -23,13 +23,13 @@ Browser features that also need a secure page, so don't rely on them: screen wak
 
 ```
 core/        Plain C++: rooms, players, notes, settings, message routing, games
-  games/     tictactoe, forty_fives; each implements the game interface
+  games/     Rules and a bot for each game, plus shared cards
 firmware/    ESP32 shell: Wi-Fi, portal DNS, mDNS, web server, LED, storage
 sim/         PC shell: the same core, plus a small Python web/WebSocket host
 web/         Static files served by both shells
-  games/     One folder per game
+  games/     One folder per game, plus shared cards, dice and player strips
 test/        Native unit tests for core
-tools/       Asset compression and build helpers
+tools/       Test runner, page checks and build helpers
 platformio.ini, partitions.csv
 ```
 

@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Nine Men's Morris is next in the queue below. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Nine Men's Morris is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 

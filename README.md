@@ -4,7 +4,7 @@
 
 An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the roadmap and [docs/](docs/design.md) for decisions.
 
-So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref, Config and Task Manager, the card game Auction 45s for 2 to 4, Cribbage, Four in a Row and the dice games Yacht and Farkle, each playable against a bot (phases 1 to 3b, and 3c under way). The house rules for Auction 45s are in [docs/45s-rules.md](docs/45s-rules.md).
+So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref, Config and Task Manager, the card game Auction 45s for 2 to 4, Cribbage, Four in a Row and the dice games Yacht and Farkle, each playable against a bot (phases 1 to 3b, and 3c under way). Each game has its own look, such as a wooden Cribbage board on felt. The house rules for Auction 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
 ![LogNet hardware to scale: a quarter, an ESP32-S3-DevKitC-1 board and a 16 inch campfire log](docs/hardware-scale.svg)
 
@@ -50,6 +50,8 @@ To play alone, sit down and tap "Add bot" on the other seat.
 | `--lan` | Lets phones on your Wi-Fi connect, at this PC's address on port 8045 |
 | `--port 9000` | Uses another port |
 | `--no-build` | Skips rebuilding the core |
+| `--data folder` | Keeps the saves in another folder |
+| `--speed 20` | Runs time 20 times faster, for testing |
 
 Saves are in `.sim-data/`. Delete that folder to start clean.
 
@@ -61,6 +63,14 @@ Change [web/ref.html](web/ref.html) and reload the page. It starts with placehol
 
 ```powershell
 uv run python tools/test.py
+```
+
+Add a suite's name, such as `cribbage`, to run just that one.
+
+To check the pages too, this plays every game to the end in a hidden Chrome or Edge, and saves pictures of each in `.pio/try/`. It also takes names, such as `yacht`.
+
+```powershell
+uv run python tools/try_games.py
 ```
 
 ## Build for the board
