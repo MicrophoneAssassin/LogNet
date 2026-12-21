@@ -103,15 +103,27 @@ That is all of Bobtown. New ideas go into one of these before becoming a fourth 
 
 ## Build order
 
-Each step is playable or testable by itself.
+Each step is playable or testable by itself. Times are rough guesses at Claude's working time, 3 to 4 hours in all, and leave out playtesting.
 
-- [ ] 1. Shared world: save, trip clock, stores and journal, plus the Start menu folder
-- [ ] 2. Tackle shop
-- [ ] 3. Camp and kitchen
-- [ ] 4. Dungeon
-- [ ] 5. Arcade tokens and visitors
+- [ ] 1. Shared world (20-30 min): save, trip clock and its tests, stores, journal, new trip in Config, and the Start menu folder
+- [ ] 2. Tackle shop (35-50 min): fish and customer rules, timing game, orders, upgrades, record board
+- [ ] 3. Camp and kitchen (30-45 min): timed jobs, buildings, meals, events
+- [ ] 4. Dungeon (75-100 min): classes, combat, random maps, votes, private finds, a bot, balance runs
+- [ ] 5. Arcade tokens and visitors (15-25 min): rewards from other games, daily limit, visitor quests
+
+Build steps 1 and 2 together, then stop and play. The shop is fun alone, and it tries out the shared world before the camp and dungeon rely on it. The dungeon is the biggest risk, so it waits until the rest has proved itself. None of this needs the boards.
+
+## Changes to existing code
+
+`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. These need to change:
+
+- **Clock (step 1):** phones don't send their time, so `hello` needs it.
+- **Rewards (step 4):** a table can't tell the hub that something was earned. The dungeon and the arcade tokens both need that.
+- **Picking at once (step 4):** `Room::act` rejects any move based on an older version, and every accepted move raises the version. Two people choosing together would clash, so combat picks need a looser check, such as the round number.
 
 ## Still open
 
 - [ ] Page size: these won't fit the 32 KB limit per game, which `tools/try_games.py` enforces. 64 KB each is a first guess; the web partition has about 9 MB.
 - [ ] Page checks: `tools/try_games.py` plays a table to its end, but the shop and camp never end, so they need their own check.
+- [ ] Testing slow jobs: the simulator needs a way to speed up trip time.
+- [ ] On real phones, once the boards arrive: the timing game, and the trip clock after a power cut.
