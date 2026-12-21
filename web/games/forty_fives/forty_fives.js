@@ -1,5 +1,5 @@
 import { button, el } from "../../ui.js";
-import { cardName, drawCard, inlineCard, suitIcon, suitName } from "./cards.js";
+import { cardStylesheet, drawCard as drawPlain, inlineCard, suitIcon, suitName, suitOf } from "../cards.js";
 
 export const file = "45S.EXE";
 export const seatLabels = ["P1", "P2", "P3", "P4"];
@@ -12,6 +12,8 @@ let lastTap = -TAP_GAP_MS;
 let selected = new Set(); // cards picked to throw away in the draw
 let drawn = ""; // what is on screen, to leave it alone when nothing changed
 
+const isTrump = (code, trump) => suitOf(code) === trump || code === "AH";
+const drawCard = (code, trump, onclick) => drawPlain(code, { tag: isTrump(code, trump) ? "trump" : "", onclick });
 const nameOf = ({ seats }, seat) => seats[seat]?.name ?? seatLabels[seat];
 const sideOf = (view, seat) => seat % view.sides;
 const seatsOf = (view, side) => [...Array(view.players).keys()].filter((seat) => sideOf(view, seat) === side);
@@ -271,7 +273,7 @@ export function render(root, room, connected, play) {
   const style = el("link", { rel: "stylesheet", href: new URL("forty_fives.css", import.meta.url).href });
   const table = el(
     "div",
-    { className: "ff" },
+    { className: "ff cards" },
     banner,
     el("div", { className: "felt" }, scoreTable(room), el("div", { className: "trick" }, ...middle(room))),
     prompt(room),
@@ -283,7 +285,7 @@ export function render(root, room, connected, play) {
   // The stylesheet stays put; loading it again would make the table flicker.
   const old = root.querySelector(".ff");
   if (old) old.replaceWith(table);
-  else root.replaceChildren(style, table);
+  else root.replaceChildren(cardStylesheet(), style, table);
 
   // Handhelds move between buttons with a d-pad, so don't lose their place.
   if (focused) table.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });

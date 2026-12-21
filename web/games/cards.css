@@ -1,0 +1,31 @@
+.cards .suit { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.12em; }
+.cards .inline-card { white-space: nowrap; }
+.cards .inline-card .suit { margin-left: 1px; }
+.cards .card {
+  --face: #ffe4b5; --ink: #120e0a;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+  height: 88px;
+  padding: 4px 0;
+  border: 2px solid var(--border-lo);
+  font: bold 26px/1 var(--mono);
+  color: var(--ink);
+  background: var(--face);
+}
+.cards .card.red { --ink: #a3160b; }
+.cards .card .suit { width: 30px; height: 30px; }
+.cards .card .tag { height: 11px; font-size: 11px; letter-spacing: -0.5px; }
+.cards .card.empty { border-style: dashed; border-color: var(--border-hi); background: none; }
+.cards button.card:not(:disabled) { outline: 2px solid var(--accent); }
+.cards button.card:not(:disabled):focus-visible { outline-width: 4px; }
+.cards .card.illegal { opacity: 0.35; }
+/* A card picked to throw away sits lower, dimmed and crossed out. */
+.cards .card.selected { transform: translateY(8px); opacity: 0.55; text-decoration: line-through; }
+/* A pale card would spoil night vision, so these are outlines. */
+.night-mode .cards .card { --face: #000; --ink: var(--text); border-color: var(--border-hi); }
+@media (max-height: 560px) {
+  .cards .card { height: 80px; }
+}

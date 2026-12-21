@@ -1,7 +1,4 @@
 .ff > * { margin: 0 0 8px; }
-.ff .suit { width: 1em; height: 1em; fill: currentColor; vertical-align: -0.12em; }
-.ff .inline-card { white-space: nowrap; }
-.ff .inline-card .suit { margin-left: 1px; }
 
 .ff .trump {
   display: flex;
@@ -47,31 +44,6 @@
 .ff .prompt.mine { border: 2px solid var(--accent); color: var(--bg); background: var(--accent); }
 
 .ff .hand { display: grid; grid-template-columns: repeat(5, minmax(0, 76px)); justify-content: center; gap: 5px; }
-.ff .card {
-  --face: #ffe4b5; --ink: #120e0a;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-  height: 88px;
-  padding: 4px 0;
-  border: 2px solid var(--border-lo);
-  font: bold 26px/1 var(--mono);
-  color: var(--ink);
-  background: var(--face);
-}
-.ff .card.red { --ink: #a3160b; }
-.ff .card .suit { width: 30px; height: 30px; }
-.ff .card .tag { height: 11px; font-size: 11px; letter-spacing: -0.5px; }
-.ff .card.empty { border-style: dashed; border-color: var(--border-hi); background: none; }
-.ff button.card:not(:disabled) { outline: 2px solid var(--accent); }
-.ff button.card:not(:disabled):focus-visible { outline-width: 4px; }
-.ff .card.illegal { opacity: 0.35; }
-/* A card picked to throw away sits lower, dimmed and crossed out. */
-.ff .card.selected { transform: translateY(8px); opacity: 0.55; text-decoration: line-through; }
-/* A pale card would spoil night vision, so these are outlines. */
-.night-mode .ff .card { --face: #000; --ink: var(--text); border-color: var(--border-hi); }
 .ff .buttons p { flex: 1 1 100%; margin: 0; }
 .ff .suit-pick { flex: 1; font-size: 28px; }
 .ff .buttons button { padding: 0 6px; white-space: nowrap; }
@@ -80,6 +52,5 @@
 .ff .buttons .primary { flex: 1 1 100%; min-height: 52px; font-weight: bold; color: var(--bg); background: var(--accent); }
 .ff .buttons .primary:disabled { color: color-mix(in srgb, var(--text) 55%, var(--surface)); background: none; }
 @media (max-height: 560px) {
-  .ff .card { height: 80px; }
   .ff .trick { min-height: 100px; }
 }

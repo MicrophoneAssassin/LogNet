@@ -5,8 +5,7 @@
 namespace ff {
 namespace {
 
-constexpr char kRanks[] = "A23456789TJQK";  // T is written "10" outside this file
-constexpr char kSuits[] = "SCDH";
+constexpr char kRanks[] = "A23456789TJQK";  // as in cards.cpp
 
 // High to low. * is the ace of hearts, whatever suit is trump.
 constexpr char kBlackTrumps[] = "5J*AKQ2346789T";
@@ -24,22 +23,6 @@ bool mayHoldBack(Card card, Card led, Suit trump) {
 }
 
 }  // namespace
-
-Suit suitOf(Card card) { return static_cast<Suit>(card / 13); }
-
-char suitLetter(Suit suit) { return kSuits[suit]; }
-
-std::string cardCode(Card card) {
-  char rank = rankOf(card);
-  return (rank == 'T' ? std::string("10") : std::string(1, rank)) + suitLetter(suitOf(card));
-}
-
-Card parseCard(const std::string& code) {
-  for (Card card = 0; card < 52; card++) {
-    if (cardCode(card) == code) return card;
-  }
-  return kNoCard;
-}
 
 Card aceOf(Suit suit) { return suit * 13; }
 

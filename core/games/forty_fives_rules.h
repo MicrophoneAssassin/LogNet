@@ -1,22 +1,24 @@
 #pragma once
 
-#include <string>
 #include <vector>
 
-// Cards and trick rules for 45s, without any game state. See docs/45s-rules.md
+#include "games/cards.h"
+
+// Trick rules for 45s, without any game state. See docs/45s-rules.md
 // for the house rules these follow.
 namespace ff {
 
-// 0 to 51. Written as rank then suit in messages and saves: "AH", "10S", "5D".
-using Card = int;
-constexpr Card kNoCard = -1;
-
-enum Suit { Spades, Clubs, Diamonds, Hearts };
-
-Suit suitOf(Card card);
-std::string cardCode(Card card);
-Card parseCard(const std::string& code);  // kNoCard if it isn't a card
-char suitLetter(Suit suit);               // S, C, D or H
+using cards::Card;
+using cards::cardCode;
+using cards::Clubs;
+using cards::Diamonds;
+using cards::Hearts;
+using cards::kNoCard;
+using cards::parseCard;
+using cards::Spades;
+using cards::Suit;
+using cards::suitLetter;
+using cards::suitOf;
 
 Card aceOf(Suit suit);
 bool isTrump(Card card, Suit trump);  // the ace of hearts always is

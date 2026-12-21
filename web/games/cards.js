@@ -1,7 +1,8 @@
 // Draws playing cards. Suits are shapes rather than characters, so they look
-// the same on every phone and can be told apart in Night Mode.
+// the same on every phone and can be told apart in Night Mode. The styles apply
+// inside an element with the class "cards".
 
-import { el } from "../../ui.js";
+import { el } from "../ui.js";
 
 const SUITS = {
   S: { name: "Spades", path: "M12 2C5 8 2 11 2 15a5 5 0 0 0 9 3l-2 4h6l-2-4a5 5 0 0 0 9-3c0-4-3-7-10-13z" },
@@ -11,12 +12,13 @@ const SUITS = {
 };
 const RANKS = { A: "Ace", J: "Jack", Q: "Queen", K: "King" };
 
-const rankOf = (code) => code.slice(0, -1);
-const suitOf = (code) => code.at(-1);
+export const rankOf = (code) => code.slice(0, -1);
+export const suitOf = (code) => code.at(-1);
 
 export const suitName = (suit) => SUITS[suit].name;
 export const cardName = (code) => `${RANKS[rankOf(code)] ?? rankOf(code)} of ${suitName(suitOf(code))}`;
-export const isTrump = (code, trump) => suitOf(code) === trump || code === "AH";
+
+export const cardStylesheet = () => el("link", { rel: "stylesheet", href: new URL("cards.css", import.meta.url).href });
 
 export function suitIcon(suit) {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -37,20 +39,20 @@ export function inlineCard(code) {
   return card;
 }
 
-// A button if `onclick` is given, otherwise a picture.
-export function drawCard(code, trump, onclick) {
-  const tagged = isTrump(code, trump);
+// A button if `onclick` is given, otherwise a picture. `tag` is a word to print
+// at the bottom, such as "trump".
+export function drawCard(code, { tag = "", onclick } = {}) {
   const red = "DH".includes(suitOf(code));
   const card = el(
     onclick ? "button" : "div",
     { className: `card${red ? " red" : ""}` },
     el("span", { className: "rank" }, rankOf(code)),
     suitIcon(suitOf(code)),
-    el("span", { className: "tag" }, tagged ? "[TRUMP]" : ""),
+    el("span", { className: "tag" }, tag && `[${tag.toUpperCase()}]`),
   );
   if (onclick) Object.assign(card, { type: "button", onclick });
   else card.setAttribute("role", "img");
-  card.setAttribute("aria-label", cardName(code) + (tagged ? ", trump" : ""));
+  card.setAttribute("aria-label", cardName(code) + (tag && `, ${tag}`));
   card.dataset.card = code;
   return card;
 }
