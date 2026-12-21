@@ -1,4 +1,4 @@
-# The camp suite
+# Bobtown
 
 Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. This is a design, and nothing is built or scheduled yet. Numbers are starting guesses to tune by playing.
 
@@ -94,7 +94,7 @@ A party RPG for 2 to 4, set in the haunted woods past the edge of camp.
 - **Arcade tokens:** finishing any other LogNet game earns a few for the camp. Limit how many a day, or bot games become a way to farm them.
 - **Visitors:** travelers bring a rumor, a trade or a quest that points at one of the games.
 
-That is the whole suite. New ideas go into one of these before becoming a fourth game.
+That is all of Bobtown. New ideas go into one of these before becoming a fourth game.
 
 ## Build order
 
@@ -111,4 +111,3 @@ Each step is playable or testable by itself.
 - [ ] Page size: these won't fit the 32 KB limit per game, which `tools/try_games.py` enforces. 64 KB each is a first guess; the web partition has about 9 MB.
 - [ ] Page checks: `tools/try_games.py` plays a table to its end, but the shop and camp never end, so they need their own check.
 - [ ] Where the shop and camp appear in the hub: in Arcade, or under their own Start menu entry.
-- [ ] A name for the suite.
