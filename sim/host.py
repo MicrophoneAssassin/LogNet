@@ -65,14 +65,15 @@ class Core:
             else:
                 queue.put_nowait(message["d"])
 
-    async def tick_forever(self):
+    async def tick_forever(self, speed):
         while self.process.returncode is None:
             self.tell(t="tick")
-            await asyncio.sleep(TICK_SECONDS)
+            await asyncio.sleep(TICK_SECONDS / speed)
 
 
 CORE = web.AppKey("core", Core)
 DATA = web.AppKey("data", Path)
+SPEED = web.AppKey("speed", int)
 SOCKETS = web.AppKey("sockets", set)
 
 
@@ -122,13 +123,14 @@ async def run_core(app):
     process = await asyncio.create_subprocess_exec(
         str(PROGRAM),
         str(app[DATA]),
+        str(app[SPEED]),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         limit=MAX_LINE,
     )
     core = app[CORE] = Core(process)
     reader = asyncio.create_task(core.read_forever())
-    ticker = asyncio.create_task(core.tick_forever())
+    ticker = asyncio.create_task(core.tick_forever(app[SPEED]))
     yield
     ticker.cancel()
     process.stdin.close()  # the core exits when its input ends
@@ -141,9 +143,10 @@ async def close_sockets(app):
         await ws.close(code=WSCloseCode.GOING_AWAY, message=b"restarting")
 
 
-def make_app(data):
+def make_app(data, speed):
     app = web.Application()
     app[DATA] = data
+    app[SPEED] = speed
     app[SOCKETS] = set()
     app.cleanup_ctx.append(run_core)
     app.on_shutdown.append(close_sockets)
@@ -165,6 +168,7 @@ def main():
     parser.add_argument("--port", type=int, default=8045)
     parser.add_argument("--data", type=Path, default=ROOT / ".sim-data", help="save folder")
     parser.add_argument("--lan", action="store_true", help="let phones on your Wi-Fi connect")
+    parser.add_argument("--speed", type=int, default=1, help="run time this many times faster")
     parser.add_argument("--no-build", action="store_true", help="use the last build as is")
     args = parser.parse_args()
 
@@ -173,7 +177,7 @@ def main():
     url = f"http://localhost:{args.port}/"
     print(f"LogNet simulator\n  player 1: {url}\n  player 2: {url}?player=2", flush=True)
     web.run_app(
-        make_app(args.data),
+        make_app(args.data, args.speed),
         host="0.0.0.0" if args.lan else "127.0.0.1",
         port=args.port,
         print=None,

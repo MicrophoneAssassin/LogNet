@@ -4,11 +4,13 @@
 //        {"t":"tick"}  several times a second
 //   out: {"c":1,"d":"<text>"}
 // "d" is the WebSocket text as a string, so the core sees exactly what a
-// browser sent. Saves go to the folder given as the only argument.
+// browser sent. Saves go to the folder given as the first argument. An optional
+// second one makes time run that many times faster, for tools/try_games.py.
 
 #include <ArduinoJson.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -22,7 +24,7 @@ namespace fs = std::filesystem;
 
 class SimHost : public Host {
  public:
-  explicit SimHost(fs::path dir) : dir_(std::move(dir)) { fs::create_directories(dir_); }
+  SimHost(fs::path dir, int speed) : dir_(std::move(dir)), speed_(speed) { fs::create_directories(dir_); }
 
   void send(uint32_t client, const std::string& message) override {
     JsonDocument doc;
@@ -73,23 +75,25 @@ class SimHost : public Host {
   uint32_t nowMs() override {
     auto elapsed = std::chrono::steady_clock::now() - start_;
     return static_cast<uint32_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count());
+        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() * speed_);
   }
 
   void log(const std::string& text) override { std::cerr << "[core] " << text << std::endl; }
 
  private:
   fs::path dir_;
+  int speed_;
   std::random_device device_;
   std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
 };
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "usage: program <save folder>\n";
+  int speed = argc == 3 ? std::atoi(argv[2]) : 1;
+  if (argc < 2 || argc > 3 || speed < 1) {
+    std::cerr << "usage: program <save folder> [speed]\n";
     return 2;
   }
-  SimHost host{fs::path(argv[1])};
+  SimHost host(fs::path(argv[1]), speed);
   Hub hub(host);
   addAllGames(hub);
 

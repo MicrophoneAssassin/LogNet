@@ -1,0 +1,304 @@
+"""Play games in a hidden browser and look for trouble.
+
+    uv run python tools/try_games.py              every game
+    uv run python tools/try_games.py cribbage     only these
+
+Each game is played to the end twice, against a bot and between two tabs, by
+pressing random buttons at phone size. Two random players can take forever, so
+in a long game the first one leaves, watches, and a bot takes the seat. It fails on a script error, sideways
+scrolling, a button with no name, missing help, or a game that never ends.
+.pio/try/<game>.png then shows the game in three themes, its end and its help,
+so the look can be checked at a glance.
+
+Needs Chrome or Edge. Time runs faster than normal, and the saves are temporary.
+"""
+
+import asyncio
+import base64
+import os
+import re
+import shutil
+import socket
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+import aiohttp
+
+ROOT = Path(__file__).resolve().parent.parent
+OUT = ROOT / ".pio" / "try"
+WIDTH, HEIGHT = 375, 812
+SPEED = 20
+TIME_LIMIT = 60  # seconds for one playthrough
+LEAVE_AFTER = 8  # seconds before a bot takes over from the first of two players
+AT_ONCE = max(1, min(6, (os.cpu_count() or 4) // 4))  # playthroughs
+
+# Runs before the page's own scripts, so its double-tap guard keeps the same pace.
+FASTER = f"const now = performance.now.bind(performance); performance.now = () => now() * {SPEED};"
+
+HELPERS = """
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const until = async (find) => { for (let i = 0; i < 200; i++) { const found = find(); if (found) return found; await wait(25); } throw new Error("Timed out: " + find); };
+  const named = (text) => () => [...document.querySelectorAll("main button")].find((b) => b.textContent === text && !b.disabled);
+"""
+
+SIT = HELPERS + """
+  const form = await until(() => document.querySelector("#join:not([hidden])"));
+  form.querySelector("input").value = NAME;
+  form.querySelector("button").click();
+  await until(() => document.querySelector(".game-card"));
+  location.hash = "#game/" + GAME;
+  (await until(named("Sit here"))).click();
+  await until(named("Leave"));
+  if (BOT) (await until(named("Add bot"))).click();
+"""
+
+SWAP_FIRST = f"{HELPERS}(await until(named('Leave'))).click(); await until(named('Sit here'));"
+SWAP_SECOND = f"{HELPERS}(await until(named('Add bot'))).click();"
+
+# Random presses for half a second, or until PRESSES of them. Reports how many,
+# any trouble, and whether the game is over.
+PLAY = """
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const main = document.querySelector("main");
+  const trouble = new Set();
+  let pressed = 0, over = false;
+  const end = Date.now() + 500;
+  while (Date.now() < end && pressed < PRESSES && !over) {
+    const buttons = [...document.querySelectorAll(".table > div:not(.buttons) button")];
+    if (main.scrollWidth > main.clientWidth) trouble.add("scrolls sideways");
+    for (const b of buttons) if (!(b.getAttribute("aria-label") || b.textContent).trim()) trouble.add("a button has no name");
+    let free = buttons.filter((b) => !b.disabled && b.offsetParent);
+    // Mostly get on with the turn, rather than pick and unpick cards or dice.
+    const moves = free.filter((b) => !b.hasAttribute("aria-pressed"));
+    const picked = free.filter((b) => b.getAttribute("aria-pressed") === "true");
+    if (moves.length && Math.random() < 0.7) free = moves;
+    // Picks that allow no move may be a dead end, so often take one back.
+    else if (!moves.length && picked.length && Math.random() < 0.5) free = picked;
+    const choice = free[Math.floor(Math.random() * free.length)];
+    if (choice) { choice.click(); pressed++; }
+    // Picking stays on the page; anything else waits for the server.
+    await wait(choice?.hasAttribute("aria-pressed") ? 1 : 20);
+    over = [...document.querySelectorAll(".table > .buttons button")].some((b) => b.textContent === "Play again");
+  }
+  return { pressed, over, trouble: [...trouble], status: document.querySelector("#status").textContent };
+"""
+
+HELP = """
+  const help = document.querySelector(".help");
+  help.open = true;
+  help.scrollIntoView();
+  await new Promise((done) => setTimeout(done, 50));
+  const main = document.querySelector("main");
+  return { words: help.lastElementChild.textContent.trim().length, wide: main.scrollWidth > main.clientWidth };
+"""
+
+
+def find_browser():
+    names = ["chrome", "google-chrome", "chromium", "chromium-browser", "msedge"]
+    places = [shutil.which(name) for name in names]
+    for base in ("PROGRAMFILES", "PROGRAMFILES(X86)", "LOCALAPPDATA"):
+        for app in ("Google/Chrome", "Microsoft/Edge"):
+            exe = "chrome.exe" if "Chrome" in app else "msedge.exe"
+            places.append(str(Path(os.environ.get(base, "/none"), app, "Application", exe)))
+    places.append("/Applications/Google Chrome.app/Contents/MacOS/Google Chrome")
+    return next((place for place in places if place and Path(place).exists()), None)
+
+
+def free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
+class Tab:
+    """One browser tab, driven over the DevTools protocol."""
+
+    async def open(self, http, browser, url, width=WIDTH, height=HEIGHT):
+        async with http.put(f"{browser}/json/new?about:blank") as reply:
+            self.info = await reply.json()
+        self.ws = await http.ws_connect(self.info["webSocketDebuggerUrl"], max_msg_size=0)
+        self.http, self.browser, self.last, self.errors = http, browser, 0, []
+        await self.call("Runtime.enable")
+        await self.call("Log.enable")
+        await self.call("Page.enable")
+        await self.call("Page.addScriptToEvaluateOnNewDocument", source=FASTER)
+        await self.call("Emulation.setDeviceMetricsOverride", width=width, height=height, deviceScaleFactor=1, mobile=False)
+        await self.call("Page.navigate", url=url)
+        return self
+
+    async def call(self, method, **params):
+        self.last += 1
+        await self.ws.send_json({"id": self.last, "method": method, "params": params})
+        while True:
+            message = await self.ws.receive_json()
+            details = message.get("params", {})
+            if message.get("method") == "Runtime.exceptionThrown":
+                error = details["exceptionDetails"]
+                self.errors.append(error.get("exception", {}).get("description", error["text"]))
+            elif message.get("method") == "Log.entryAdded" and details["entry"]["level"] == "error":
+                self.errors.append(f"{details['entry']['text']} {details['entry'].get('url', '')}")
+            elif message.get("method") == "Runtime.consoleAPICalled" and details["type"] == "error":
+                self.errors.append(" ".join(str(a.get("value", a.get("description"))) for a in details["args"]))
+            if message.get("id") == self.last:
+                if "error" in message:
+                    raise RuntimeError(f"{method}: {message['error']['message']}")
+                return message["result"]
+
+    async def run(self, script):
+        result = await self.call("Runtime.evaluate", expression=f"(async () => {{{script}}})()", awaitPromise=True, returnByValue=True)
+        if "exceptionDetails" in result:
+            raise RuntimeError(result["exceptionDetails"].get("exception", {}).get("description", "script failed"))
+        return result["result"].get("value")
+
+    async def picture(self):
+        return (await self.call("Page.captureScreenshot", format="png"))["data"]
+
+    async def close(self):
+        await self.ws.close()
+        async with self.http.get(f"{self.browser}/json/close/{self.info['id']}"):
+            pass
+
+
+async def three_themes(tab):
+    pictures = []
+    for theme, night in (("campfire", False), ("desktop", False), ("campfire", True)):
+        await tab.run(f"document.body.dataset.theme = '{theme}'; document.body.classList.toggle('night-mode', {str(night).lower()})")
+        pictures.append(await tab.picture())
+    await tab.run("document.body.classList.remove('night-mode')")
+    return pictures
+
+
+async def play(http, browser, game, bot, folder):
+    """Plays one game to the end. Returns what went wrong, and pictures."""
+    port = free_port()
+    sim = await asyncio.create_subprocess_exec(
+        sys.executable, str(ROOT / "sim" / "host.py"), "--no-build", "--port", str(port),
+        "--data", str(folder / f"{game}-{bot}"), "--speed", str(SPEED),
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+    tabs, trouble, pictures, pressed = [], set(), [], 0
+    try:
+        for _ in range(200):
+            try:
+                async with http.get(f"http://localhost:{port}/"):
+                    break
+            except aiohttp.ClientError:
+                await asyncio.sleep(0.05)
+        for number, name in enumerate(["Ann"] if bot else ["Ann", "Bobby"], 1):
+            tab = await Tab().open(http, browser, f"http://localhost:{port}/?player={number}")
+            tabs.append(tab)
+            await tab.run(f"const NAME = '{name}', GAME = '{game}', BOT = {str(bot).lower()};{SIT}")
+        # Games for more than two wait for someone to press Start.
+        await tabs[0].run("await new Promise((done) => setTimeout(done, 200)); [...document.querySelectorAll('.table > .buttons button')].find((b) => b.textContent === 'Start')?.click()")
+
+        looks = [40, 15, 3]  # presses after which to take pictures; the latest are kept
+        begun = time.monotonic()
+        over = swapped = False
+        while not over:
+            played = time.monotonic() - begun
+            if played > TIME_LIMIT:
+                trouble.add(f"not over after {TIME_LIMIT} s and {pressed} presses: {report['status']}")
+                break
+            if not bot and not swapped and played > LEAVE_AFTER:
+                swapped = True
+                await tabs[0].run(SWAP_FIRST)
+                await tabs[1].run(SWAP_SECOND)
+            settings = f"const PRESSES = {5 if bot and looks else 1000};"
+            for report in await asyncio.gather(*(tab.run(settings + PLAY) for tab in tabs)):
+                pressed += report["pressed"]
+                trouble.update(report["trouble"])
+                over = over or report["over"]
+            if any(tab.errors for tab in tabs):
+                break
+            if bot and looks and pressed >= looks[-1] and not (over and pictures):
+                while looks and pressed >= looks[-1]:
+                    looks.pop()
+                pictures = await three_themes(tabs[0])
+        if bot:
+            pictures.append(await tabs[0].picture())
+            help_box = await tabs[0].run(HELP)
+            if help_box["words"] < 200:
+                trouble.add("the help is missing or very short")
+            if help_box["wide"]:
+                trouble.add("the help scrolls sideways")
+            pictures.append(await tabs[0].picture())
+    except (RuntimeError, TypeError, aiohttp.ClientError) as error:
+        trouble.add(str(error))
+    finally:
+        for tab in tabs:
+            trouble.update(tab.errors)
+            await tab.close()
+        sim.terminate()
+        await sim.wait()
+    return trouble, pictures, pressed
+
+
+async def save_sheet(http, browser, game, pictures):
+    """All of a game's pictures in a row, as one file."""
+    tab = await Tab().open(http, browser, "about:blank", (WIDTH + 10) * len(pictures), HEIGHT)
+    images = "".join(f'<img src="data:image/png;base64,{data}">' for data in pictures)
+    frame = (await tab.call("Page.getFrameTree"))["frameTree"]["frame"]["id"]
+    await tab.call("Page.setDocumentContent", frameId=frame, html=f'<body style="margin:0;display:flex;gap:10px;background:#888">{images}')
+    await tab.run("await Promise.all([...document.images].map((image) => image.decode()))")
+    (OUT / f"{game}.png").write_bytes(base64.b64decode(await tab.picture()))
+    await tab.close()
+
+
+async def main():
+    catalog = (ROOT / "web" / "games" / "catalog.js").read_text(encoding="utf-8")
+    known = re.findall(r"import \* as (\w+)", catalog)
+    games = sys.argv[1:] or known
+    if unknown := set(games) - set(known):
+        sys.exit(f"No such game: {', '.join(sorted(unknown))}. There are: {', '.join(known)}")
+    if not (exe := find_browser()):
+        sys.exit("Chrome or Edge is needed, and neither was found.")
+    build = await asyncio.create_subprocess_exec(sys.executable, "-m", "platformio", "run", "-e", "sim", "-s", cwd=ROOT)
+    if await build.wait():
+        sys.exit("The core did not build.")
+    OUT.mkdir(parents=True, exist_ok=True)
+
+    turn = asyncio.Semaphore(AT_ONCE)
+    failed = False
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        folder = Path(folder)
+        port = free_port()
+        browser = f"http://127.0.0.1:{port}"
+        # Without the "disable" flags, tabs that aren't in front run slowly.
+        chrome = await asyncio.create_subprocess_exec(
+            exe, "--headless=new", f"--remote-debugging-port={port}", f"--user-data-dir={folder / 'browser'}",
+            "--no-first-run", "--hide-scrollbars", "--disable-background-timer-throttling",
+            "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "about:blank",
+            stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+        try:
+            async with aiohttp.ClientSession() as http:
+                for _ in range(200):
+                    try:
+                        async with http.get(f"{browser}/json/version"):
+                            break
+                    except aiohttp.ClientError:
+                        await asyncio.sleep(0.05)
+
+                async def one(game, bot):
+                    nonlocal failed
+                    async with turn:
+                        start = time.monotonic()
+                        trouble, pictures, pressed = await play(http, browser, game, bot, folder)
+                        if pictures:
+                            await save_sheet(http, browser, game, pictures)
+                    failed = failed or bool(trouble)
+                    kind = "against a bot" if bot else "in two tabs"
+                    print(f"{'FAILED' if trouble else 'ok':7}{game} {kind}: {pressed} presses, {time.monotonic() - start:.0f} s", flush=True)
+                    for line in sorted(trouble):
+                        print(f"       - {line}", flush=True)
+
+                await asyncio.gather(*(one(game, bot) for game in games for bot in (True, False)))
+        finally:
+            chrome.terminate()
+            await chrome.wait()
+    print(f"Pictures are in {OUT.relative_to(ROOT)}")
+    sys.exit(1 if failed else 0)
+
+
+if __name__ == "__main__":
+    asyncio.run(main())

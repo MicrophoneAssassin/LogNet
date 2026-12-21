@@ -44,11 +44,14 @@ A plain function given only that seat's view and the legal moves; see the commen
 
 Also add a `playThrough("<id>", steps)` test to [test/test_seats/test_main.cpp](../test/test_seats/test_main.cpp): a person against the bot with a power cut before every step.
 
+While working on it, run only its own suite. Before committing, run them all; they go side by side.
+
 ```powershell
-uv run pio test -e test
+uv run python tools/test.py <id>
+uv run python tools/test.py
 ```
 
-All tests must pass with no compiler warnings.
+All tests must pass with no compiler warnings, which the script counts as failures.
 
 ## 4. The page
 
@@ -65,18 +68,13 @@ All tests must pass with no compiler warnings.
 
 ## 5. Try it in the simulator
 
-The `sim` launch configuration runs with `--no-build`, so build the core first:
-
 ```powershell
-uv run pio run -e sim
+uv run python tools/try_games.py <id>
 ```
 
-Then preview `sim` at mobile size (375x812) and check:
+It builds the core, then plays the game to the end in a hidden Chrome or Edge at 375x812, against a bot and between two tabs. It fails on script errors, sideways scrolling, buttons with no name, missing help, or a game that never ends. If a new game is reported as never ending, check that random presses can finish it at all.
 
-- A full game against a bot.
-- A full game between two tabs, the second opened with `?player=2`.
-- The HELP box opens, reads well and doesn't scroll sideways.
-- No errors in the browser console.
+Then look at `.pio/try/<id>.png`, which shows the game in Campfire, Desktop 95 and Night Mode, its end, and its help. There is no need to play whole games by hand. Preview the `sim` launch configuration only for what the picture can't show, such as a move that needs several taps. It runs with `--no-build`, so run `uv run pio run -e sim` first if the core has changed since the script ran.
 
 ## 6. Docs and commit
 
