@@ -17,6 +17,7 @@ What it should feel like, and the test for any new idea: does it make one of the
 | Worlds | One shared world per trip, with "archive and start new trip" in Config | Simpler than save slots, and everyone at camp plays in the same one |
 | In the hub | Its own `Bobtown` folder in the main Start menu, not in Arcade | It is one place with several parts, and two of them have no table |
 | Links between games | Bonuses only | Each game must be fun alone, never a chore for another |
+| Trip length | Tuned for a weekend | The usual trip. A longer one keeps going, but most things are built by Sunday |
 | One person | Everything can be done alone, with bots in the dungeon | Someone is always asleep or out on the lake |
 | Shop | One shared shop | Playing together; the record board supplies the rivalry |
 | Dungeon | A party RPG with dice, not cards | The game queue already has plenty of cards |
@@ -40,12 +41,13 @@ Every link is a bonus, so each game has its own way to do everything:
 
 ## Pacing
 
-Designed for a trip of 3 to 5 days, with one or two people playing an hour or two a day.
+Designed for a weekend, Friday evening to Sunday midday: about 40 hours of trip time and two nights away. One or two people play an hour or two a day.
 
 - **First ten minutes:** a catch, a sale and a first job that finishes within ten minutes. No tutorial, just one hint at a time on the page.
-- **First evening:** the first upgrade, the first building and a won delve.
-- **Day 4:** nearly everything is built. A shorter trip still ends with something finished, because upgrades come in small steps.
-- **After that:** records, bigger orders, and paint and signs for show, so money is never useless.
+- **Friday night:** the first upgrade, the first building and a won delve. The kitchen comes early, so its meals matter for the rest of the trip.
+- **Saturday:** most of the upgrades and buildings, and a second and third delve.
+- **Sunday morning:** the last building and one more delve. Upgrades come in small steps, so a lighter weekend still ends with something finished.
+- **A longer trip** carries on with records, bigger orders, and paint and signs for show, so money is never useless.
 
 A test plays scripted trips of light, normal and heavy play in a second or two and prints when each upgrade arrives. Tune prices against that instead of by feel.
 
@@ -198,7 +200,7 @@ Each player picks a class, then gains levels, skills and gear that last all trip
 - **Late joiners** start one level below the highest character, so nobody is left behind.
 - **Bots are hired hands:** at the party's average level, in a class it lacks, and earning nothing. Whoever takes over a hired hand's seat plays that hand until the delve ends, and still shares the materials.
 
-**First version:** three classes, 10 levels, one dungeon, 10 enemies and one boss. Bot parties playing thousands of delves in the tests help with balance. Aim for bots winning about 60% of delves at the expected level, with every class and pair of classes within 10 points of that.
+**First version:** three classes, 5 levels, about one per won delve, one dungeon, 10 enemies and one boss. Bot parties playing thousands of delves in the tests help with balance. Aim for bots winning about 60% of delves at the expected level, with every class and pair of classes within 10 points of that.
 
 ## Linking extras
 
@@ -230,7 +232,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
   Done when: two tabs fish and sell in one shop, a restart loses nothing but a cast, and the scripted trips reach each upgrade about when "Pacing" says.
 - [ ] **Stop and play.** Is landing a fish fun ten times in a row? Fix that before going on, since nothing later will.
 - [ ] **3. Camp and kitchen (15-20 min).** Jobs, buildings, meals, events, and new trip in Config with the trophy shelf.
-  Done when: a scripted week of play never gets stuck, a player who sleeps 8 hours loses nothing built, and a new trip survives a power cut at every save.
+  Done when: scripted weekends, and one full week, never get stuck, a player who sleeps 8 hours loses nothing built, and a new trip survives a power cut at every save.
 - [ ] **4a. Dungeon rules (15-25 min).** Combat, classes, maps and a bot, with no page yet.
   Done when: bot parties hit the balance targets above.
 - [ ] **4b. Dungeon table (20-30 min).** The page, picking together, private finds, characters and rewards.
@@ -264,6 +266,6 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 ## Still open
 
-- [ ] How long a usual trip is, and how many people play. "Pacing" assumes 3 to 5 days and one or two people.
+- [ ] How many people usually play. "Pacing" assumes one or two.
 - [ ] Who Bob is. If he has gone fishing and left the shop to the players, his notes could be the hints.
 - [ ] On real phones, once the boards arrive: how reeling feels, how long a `world` save takes, and the trip clock after a power cut.
