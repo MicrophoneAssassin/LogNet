@@ -81,13 +81,25 @@ std::string Room::botName() const {
   return kBotNames[0];
 }
 
+void Room::clearTable() {
+  for (Seat& seat : seats_) seat = Seat();
+  started_ = false;
+}
+
+Room::Result Room::close(uint32_t version) {
+  if (version != version_) return Result::Stale;
+  if (takenSeats() == 0) return Result::NotSeated;
+  clearTable();
+  commit();
+  return Result::Ok;
+}
+
 Room::Result Room::leave(const std::string& token) {
   int seat = seatOf(token);
   if (seat == kSpectator) return Result::NotSeated;
   seats_[seat] = Seat();
   if (std::none_of(seats_.begin(), seats_.end(), [](const Seat& s) { return s.person(); })) {
-    for (Seat& bot : seats_) bot = Seat();
-    started_ = false;
+    clearTable();
   }
   commit();
   return Result::Ok;

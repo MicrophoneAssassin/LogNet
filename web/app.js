@@ -15,12 +15,14 @@ import * as config from "./screens/config.js";
 import * as notes from "./screens/notes.js";
 import * as ref from "./screens/ref.js";
 import * as table from "./screens/table.js";
+import * as tasks from "./screens/tasks.js";
 
 const SCREENS = {
   arcade: { screen: arcade, label: "Arcade", title: "LOGNET.EXE" },
   notes: { screen: notes, label: "Notes", title: "NOTES.TXT" },
   ref: { screen: ref, label: "Ref", title: "REF.HTM" },
   config: { screen: config, label: "Config", title: "CONFIG.SYS" },
+  tasks: { screen: tasks, label: "Task Manager", title: "TASKS.EXE" },
   game: { screen: table }, // #game/tictactoe
 };
 
@@ -33,7 +35,7 @@ const ERRORS = {
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, checklist: null, room: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null };
 const roots = new Map();
 let connection = null;
 let current = null;

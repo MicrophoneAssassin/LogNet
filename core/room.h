@@ -39,6 +39,9 @@ class Room {
   // Removes a bot, or a player whose phone was lost or replaced. The game is
   // kept, so whoever sits down next carries on from the same position.
   Result freeSeat(int seat, uint32_t version);
+  // Ends the game and empties every seat. Anyone can, so a table that was
+  // walked away from can be cleared.
+  Result close(uint32_t version);
   Result act(const std::string& token, uint32_t version, JsonVariantConst move);
   // Begins the first game, or the next one.
   Result start(const std::string& token, uint32_t version);
@@ -72,6 +75,7 @@ class Room {
   Result fill(int seat, const Seat& who);
   std::string botName() const;
   void startGame();
+  void clearTable();
   void commit();  // bump the version and save
   bool restore(JsonObjectConst in);
 

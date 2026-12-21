@@ -51,12 +51,13 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is.
 
-The Start menu lists `Arcade`, `Notes`, `Ref` and `Config`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap.
+The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap.
 
 - **Arcade:** game list, who's connected, and the netplay card.
 - **Notes:** shared checklist and scratchpad. Ticked items stay, with the name of who did them, until someone removes them. A full list refuses new items instead of dropping old ones. Removing and clearing are confirmed. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
 - **Ref:** editable HTML file with camp cheat sheets. Starts with placeholders for pie iron recipes, cook times, knots and a packing checklist.
 - **Config:** name, Night Mode, theme, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
+- **Task Manager:** every game in progress, with a button to end it, and how the board is doing: uptime, memory, storage, chip temperature and why it last restarted. Ending a game is confirmed, empties the table for everyone and can't be undone. Anyone can do it, as with freeing a seat, so an abandoned table never gets stuck. The page asks for the readings every few seconds while it is on show. Whatever the machine can't measure says so, which on the simulator is nearly everything.
 - **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.
 
 Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.

@@ -24,17 +24,20 @@
 //   {"t":"act","v":12,"move":4}                  v = version the player saw
 //   {"t":"start","v":12}  {"t":"free","seat":1,"v":12}
 //   {"t":"bot","seat":1}                         put a bot in an empty seat
+//   {"t":"close","v":12}                         end the game and empty the table
 //        these act on the open room, or on another one named by "game"
 //   {"t":"pad","v":3,"text":"..."}               replace the scratchpad
 //   {"t":"add","text":"..."}                     add to the checklist
 //   {"t":"check","id":7,"done":true}             tick or untick an item
 //   {"t":"remove","ids":[7,9]}                   remove these, if still ticked
 //   {"t":"set","led":true,"tx":"low"}            either or both
+//   {"t":"status"}                               ask how the board is doing
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad
 //   "checklist" the checklist
 //   "room"      the full view of the open room for this player
+//   "status"    memory, storage and so on; only sent when asked for
 // and "welcome", "error" (code), "pong".
 class Hub {
  public:
@@ -71,6 +74,7 @@ class Hub {
   void sendPad(uint32_t id);
   void sendChecklist(uint32_t id, const Client& client);
   void sendRoom(uint32_t id, const Client& client);
+  void sendStatus(uint32_t id);
   // Calls send(id, client) for everyone who has said hello.
   template <typename Send>
   void everyone(Send send);

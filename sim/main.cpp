@@ -61,6 +61,13 @@ class SimHost : public Host {
     log(std::string("TX power ") + names[static_cast<int>(power)]);
   }
 
+  // Memory and temperature are left out: a PC's would say nothing about the board.
+  BoardStatus status() override {
+    BoardStatus status;
+    status.name = "PC simulator";
+    return status;
+  }
+
   uint32_t random() override { return device_(); }
 
   uint32_t nowMs() override {

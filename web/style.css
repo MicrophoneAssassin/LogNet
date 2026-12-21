@@ -266,6 +266,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .swatch i { display: block; height: 10px; background: var(--bar); }
 .swatch b { color: var(--accent); }
 
+/* Task Manager */
+.running { padding: 6px 0; }
+.usage { padding: 8px 0; }
+.usage .row { min-height: 0; }
+.usage .well { height: 18px; margin-top: 4px; padding: 0; }
+.usage i { display: block; height: 100%; background: var(--accent); }
+.usage + .usage, .row + .usage, .usage + .row { border-top: 1px solid var(--border-hi); }
+
 /* Ref */
 .ref table, .help table { width: 100%; border-collapse: collapse; }
 .ref th, .ref td, .help th, .help td { padding: 6px; border: 1px solid var(--border-hi); text-align: left; vertical-align: top; }

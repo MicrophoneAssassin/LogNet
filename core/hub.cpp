@@ -101,6 +101,7 @@ void Hub::message(uint32_t id, const std::string& text) {
     client.room = room;
     return sendRoom(id, client);
   }
+  if (is("status")) return sendStatus(id);
   if (is("set")) {
     if (!settings_.change(in)) return sendError(id, "bad_message");
     return announceHub();
@@ -190,7 +191,7 @@ bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
 bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in) {
   auto is = [type](const char* name) { return strcmp(type, name) == 0; };
   if (!is("sit") && !is("leave") && !is("free") && !is("act") && !is("start") &&
-      !is("bot")) {
+      !is("bot") && !is("close")) {
     return false;
   }
 
@@ -213,6 +214,8 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
     result = room->leave(client.token);
   } else if (is("free")) {
     result = room->freeSeat(seat, version);
+  } else if (is("close")) {
+    result = room->close(version);
   } else if (is("act")) {
     result = room->act(client.token, version, in["move"]);
   } else {
@@ -286,6 +289,25 @@ void Hub::sendRoom(uint32_t id, const Client& client) {
   client.room->describe(
       client.token, [this](const std::string& token) { return online(token); },
       doc.to<JsonObject>());
+  send(id, doc);
+}
+
+void Hub::sendStatus(uint32_t id) {
+  BoardStatus status = host_.status();
+  JsonDocument doc;
+  doc["t"] = "status";
+  doc["board"] = status.name;
+  doc["uptime"] = host_.nowMs() / 1000;
+  if (!status.lastRestart.empty()) doc["lastRestart"] = status.lastRestart;
+  auto space = [&doc](const char* key, const BoardStatus::Space& value) {
+    if (value.total == 0) return;
+    doc[key]["used"] = value.used;
+    doc[key]["total"] = value.total;
+  };
+  space("ram", status.ram);
+  space("psram", status.psram);
+  space("storage", status.storage);
+  if (status.chipCelsius) doc["chipCelsius"] = *status.chipCelsius;
   send(id, doc);
 }
 

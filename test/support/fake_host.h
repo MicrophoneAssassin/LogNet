@@ -25,6 +25,7 @@ class FakeHost : public Host {
     data = it->second;
     return true;
   }
+  BoardStatus status() override { return board; }
   uint32_t random() override { return nextRandom; }
   uint32_t nowMs() override { return now; }
   void setLed(bool on) override { led = on; }
@@ -50,5 +51,6 @@ class FakeHost : public Host {
   uint32_t now = 0;
   bool led = true;  // so a test notices if nobody turns it off
   TxPower tx = TxPower::Low;
+  BoardStatus board;
   bool failSaves = false;
 };

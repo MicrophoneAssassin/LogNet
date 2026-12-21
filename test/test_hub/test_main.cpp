@@ -352,6 +352,80 @@ void test_save_status() {
   TEST_ASSERT_TRUE(saved());
 }
 
+void test_closing_a_game_empties_the_table() {
+  Fixture f;
+  f.startGame();
+  f.move(1, 4);
+  f.join(3, CAT, "Cat");  // not seated, but may close it
+  uint32_t v = f.version(3);
+  f.versioned(3, "\"t\":\"close\"", v - 1);
+  TEST_ASSERT_EQUAL_STRING("stale", f.error(3).c_str());
+  TEST_ASSERT_EQUAL_STRING("playing", f.state(1).c_str());
+
+  f.versioned(3, "\"t\":\"close\",\"game\":\"tictactoe\"", v);
+  for (uint32_t client : {1, 2, 3}) {
+    JsonDocument room = f.room(client);
+    TEST_ASSERT_EQUAL_STRING("waiting", room["state"]);
+    TEST_ASSERT_TRUE(room["you"].isNull());
+    TEST_ASSERT_TRUE(room["view"].isNull());
+    TEST_ASSERT_TRUE(room["seats"][0].isNull());
+    TEST_ASSERT_TRUE(room["seats"][1].isNull());
+  }
+  JsonDocument hub = f.host.last(1, "hub");
+  TEST_ASSERT_TRUE(hub["games"][kTicTacToe]["you"].isNull());
+
+  f.versioned(3, "\"t\":\"close\"", f.version(3));  // nothing left to close
+  TEST_ASSERT_EQUAL_STRING("not_seated", f.error(3).c_str());
+
+  f.restart();
+  f.startGame();  // still closed after a restart, so this is a new game
+  TEST_ASSERT_EQUAL_STRING("playing", f.state(1).c_str());
+  TEST_ASSERT_EQUAL(-1, f.room(1)["view"]["cells"][4].as<int>());
+}
+
+// Freeing the last person's seat leaves the bots playing on by themselves.
+void test_closing_a_game_removes_bots() {
+  Fixture f;
+  f.join(1, ANN, "Ann");
+  f.sit(1, 0);
+  f.say(1, "{\"t\":\"bot\",\"seat\":1}");
+  TEST_ASSERT_EQUAL_STRING("playing", f.state(1).c_str());
+  f.versioned(1, "\"t\":\"free\",\"seat\":0", f.version(1));
+  TEST_ASSERT_TRUE(f.room(1)["seats"][1]["bot"].as<bool>());
+  f.versioned(1, "\"t\":\"close\"", f.version(1));
+  TEST_ASSERT_EQUAL_STRING("waiting", f.state(1).c_str());
+  TEST_ASSERT_TRUE(f.room(1)["seats"][1].isNull());
+}
+
+void test_board_status() {
+  Fixture f;
+  f.hub->connected(1);
+  f.say(1, "{\"t\":\"status\"}");
+  TEST_ASSERT_EQUAL_STRING("need_hello", f.error(1).c_str());
+  f.join(1, ANN, "Ann");
+  f.join(2, BOB, "Bob");
+  f.host.now = 61500;
+  f.host.board.name = "Test board";
+  f.say(1, "{\"t\":\"status\"}");
+  JsonDocument status = f.host.last(1, "status");
+  TEST_ASSERT_EQUAL_STRING("Test board", status["board"]);
+  TEST_ASSERT_EQUAL(61, status["uptime"].as<int>());
+  for (const char* key : {"lastRestart", "ram", "psram", "storage", "chipCelsius"}) {
+    TEST_ASSERT_TRUE(status[key].isNull());  // unknown, so not claimed to be 0
+  }
+  TEST_ASSERT_TRUE(f.host.last(2, "status").isNull());  // only who asked
+
+  f.host.board.ram = {100, 400};
+  f.host.board.chipCelsius = 0;
+  f.host.board.lastRestart = "Power on";
+  f.say(1, "{\"t\":\"status\"}");
+  status = f.host.last(1, "status");
+  TEST_ASSERT_EQUAL(100, status["ram"]["used"].as<int>());
+  TEST_ASSERT_EQUAL(400, status["ram"]["total"].as<int>());
+  TEST_ASSERT_TRUE(status["chipCelsius"].is<int>());
+  TEST_ASSERT_EQUAL_STRING("Power on", status["lastRestart"]);
+}
+
 int main() {
   UNITY_BEGIN();
   RUN_TEST(test_game_starts_when_both_sit);
@@ -373,5 +447,8 @@ int main() {
   RUN_TEST(test_rename_while_connected);
   RUN_TEST(test_settings);
   RUN_TEST(test_save_status);
+  RUN_TEST(test_closing_a_game_empties_the_table);
+  RUN_TEST(test_closing_a_game_removes_bots);
+  RUN_TEST(test_board_status);
   return UNITY_END();
 }

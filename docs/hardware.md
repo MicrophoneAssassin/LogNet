@@ -37,6 +37,8 @@ Partitions: two 3 MB app slots, and most of the remaining ~10 MB as LittleFS. Sa
 
 WebSocket care: call `cleanupClients()` about once a second and `Hub::tick()` about ten times, close a client whose queue is full instead of discarding messages (it reconnects and gets everything afresh), and handle game messages on one task.
 
+`Host::status()` fills the Task Manager: heap and PSRAM from `ESP.getHeapSize()`, `getFreeHeap()`, `getPsramSize()` and `getFreePsram()`, storage from the saves partition, the chip temperature from `temperatureRead()`, and the restart reason from `esp_reset_reason()` in plain words. "Brownout" there points at the power bank. Leave out any reading that fails.
+
 The Wi-Fi password lives in a file that Git ignores, with an example file committed.
 
 ## Power
