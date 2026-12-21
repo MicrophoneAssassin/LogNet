@@ -7,6 +7,7 @@
 import { Connection } from "./net.js";
 import { forget, load, save } from "./store.js";
 import { createTaskbar, showTasks } from "./taskbar.js";
+import { setTheme, tintBrowser } from "./themes.js";
 import { $, el, isNight, toast } from "./ui.js";
 import { games } from "./games/catalog.js";
 import * as arcade from "./screens/arcade.js";
@@ -48,6 +49,11 @@ const app = {
   toggleNight() {
     localStorage.setItem("lognet.night", isNight() ? "0" : "1");
     document.body.classList.toggle("night-mode");
+    tintBrowser();
+    changed("connected");
+  },
+  pickTheme(id) {
+    setTheme(id);
     changed("connected");
   },
 };

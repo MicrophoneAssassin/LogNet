@@ -1,14 +1,55 @@
+/* Themes. The names are in web/themes.js. Each block sits on the body, or on a
+   preview in Config, so it has to set every color it doesn't want to inherit.
+   Text must read on --bg, --surface and --chrome, and so must --accent. */
 :root {
+  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Droid Sans Mono", monospace;
+}
+:root, [data-theme] {
   --bg: #120e0a; --surface: #211912;
   --border-hi: #4a3828; --border-lo: #090604;
   --text: #ffe4b5; --accent: #ffb000;
-  --mono: ui-monospace, "Cascadia Mono", Menlo, Consolas, "Droid Sans Mono", monospace;
+  /* Behind the windows, title bars, and the header and taskbar. */
+  --page: var(--bg); --bar: var(--accent); --bar-text: var(--bg); --chrome: var(--surface);
   color-scheme: dark;
 }
-body.night-mode {
+[data-theme="fleece"] {
+  --bg: #1a1238; --surface: #0d4a50;
+  --border-hi: #2f8c8c; --border-lo: #06262b;
+  --text: #fff1d6; --accent: #ffc233;
+  --bar: #c92a66; --bar-text: #ffffff; --chrome: #43298a;
+}
+[data-theme="desktop"] {
+  --bg: #ffffff; --surface: #c0c0c0;
+  --border-hi: #ffffff; --border-lo: #6b6b6b;
+  --text: #000000; --accent: #000080;
+  --page: #008080;
+  color-scheme: light;
+}
+[data-theme="cup"] {
+  --bg: #ffffff; --surface: #e6f5f4;
+  --border-hi: #8fcaca; --border-lo: #4c9095;
+  --text: #21183a; --accent: #6a2c9c;
+  --page: #bfe6e4; --bar: #08757d; --bar-text: #ffffff;
+  color-scheme: light;
+}
+[data-theme="pocket"] {
+  --bg: #0a1f0a; --surface: #173a17;
+  --border-hi: #3c6e2c; --border-lo: #061206;
+  --text: #d3e59a; --accent: #a6c81a;
+}
+[data-theme="ranger"] {
+  --bg: #16211a; --surface: #26392c;
+  --border-hi: #4d6b53; --border-lo: #0c130e;
+  --text: #f3e8cd; --accent: #e8b04a;
+  --bar: #7a4520; --bar-text: #fff3da;
+}
+/* Covers any theme, previews included, so nothing bright is left on screen. */
+body.night-mode, .night-mode [data-theme] {
   --bg: #000000; --surface: #140404;
   --border-hi: #4a0e0e; --border-lo: #000000;
   --text: #ff3b3b; --accent: #ff6b6b;
+  --page: var(--bg); --bar: var(--accent); --bar-text: var(--bg); --chrome: var(--surface);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; }
@@ -28,7 +69,7 @@ body {
   max-width: 560px;
   font: 16px/1.45 system-ui, sans-serif;
   color: var(--text);
-  background: var(--bg);
+  background: var(--page);
   overflow: hidden;
 }
 main {
@@ -47,6 +88,7 @@ header, .window, button, .button, #taskbar, .task, #start-menu, summary, dialog,
   border-radius: 0;
   background: var(--surface);
 }
+header, #taskbar { background: var(--chrome); }
 input, textarea, .well,
 button:active:not(:disabled), .button:active, button[aria-pressed="true"],
 #start[aria-expanded="true"], .task[aria-current], .task:active, #clock {
@@ -73,8 +115,8 @@ p { margin: 0 0 8px; }
 .window > h2:first-child, .window > summary {
   margin: -10px -10px 10px;
   padding: 5px 10px;
-  color: var(--bg);
-  background: var(--accent);
+  color: var(--bar-text);
+  background: var(--bar);
 }
 .window > *:last-child { margin-bottom: 0; }
 details.window > summary { min-height: 44px; align-content: center; border: 0; cursor: pointer; }
@@ -155,8 +197,8 @@ a { color: var(--accent); }
   width: 34px;
   padding: 10px 0;
   font: bold 20px/34px var(--mono);
-  color: var(--bg);
-  background: var(--accent);
+  color: var(--bar-text);
+  background: var(--bar);
   writing-mode: vertical-rl;
   transform: rotate(180deg);
   overflow: hidden;
@@ -194,7 +236,8 @@ a { color: var(--accent); }
 dialog { width: min(92vw, 400px); color: inherit; }
 dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 #shutdown { width: 100%; max-width: none; height: 100%; max-height: none; padding: 0; border: 0; background: #000; }
-#shutdown button { width: 100%; height: 100%; border: 0; font-size: 20px; line-height: 1.6; color: var(--accent); background: #000; }
+#shutdown button { width: 100%; height: 100%; border: 0; font-size: 20px; line-height: 1.6; color: #ffb000; background: #000; }
+.night-mode #shutdown button { color: var(--accent); }
 #shutdown small { display: block; margin-top: 24px; font-size: 14px; }
 #toast { margin: 0 10px 10px; padding: 10px; border-color: var(--accent); }
 
@@ -205,7 +248,7 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 
 /* Notes */
 #checklist { max-height: 45vh; min-height: 60px; overflow-y: auto; overscroll-behavior: contain; }
-#checklist li + li { border-top: 1px solid var(--border-hi); }
+#checklist li + li { border-top: 1px solid color-mix(in srgb, var(--text) 25%, var(--bg)); }
 #checklist label { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 4px 0; }
 #checklist label > span { min-width: 0; }
 #checklist small { display: block; font: 12px var(--mono); color: var(--accent); }
@@ -214,6 +257,14 @@ dialog::backdrop { background: rgb(0 0 0 / 0.7); }
 .composer button, .row button { flex: none; }
 .theirs { max-height: 30vh; overflow-y: auto; white-space: pre-wrap; }
 .conflict { margin: 8px 0; padding: 10px; border: 2px solid var(--accent); }
+
+/* Config: each theme button holds a small window in that theme's colors. */
+.themes { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin: 4px 0 8px; }
+.themes button { padding: 6px; font-size: 14px; }
+.swatch { display: block; margin-bottom: 6px; padding: 8px 14px; border: 1px solid var(--border-lo); background: var(--page); }
+.swatch > span { display: block; border: 2px solid; border-color: var(--border-hi) var(--border-lo) var(--border-lo) var(--border-hi); color: var(--text); background: var(--surface); }
+.swatch i { display: block; height: 10px; background: var(--bar); }
+.swatch b { color: var(--accent); }
 
 /* Ref */
 .ref table, .help table { width: 100%; border-collapse: collapse; }

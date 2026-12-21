@@ -56,7 +56,7 @@ The Start menu lists `Arcade`, `Notes`, `Ref` and `Config`, then Night Mode and 
 - **Arcade:** game list, who's connected, and the netplay card.
 - **Notes:** shared checklist and scratchpad. Ticked items stay, with the name of who did them, until someone removes them. A full list refuses new items instead of dropping old ones. Removing and clearing are confirmed. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.
 - **Ref:** editable HTML file with camp cheat sheets. Starts with placeholders for pie iron recipes, cook times, knots and a packing checklist.
-- **Config:** name, Night Mode, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
+- **Config:** name, Night Mode, theme, LED, TX power, free a seat, connected clients, save status. The LED setting is not saved, so it is always off at boot.
 - **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.
 
 Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
@@ -74,4 +74,6 @@ body.night-mode {
 }
 ```
 
-Night Mode is saved per phone. Screen brightness matters more than color for night vision, so suggest turning it down too.
+Those are the default theme, Campfire, and Night Mode. Config also offers Fleece Vest (90s fleece color blocking: teal, purple, magenta, gold), Desktop 95, Paper Cup, Pocket LCD and Ranger. Desktop 95 and Paper Cup are light. The names are in `web/themes.js` and the colors at the top of `web/style.css`; adding a theme means one line in the first and one block in the second. Themes may also set `--page`, `--bar`, `--bar-text` and `--chrome` (behind the windows, title bars, header and taskbar), which otherwise follow the main colors. Text and accent need a contrast of at least 4.5:1 on every background they appear on.
+
+The theme and Night Mode are saved per phone, and Night Mode covers whichever theme is picked. Screen brightness matters more than color for night vision, so suggest turning it down too.

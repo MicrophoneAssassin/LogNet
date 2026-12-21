@@ -1,11 +1,12 @@
 import { load } from "../store.js";
+import { currentTheme, themes } from "../themes.js";
 import { ask, button, el, isNight, panel, playerName, toast } from "../ui.js";
 import { games } from "../games/catalog.js";
 
 export const uses = ["hub"];
 
 let app, state;
-let nameButton, night, led, tx, seats, people, saved;
+let nameButton, night, themeButtons, themeNote, led, tx, seats, people, saved;
 
 const pressed = (element, on) => element.setAttribute("aria-pressed", String(on));
 
@@ -35,10 +36,22 @@ function screenRow() {
   return el("p", { className: "small" }, "To hide the browser bars on iPhone: Share, then Add to Home Screen.");
 }
 
+function themeButton({ id, name }) {
+  const preview = el("span", { className: "swatch" }, el("span", {}, el("i"), "Aa ", el("b", {}, "Aa")));
+  preview.dataset.theme = id;
+  preview.setAttribute("aria-hidden", "true");
+  return el("button", { type: "button", value: id, onclick: () => app.pickTheme(id) }, preview, name);
+}
+
 export function create(root, theApp) {
   app = theApp;
   night = button("", () => app.toggleNight());
   night.setAttribute("aria-label", "Night Mode");
+  themeButtons = themes.map(themeButton);
+  themeNote = el("p", { className: "small" }, "Night Mode is on, so you'll see the theme once you turn it off.");
+  const themeGroup = el("div", { className: "themes" }, ...themeButtons);
+  themeGroup.setAttribute("role", "group");
+  themeGroup.setAttribute("aria-label", "Theme");
   led = button("", () => app.send({ t: "set", led: !state.hub.settings.led }));
   led.setAttribute("aria-label", "LED");
   tx = ["low", "medium", "high"].map((level) =>
@@ -59,6 +72,7 @@ export function create(root, theApp) {
       el("p", { className: "small" }, "Turn your screen brightness down too. It matters more than the color."),
       screenRow(),
     ),
+    panel("THEME", el("p", { className: "small" }, "Only changes this phone."), themeGroup, themeNote),
     panel(
       "LOGNET BOX",
       el("div", { className: "row" }, el("span", {}, "LED (off again after a restart)"), led),
@@ -97,6 +111,8 @@ export function render(theState) {
   nameButton.disabled = !connected;
   night.textContent = isNight() ? "On" : "Off";
   pressed(night, isNight());
+  for (const option of themeButtons) pressed(option, option.value === currentTheme());
+  themeNote.hidden = !isNight();
   for (const control of [led, ...tx]) control.disabled = !connected || !hub;
   if (!hub) return;
 

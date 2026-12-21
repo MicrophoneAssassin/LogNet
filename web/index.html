@@ -19,6 +19,7 @@
   <script>
     // Here rather than in app.js so a dark-adapted eye never sees a bright flash.
     document.body.classList.toggle("night-mode", localStorage.getItem("lognet.night") === "1");
+    document.body.dataset.theme = localStorage.getItem("lognet.theme") ?? "campfire";
   </script>
 
   <header>

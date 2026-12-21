@@ -1,4 +1,4 @@
-// What this phone remembers. Night Mode is kept separately, see index.html.
+// What this phone remembers. Night Mode and the theme are kept separately, see index.html.
 //
 // For the simulator: ?player=2 gives a second tab its own identity, since tabs
 // on the same address share local storage.
