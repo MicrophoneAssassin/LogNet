@@ -87,9 +87,12 @@ void checkSaves() {
   if (File in = saves.open("/starts", "r")) starts = in.parseInt();
   starts++;
   File out = saves.open("/starts", "w");
-  bool written = out && out.print(starts) > 0;
+  if (out) out.print(starts);
   out.close();
-  say("Saves: start number %ld %s", starts, written ? "OK" : "FAIL, could not write");
+  // Read it back, because a write may only fail once the file is closed.
+  long found = 0;
+  if (File in = saves.open("/starts", "r")) found = in.parseInt();
+  say("Saves: start number %ld %s", starts, found == starts ? "OK" : "FAIL, could not write");
 }
 
 uint32_t chipRandom(void*) { return esp_random(); }
@@ -117,6 +120,7 @@ void timeBots(Game& game) {
     moves++;
     delay(1);  // let the other tasks run
   }
+  if (!game.over()) return say("Bot %s: FAIL, not over after %d moves", game.id(), moves);
   say("Bot %s: %d moves, longest %lu us", game.id(), moves, static_cast<unsigned long>(longest));
 }
 
