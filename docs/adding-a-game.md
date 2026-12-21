@@ -6,7 +6,7 @@ Part of the [roadmap](../PLAN.md). The checklist for one game from [games.md](ga
 |---|---|
 | Four in a Row (`four_in_a_row`) | A board, open information, a search bot |
 | 45s (`forty_fives`) | Cards, hidden hands, several phases, a heuristic bot |
-| Cribbage (`cribbage`) | Cards, and both players choosing at once |
+| Cribbage (`cribbage`) | Cards, and both players choosing at once (see the open problem with this in [PLAN.md](../PLAN.md)) |
 | Tic-Tac-Toe (`tictactoe`) | Nothing more than a tiny board |
 
 If the game is under "Engine games" in [games.md](games.md), it also builds code that later games reuse; that section says what. Put the shared part in its own files next to `cards.h` in `core/games/` or `cards.js` in `web/games/`, and keep the game's own rules out of it. If it takes code from a finished game, move that game onto the shared version in the same commit, with its tests still passing. For any other game, check that section for shared code to reuse.

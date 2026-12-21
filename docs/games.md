@@ -127,7 +127,7 @@ Not scheduled yet. Scores are rough guesses, and effort goes past 5 because thes
 | ☐ | Dungeon | 2-4 | 8 | 5 | Part of Bobtown. A co-op party RPG with dice and lasting characters. Replaces the co-op expedition |
 | ☐ | Campfire whodunit | 2-4 | 5 | 4 | A generated mystery. Each phone gets different clues and witnesses, so players solve it by talking |
 
-Bobtown is a suite of three games sharing one world for the length of a trip. Its design and build order are in [bobtown.md](bobtown.md). The whodunit is separate and not designed yet.
+Bobtown is a suite of three games sharing one world for the length of a trip, tuned for a weekend. Each can be played alone, and the links between them are only bonuses. Its design and build order are in [bobtown.md](bobtown.md). The whodunit is separate and not designed yet.
 
 ## Dropped
 

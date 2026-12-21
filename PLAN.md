@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. Bobtown and four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -13,7 +13,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 - [docs/design.md](docs/design.md): decisions, architecture, protocol, hub screens and style.
 - [docs/45s-rules.md](docs/45s-rules.md): the Auction 45s house rules, required tests and interface.
 - [docs/hardware.md](docs/hardware.md): boards, pins, toolchain, board settings, power.
-- [docs/bobtown.md](docs/bobtown.md): Bobtown, three larger games sharing one world. Designed, not scheduled.
+- [docs/bobtown.md](docs/bobtown.md): Bobtown, three larger games sharing one world for a weekend trip. Designed, not scheduled.
 - [docs/utilities.md](docs/utilities.md): four camp utilities. Designed, not scheduled.
 - [docs/handhelds.md](docs/handhelds.md): candidate NES, SNES and GBA games for handheld netplay.
 
@@ -57,7 +57,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 ## Later
 
-- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md).
+- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md). The shared world and the shop come first, then a stop to play them.
 - Camp utilities: a campfire deck, sun and moon times, a star guide and a knot trainer. Design in [docs/utilities.md](docs/utilities.md).
 - Other games, listed in [docs/games.md](docs/games.md), and a turn indicator on the LED.
 - Check the 8-client Wi-Fi limit against a full table of 4 plus spectators.
@@ -70,6 +70,8 @@ The boards and the Wi-Fi password are needed for phase 4.
 - [ ] Wi-Fi password: Casey picks one before phase 4.
 - [ ] Which board LED pin is correct: check in phase 4.
 - [ ] Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
+- [ ] Cribbage: if both players throw to the crib at the same moment, the second throw can be rejected without a word, because the first one raised the table's version. Found by reading the code, not yet reproduced. Bobtown's dungeon needs the same fix.
+- [ ] Bobtown: how many people usually play, and who Bob is. See "Still open" in [docs/bobtown.md](docs/bobtown.md).
 - [ ] Real Ref content: Casey can edit `web/ref.html` any time.
 - [ ] RetroArch menu names on the netplay card: check them on the handhelds in phase 5.
 - [ ] GBA link play through gpSP: the wireless adapter works, but only with games that support it. Find out which. See [docs/handhelds.md](docs/handhelds.md).

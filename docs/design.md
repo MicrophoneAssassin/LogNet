@@ -51,7 +51,7 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is.
 
-The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap.
+The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap. It has no folders yet; [Bobtown](bobtown.md) and the [camp utilities](utilities.md) will each add one, and whichever is built first adds the support for them.
 
 - **Arcade:** game list, who's connected, and the netplay card.
 - **Notes:** shared checklist and scratchpad. Ticked items stay, with the name of who did them, until someone removes them. A full list refuses new items instead of dropping old ones. Removing and clearing are confirmed. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.

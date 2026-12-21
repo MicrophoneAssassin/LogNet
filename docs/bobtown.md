@@ -112,7 +112,7 @@ Starting a new trip lets whoever confirms it pick one trophy from that trip, suc
 
 ## Start menu
 
-`Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The Start menu has no folders today, so this adds them.
+`Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The Start menu has no folders today, so this adds them, unless the [camp utilities](utilities.md) are built first and already have.
 
 The dungeon's table must stay out of the Arcade list, but still show in the Task Manager and as "Your turn" on the taskbar.
 
