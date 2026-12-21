@@ -1,6 +1,6 @@
 [project]
 name = "lognet"
-version = "0.0.1"
+version = "0.0.2"
 description = "Build tools and PC simulator for LogNet"
 requires-python = ">=3.15"
 dependencies = [
