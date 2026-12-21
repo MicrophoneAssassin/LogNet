@@ -46,6 +46,25 @@ uvx --python 3.12 --from platformio==6.2.0 pio run -e board -t upload -t monitor
 3. Join the `LogNet` Wi-Fi on a phone and open `http://192.168.4.1`. Try Ping, then the LED buttons, and note which pin lights up.
 4. Pull the plug and start it again. The start number should go up by one.
 
+Press the board's reset button to see the results again. `Ctrl+C` leaves the monitor.
+
+| Line | Good result |
+|---|---|
+| Chip | ESP32-S3, 2 cores, 240 MHz |
+| Flash | 16 MB OK |
+| PSRAM | nearly 8 MB tested, 0 wrong words OK |
+| Saves | OK, and one higher after each restart |
+| Bot | one line for each of the six games, none with FAIL |
+| Stack never used | well above 0; note the number |
+| Wi-Fi | `LogNet, http://192.168.4.1` |
+
+If it goes wrong:
+
+- **No new port** in `uvx --from platformio==6.2.0 pio device list` after plugging in: try another cable, since some only charge, then look in Device Manager for a device without a driver. The driver depends on the board's USB chip, usually a CH343 or CP210x.
+- **The wrong port is used:** add `--upload-port COM7 --monitor-port COM7`, with the board's port.
+- **Upload can't connect:** hold `BOOT`, tap `RST`, let go of `BOOT`, and upload again.
+- **PSRAM not found:** check that the module is marked N16R8.
+
 ## Power
 
 Two unknowns need measuring: how much the board draws, and whether the Anker stays on at that draw.
