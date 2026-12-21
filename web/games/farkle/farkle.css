@@ -1,0 +1,16 @@
+.farkle { display: grid; gap: 10px; }
+.farkle-dice { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.farkle-dice button { display: grid; gap: 2px; min-width: 44px; min-height: 44px; padding: 3px; color: inherit; font: 10px/1 var(--mono); text-align: center; }
+.farkle-dice button:not(:disabled) { border-color: var(--accent); }
+.farkle-dice small { min-height: 10px; }
+.farkle-turn { margin: 0; font: 14px/1.3 var(--mono); }
+.farkle-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.farkle-actions button { flex: 1 1 120px; min-height: 44px; padding: 6px 14px; color: inherit; font: inherit; border-color: var(--accent); }
+.farkle-actions button:disabled { border-color: var(--border-hi); }
+.farkle-actions [hidden] { display: none; }
+.farkle-scores { width: 100%; border-collapse: collapse; font-size: 14px; }
+.farkle-scores th, .farkle-scores td { padding: 4px 6px; border: 1px solid var(--border-hi); }
+.farkle-scores th { font-family: var(--mono); font-size: 13px; font-weight: normal; text-align: left; overflow-wrap: anywhere; }
+.farkle-scores td { font: bold 14px/1 var(--mono); text-align: right; }
+.farkle-scores tr.on-turn th::before { content: "\25B6 "; }
+.farkle-note { margin: 0; font-size: 13px; opacity: 0.85; }

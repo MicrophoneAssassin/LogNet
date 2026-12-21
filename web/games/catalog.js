@@ -6,9 +6,10 @@
 //   render(root, room, connected, play)   draws the game; play(move) sends a move
 //   help         the rules, as HTML, shown under the table in a HELP box
 
+import * as farkle from "./farkle/farkle.js";
 import * as forty_fives from "./forty_fives/forty_fives.js";
 import * as four_in_a_row from "./four_in_a_row/four_in_a_row.js";
 import * as tictactoe from "./tictactoe/tictactoe.js";
 import * as yacht from "./yacht/yacht.js";
 
-export const games = { forty_fives, four_in_a_row, tictactoe, yacht };
+export const games = { farkle, forty_fives, four_in_a_row, tictactoe, yacht };
