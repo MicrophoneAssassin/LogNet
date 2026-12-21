@@ -56,11 +56,12 @@ All tests must pass with no compiler warnings.
 
 - `file` is an 8.3-style title such as `YACHT.EXE`.
 - Build the DOM once, then only update it in `render()`, as Four in a Row does. Link the CSS from the module.
-- Use the CSS variables from [web/style.css](../web/style.css) only. Players can pick a theme, some of them light, and Night Mode turns everything red, so tell players and pieces apart by shape or text, never by color alone.
+- Use the CSS variables from [web/style.css](../web/style.css) only. Players can pick a theme, some of them light, and Night Mode turns everything red, so tell players and pieces apart by shape or text, never by color alone. Card games are the exception, below.
 - Touch targets at least 44px. Check it fits at 375px wide without scrolling sideways.
 - Give buttons `aria-label`s that say what tapping does or what's in the cell.
 - **Help is required.** `help` is the full rules as an HTML string, shown in a HELP box under the table. Use `<h3>` headings (Goal, Playing, End or Scoring, plus whatever the game needs), short `<p>`s and `<ul>` lists, and a `<table>` only if it fits at 375px. Write for a person who has never played: how to win, what a turn is, how to do it on this page, how it ends and how it scores. Any house rule or variant this version uses goes in too. The rules in `core/` and the help must agree.
 - Dice and cards: draw them with `web/games/dice.js` and `web/games/cards.js`. The core's cards are in `core/games/cards.h`.
+- **Card games can have their own UI:** their own layout, colors and card style, instead of the theme's and `cards.js`'s. Keep the styles inside the game's own class so they don't leak into the hub. Night Mode still has to turn everything dark and red, and the rules here on contrast, shapes, touch targets, 375px, labels and help still apply.
 
 ## 5. Try it in the simulator
 

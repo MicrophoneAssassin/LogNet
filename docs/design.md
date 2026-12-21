@@ -62,6 +62,8 @@ The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then
 
 Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
 
+Card games can have their own UI inside the table window, rather than following the theme. Night Mode still applies to them. See "The page" in [adding-a-game.md](adding-a-game.md).
+
 ```css
 :root {
   --bg: #120e0a; --surface: #211912;
