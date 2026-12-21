@@ -1,6 +1,6 @@
 # LogNet roadmap
 
-An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats, but the games so far are all for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
+An offline arcade and camp utility hub, built mainly for two players. Tables seat up to 4, and bots can fill empty seats. Auction 45s, Yacht and Farkle play 2 to 4; the other games so far are for two. An ESP32-S3 in a 3D-printed case runs a Wi-Fi network and the games; phones connect with a browser, and handhelds join the Wi-Fi for emulator netplay. No internet or cell service is needed.
 
 Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Nine Men's Morris is next in the queue below. Phase 4 starts once the boards arrive. See [README.md](README.md) for how to run it.
 
@@ -48,7 +48,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 ## Later
 
 - Other games, ranked in [docs/games.md](docs/games.md), and a turn indicator on the LED.
-- The first real 3-4 player game. The core supports them and is tested with a small made-up game. Check the 8-client Wi-Fi limit against a full table plus spectators.
+- Check the 8-client Wi-Fi limit against a full table of 4 plus spectators.
 - Whether several tables can run at once. Currently one table per game.
 
 ## Still open
