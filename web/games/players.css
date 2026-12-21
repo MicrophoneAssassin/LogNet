@@ -1,0 +1,9 @@
+/* The strip for one player, on their side of the table. It takes its colors from
+   the game around it. */
+.strip { display: flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 2px solid transparent; border-radius: 18px; color: var(--text); background: var(--bg); }
+.strip.up { border-color: var(--accent); }
+.strip.up .name::before { content: "\25B6  "; }
+.strip > svg, .strip > i { flex: none; width: 22px; height: 22px; }
+.strip .name { flex: 1; min-width: 0; overflow: hidden; font-weight: bold; text-overflow: ellipsis; white-space: nowrap; }
+.strip .tag { flex: none; padding: 0 5px; border: 1px solid; border-radius: 4px; font: bold 11px/16px var(--mono); }
+.strip .total { flex: none; font: bold 22px/1 var(--mono); color: var(--accent); }

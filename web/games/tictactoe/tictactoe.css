@@ -1,4 +1,41 @@
-.ttt { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 0 auto; max-width: min(100%, 52vh); }
-.ttt button { aspect-ratio: 1; min-width: 44px; padding: 0; font: bold 56px/1 var(--mono); color: inherit; }
-.ttt button:not(:disabled) { border-color: var(--accent); }
-.ttt button.won { color: var(--bg); background: var(--accent); }
+/* Scratched in the dirt inside a ring of logs: crossed sticks against rings of
+   pebbles. */
+.ttt {
+  --bg: #1f1209; --text: #fff1d6; --accent: #ffcf5a;
+  --log: linear-gradient(#a8703f, #7a4a25 45%, #55300f); --log-edge: #2a1608;
+  --dirt: radial-gradient(circle at 20% 30%, #0003 0 2px, transparent 3px) 0 0 / 37px 41px,
+    radial-gradient(circle at 70% 60%, #fff2 0 1px, transparent 2px) 0 0 / 29px 31px,
+    radial-gradient(ellipse, #94693f, #6a4426);
+  --scratch: #f0d3a6; --groove: #3b2210;
+  --edge: #2a1608; --stick: #dda05c; --bark: #f3c98f; --stone: #dfe3e6; --shine: #fff;
+  --ember: radial-gradient(circle, #ff8a1f 0, #d9480f88 55%, transparent 72%);
+  display: grid;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 10px;
+  background: #33200f;
+}
+.night-mode .ttt {
+  --bg: #000; --text: #ff3b3b; --accent: #ff6b6b;
+  --log: #000; --log-edge: #6b1616; --dirt: #000;
+  --scratch: #a32525; --groove: #000;
+  --edge: #000; --stick: #ff3b3b; --bark: #ff3b3b; --stone: #ff3b3b; --shine: #ff3b3b;
+  --ember: #2c0909;
+  background: #000;
+}
+.ttt .logs { width: 100%; max-width: 52vh; margin: 0 auto; padding: 14px; border: 2px solid var(--log-edge); border-radius: 18px; background: var(--log); }
+.ttt .squares { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); border-radius: 8px; box-shadow: 0 0 0 2px var(--log-edge); background: var(--dirt); }
+.ttt .scratches { position: absolute; inset: 0; pointer-events: none; }
+.ttt button { display: grid; place-items: center; aspect-ratio: 1; min-width: 0; padding: 12%; border: 0; background: none; }
+.ttt button:not(:disabled)::after { content: ""; width: 14px; height: 14px; border: 2px dashed var(--scratch); border-radius: 50%; }
+/* The winning row glows like embers, and is boxed in case the glow can't be seen. */
+.ttt button.won { border: 3px solid var(--accent); border-radius: 14px; background: var(--ember); }
+.ttt svg { width: 100%; fill: none; stroke-linecap: round; }
+.ttt .strip svg { width: 26px; height: 26px; }
+.ttt .groove { stroke: var(--groove); }
+.ttt .scratch { stroke: var(--scratch); }
+.ttt .edge { stroke: var(--edge); }
+.ttt .stick { stroke: var(--stick); }
+.ttt .bark { stroke: var(--bark); }
+.ttt .stone { stroke: var(--stone); }
+.ttt .shine { stroke: var(--shine); }

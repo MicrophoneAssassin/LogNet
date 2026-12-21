@@ -1,8 +1,37 @@
-.c4 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin: 0 auto; max-width: min(100%, 60vh); }
-.c4 > button { display: grid; grid-template-rows: repeat(6, 1fr); gap: 4px; min-width: 44px; padding: 4px; }
-.c4 > button:not(:disabled) { border-color: var(--accent); }
-.c4 span { aspect-ratio: 1; border-radius: 50%; border: 2px dotted var(--border-hi); }
-.c4 .solid { border: 3px solid var(--accent); background: var(--accent); }
-.c4 .ring { border: 6px solid var(--text); }
-.c4 .last { outline: 2px solid var(--text); outline-offset: 1px; }
-.c4 .won { box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--accent); }
+/* The upright toy on a table: red discs against yellow rings, dropped in at the top. */
+.c4 {
+  --bg: #160a22; --text: #fff; --accent: #ffd23f;
+  --board: linear-gradient(100deg, #3f86f5, #2360cf 40%, #1b4aa8); --rim: #12357f; --lip: #6ea6ff; --hole: #1d0f2b;
+  --red: radial-gradient(circle, #ff5a4f 0 42%, #a8170f 44% 49%, #ee3a30 51%); --red-edge: #7d110c;
+  --yellow: #ffd23f; --yellow-edge: #a87400; --mark: #fff;
+  display: grid;
+  gap: 8px;
+  margin: 0 -10px;
+  padding: 10px;
+  background: linear-gradient(#3a1f4d, #2b1538 calc(100% - 92px), #a86c3e calc(100% - 92px), #7d4a25);
+}
+.night-mode .c4 {
+  --bg: #000; --text: #ff3b3b; --accent: #ff6b6b;
+  --board: #140404; --rim: #6b1616; --lip: #6b1616; --hole: #000;
+  --red: #ff3b3b; --red-edge: #ff3b3b; --yellow: #ff3b3b; --yellow-edge: #000; --mark: #ff6b6b;
+  background: #000;
+}
+.c4 .frame { position: relative; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); width: 100%; max-width: 60vh; margin: 0 auto 12px; padding: 0 4px 2px; border: solid var(--rim); border-width: 0 6px 10px; border-radius: 12px 12px 4px 4px; box-shadow: inset 0 2px 0 var(--lip); background: var(--board); }
+/* The two feet it stands on. */
+.c4 .frame::before, .c4 .frame::after { content: ""; position: absolute; bottom: -20px; width: 58px; height: 12px; border-radius: 8px 8px 2px 2px; background: var(--rim); }
+.c4 .frame::before { left: -10px; }
+.c4 .frame::after { right: -10px; }
+.c4 button { display: grid; grid-template-rows: 22px; gap: 5px; min-width: 0; padding: 0 3px 4px; border: 0; background: none; overflow: hidden; }
+/* An arrow over each column that can take a disc. */
+.c4 button::before { content: ""; align-self: center; justify-self: center; }
+.c4 button:not(:disabled)::before { border: solid transparent; border-width: 11px 9px 0; border-top-color: var(--accent); }
+.c4 button:active:not(:disabled) { background: var(--rim); }
+.c4 .frame span { aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 4px 3px #0008, 0 1px 0 var(--lip); background: var(--hole); }
+.c4 .frame .solid, .c4 i.solid { border: 2px solid var(--red-edge); border-radius: 50%; box-shadow: none; background: var(--red); }
+.c4 .frame .ring, .c4 i.ring { border: 9px solid var(--yellow); border-radius: 50%; box-shadow: inset 0 0 0 2px var(--yellow-edge), 0 0 0 1px var(--yellow-edge); background: var(--hole); }
+.c4 i.ring { border-width: 6px; }
+.c4 .frame .last { outline: 2px solid var(--mark); animation: c4-drop 0.3s ease-in; }
+.c4 .frame .won { box-shadow: inset 0 0 0 3px var(--hole), 0 0 0 3px var(--mark); }
+.night-mode .c4 .frame span:not(.solid, .ring) { border: 1px dotted #a32525; box-shadow: none; }
+@keyframes c4-drop { from { transform: translateY(calc(var(--fall) * -110%)); } }
+@media (prefers-reduced-motion: reduce) { .c4 .frame .last { animation: none; } }
