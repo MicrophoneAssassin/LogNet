@@ -79,6 +79,7 @@ Every save rewrites its whole file, and writing flash can hold up the board, so 
 - A cast is not saved until it is over. A power cut loses the bite but not the bait.
 - A power cut between two files may lose a journal line, never goods or money. A new trip changes several files, so it saves what it is up to in `world` first and finishes after a restart.
 - Each save carries its own format number, and an older format must still load. An update halfway through a trip can't cost anyone their camp.
+- Saves hold places in lists, such as fish 3 or quest 5. So never reorder or remove an entry of a list in `core/world`, or a dungeon class: only add at the end. `test/test_saves` checks this, and that real saves in `test/saves` still load. Add a folder there for each release that people play: copy one simulator or board trip's files, with made-up tokens and names.
 - A `world` that can't be read, such as one from newer firmware, is left alone. Bobtown stays shut until firmware that can read it is back, or someone chooses "Set aside" in Config, which copies it to `world_bad` and starts a new trip. Any other save that can't be read is copied to `<name>_bad` before it is written over.
 
 ### Catching up
