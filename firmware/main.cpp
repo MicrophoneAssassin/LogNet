@@ -13,6 +13,8 @@
 #include <WiFi.h>
 #include <esp_partition.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <deque>
@@ -199,23 +201,55 @@ void handle(const Event& event) {
 // --- Web pages -------------------------------------------------------------------
 
 // Shown by the sign-in popup that phones open on joining. The popup is a limited
-// browser with its own storage, so the hub itself shouldn't run there.
+// browser with its own storage, so the hub itself shouldn't run there. iPhones
+// turn the address into a link that opens in the popup, so it can't be tapped.
 constexpr char kPortal[] = R"(<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>LogNet</title>
-<style>body{font:18px/1.5 monospace;margin:2em;background:#120e0a;color:#ffe4b5}b{color:#ffb000}</style>
+<style>body{font:18px/1.5 monospace;margin:2em;background:#120e0a;color:#ffe4b5}b{color:#ffb000;pointer-events:none}</style>
 <h1>LogNet</h1>
-<p>You're on the LogNet Wi-Fi. Close this window, and stay connected if your phone says there is no internet.</p>
+<p>You're on the LogNet Wi-Fi. Close this window (on an iPhone, tap Done), and stay connected if your phone says there is no internet.</p>
 <p>Then open your browser and go to:<br><b>http://192.168.4.1</b></p>
 )";
+
+// What Apple's own check page says. An iPhone that reads it lets the popup close
+// without a warning that there is no internet.
+constexpr char kAppleOnline[] = "<HTML><HEAD><TITLE>Success</TITLE></HEAD><BODY>Success</BODY></HTML>";
+
+// Which phone has each address, and whether it has seen the page above.
+struct Guest {
+  std::array<uint8_t, 6> mac{};
+  bool welcomed = false;
+};
+std::mutex guestsLock;  // guards guests
+std::map<uint32_t, Guest> guests;
+
+void onJoin(WiFiEvent_t, WiFiEventInfo_t info) {
+  std::array<uint8_t, 6> mac;
+  std::copy_n(info.wifi_ap_staipassigned.mac, mac.size(), mac.begin());
+  std::lock_guard<std::mutex> guard(guestsLock);
+  Guest& guest = guests[info.wifi_ap_staipassigned.ip.addr];
+  if (guest.mac != mac) guest = {mac, false};  // the address went to another phone
+}
+
+// An iPhone checks for internet when it joins, and again once the popup has
+// loaded. The popup itself always gets the page, and the check passes after that.
+const char* portalFor(AsyncWebServerRequest* request) {
+  bool check = request->header("User-Agent").startsWith("CaptiveNetworkSupport");
+  std::lock_guard<std::mutex> guard(guestsLock);
+  Guest& guest = guests[static_cast<uint32_t>(request->client()->remoteIP())];
+  if (check) return guest.welcomed ? kAppleOnline : kPortal;
+  guest.welcomed = true;
+  return kPortal;
+}
 
 void onPage(AsyncWebServerRequest* request) {
   String asked = request->host();
   if (int port = asked.indexOf(':'); port >= 0) asked.remove(port);
   if (asked.equalsIgnoreCase("lognet.local")) return request->redirect("http://" + address + "/");
   if (asked != address) {
-    AsyncWebServerResponse* response = request->beginResponse(200, "text/html", kPortal);
+    AsyncWebServerResponse* response = request->beginResponse(200, "text/html", portalFor(request));
     response->addHeader("Cache-Control", "no-store");
     return request->send(response);
   }
@@ -289,6 +323,7 @@ void startStorage() {
 }
 
 void startWifi() {
+  WiFi.onEvent(onJoin, ARDUINO_EVENT_WIFI_AP_STAIPASSIGNED);
   size_t length = strlen(kWifiPassword);
   if (length != 0 && (length < 8 || length > 63)) return say("Wi-Fi: FAIL, the password must have 8 to 63 characters");
   if (!WiFi.softAP("LogNet", kWifiPassword, 1, false, kMaxClients)) return say("Wi-Fi: FAIL, could not start");

@@ -10,7 +10,7 @@ Part of the [roadmap](../PLAN.md).
 | Game logic | Plain C++ with no Arduino code | The same rules run in tests, the simulator and the firmware |
 | Authority | Server holds all state; clients get only their own view | Keeps hidden cards hidden |
 | Main address | `http://192.168.4.1`; `lognet.local` redirects to it | `.local` can be unreliable, and browser storage is separate per address |
-| Captive portal | Small page saying "open LogNet in your browser" | The sign-in popup is a limited browser and can close on app switch |
+| Captive portal | Small page saying "open LogNet in your browser". Once an iPhone has shown it, its internet check passes | The sign-in popup is a limited browser and can close on app switch. Without the pass, closing it warns that there is no internet |
 | Service worker | None | Needs HTTPS or loopback. Use HTTP caching with versioned asset URLs |
 | Home screen | Manifest, icon and Apple meta tags; full-screen button on Android | Gets most of the PWA feel over plain HTTP |
 | Saving | Snapshot to LittleFS after each move or hand | PSRAM is lost when power drops |
