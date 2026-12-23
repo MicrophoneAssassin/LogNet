@@ -1,7 +1,7 @@
 """Play games in a hidden browser and look for trouble.
 
     uv run python tools/try_games.py              every game
-    uv run python tools/try_games.py cribbage     only these; Bobtown's are "shop" and "journal"
+    uv run python tools/try_games.py cribbage     only these; Bobtown's are "shop", "camp" and "journal"
 
 Each game is played to the end twice, against a bot and between two tabs, by
 pressing random buttons at phone size. Two random players can take forever, so
@@ -34,10 +34,10 @@ WIDTH, HEIGHT = 375, 812
 SPEED = 20
 WIDTHS = [320, 430, 560]  # other screens each game has to fit: small phone, big phone, the widest the hub gets
 SIZE_LIMIT = 32 * 1024  # bytes for one game's page, as the board stores and serves them all
-TOWN = ["shop", "journal"]  # Bobtown's pages, in web/world
-TOWN_SIZE_LIMIT = 80 * 1024  # for each, with what they share
+TOWN = ["shop", "camp", "journal"]  # Bobtown's pages, in web/world
+TOWN_SIZE_LIMIT = 128 * 1024  # for each, with what they share
 TOWN_SPEED = 5  # slower, as a cast is lost after a while
-TOWN_ROUNDS = {"shop": 24, "journal": 8}  # of presses, a second each
+TOWN_ROUNDS = {"shop": 24, "camp": 24, "journal": 8}  # of presses, a second each
 TOWN_SKIP = 4  # rounds between skips. More often, and no cast would last
 TOWN_HOURS = 6  # for each skip
 TIME_LIMIT = 60  # seconds for one playthrough
@@ -294,14 +294,19 @@ async def visit(http, browser, page, folder):
             lines = await tabs[0].run("return document.querySelector('.bob-log').innerText")
             trouble.update(f'the journal never says "{word}"' for word in (" landed a ", "The shop sold ") if word not in lines)
             await tabs[0].run("location.hash = '#shop'; await new Promise((done) => setTimeout(done, 300))")
+        if page == "camp":
+            await tabs[0].run("location.hash = '#journal'; await new Promise((done) => setTimeout(done, 800))")
+            lines = await tabs[0].run("return document.querySelector('.bob-log').innerText")
+            trouble.update(f'the journal never says "{word}"' for word in ("camper came back", "is built") if word not in lines)
+            await tabs[0].run("location.hash = '#camp'; await new Promise((done) => setTimeout(done, 300))")
         await tabs[0].run("document.querySelector('#ask').close(); document.querySelector('.bob-away button')?.click()")
         # Behind another tab, a page that moves takes seconds to draw a picture of.
         await tabs[0].call("Page.bringToFront")
         # Each part of the page by day or night, whichever it is, then in Night Mode.
-        parts = ["#shop", "#shop/counter", "#shop/book"] if page == "shop" else ["#journal"]
+        parts = ["#shop", "#shop/counter", "#shop/book"] if page == "shop" else [f"#{page}"] * (2 if page == "camp" else 1)
         for night in (False, True):
-            for part in parts:
-                await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); location.hash = '{part}'; await new Promise((done) => setTimeout(done, 300)); document.querySelector('main').scrollTop = {0 if part == parts[0] else 200}")
+            for number, part in enumerate(parts):
+                await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); location.hash = '{part}'; await new Promise((done) => setTimeout(done, 300)); document.querySelector('main').scrollTop = {0 if number == 0 else 500}")
                 pictures.append(await tabs[0].picture())
         if page != "journal":
             help_box = await tabs[0].run(HELP)

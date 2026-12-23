@@ -11,10 +11,16 @@
 #include "world/fish.h"
 #include "world/weather.h"
 
+constexpr int kMeals = 6;
+
 // Shared by all of Bobtown.
 struct Stores {
   int money = 0;
   std::array<int, kFish> fish{};  // in the cooler, not on the shop's shelf
+  int wood = 0;
+  int food = 0;
+  std::array<int, kMeals> meals{};
+  bool carpentry = false;  // the camp's workshop is built; the camp keeps this
 };
 
 // What an action or a step has to tell. Journal lines last; news is shown once,
@@ -61,6 +67,11 @@ class Shop {
   int level(Gear gear) const { return levels_[gear]; }
   static int maxLevel(Gear gear);
   int upgradePrice(Gear gear) const;  // 0 at the top level
+  // How much of that the camp's wood pays, a dollar each.
+  int upgradeWood(Gear gear, const Stores& stores) const;
+  void addBait(int bait, int count);  // worms never need any
+  // The biggest of each fish landed: {"title":"14.2 lb pike","names":"Ann"}.
+  void describeRecords(JsonArray out) const;
   int room() const;                   // in the stockroom
   int held(const Stores& stores) const;
 

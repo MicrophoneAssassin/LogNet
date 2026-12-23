@@ -30,6 +30,7 @@ const SCREENS = {
   game: { screen: table }, // #game/tictactoe
   // `again` is new for each try, as browsers remember a file that failed.
   shop: { load: (again) => import(`./world/shop.js${again}`), label: "Tackle Shop", title: "TACKLE.EXE", folder: "Bobtown" },
+  camp: { load: (again) => import(`./world/camp.js${again}`), label: "Camp", title: "CAMP.EXE", folder: "Bobtown" },
   journal: { load: (again) => import(`./world/journal.js${again}`), label: "Journal", title: "JOURNAL.LOG", folder: "Bobtown" },
 };
 
@@ -41,13 +42,23 @@ const ERRORS = {
   list_full: "The checklist is full. Remove some ticked items first.",
   no_money: "There isn't enough money in the till.",
   no_bait: "That bait has run out.",
-  no_fish: "Someone just used one of those fish.",
+  no_fish: "There aren't enough of those fish.",
   order_gone: "That order is gone. Someone may have just filled it.",
   enough: "The bait box is full.",
+  no_wood: "There isn't enough wood.",
+  no_food: "There isn't enough food.",
+  busy: "Your camper is already on a job.",
+  built: "That is already built.",
+  camp_full: "Every camper's spot is taken.",
+  meals_full: "There's no room for more of that meal.",
+  storage_full: "The food store is full.",
+  event_gone: "Too late, that has passed.",
+  cannot_afford: "There isn't enough for that.",
+  not_saved: "That could not be saved, so nothing changed.",
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, cast: null, catch: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, camp: null, trip: null, cast: null, catch: null };
 const roots = new Map();
 let connection = null;
 let current = null;
@@ -149,6 +160,8 @@ function onMessage(message) {
   } else if (message.t === "news") {
     toast(message.text);
   } else if (message.t in state) {
+    // What was known of the last trip's shop and camp no longer holds.
+    if (message.t === "world" && state.world && message.trip !== state.world.trip) state.shop = state.camp = null;
     // A late view of a table we have already left for another.
     if (message.t === "room" && state.room && message.game !== state.room.game) return;
     state[message.t] = message;

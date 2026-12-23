@@ -1,0 +1,62 @@
+/* The camp: a clearing in the pines, then boards of wood and paper. Colors are
+   in town.css. */
+
+/* The clearing. A building is a staked plot until it is started, a frame while it
+   goes up, then itself. */
+.camp-scene { margin-top: -1px; background: var(--hill); }
+.camp-plot, .camp-frame { fill: none; stroke: var(--paper); stroke-width: 1.5; stroke-dasharray: 4 4; }
+.camp-frame { stroke: var(--plank); stroke-width: 4; stroke-dasharray: none; }
+.camp-frame, .camp-built { display: none; }
+.started .camp-frame, .built .camp-built { display: inline; }
+.started .camp-plot, .built .camp-plot { display: none; }
+.camp-flame { transform-origin: 180px 128px; }
+.night-mode .camp-plot { stroke: var(--text); }
+
+.camp-card, .camp-event { margin: 14px 10px 0; padding: 12px; border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: 0 3px 8px #0006; }
+.camp-card h2, .camp-event h2 { width: fit-content; margin-bottom: 10px; padding: 1px 10px; border-radius: 5px; font-size: 18px; color: var(--beam-text); background: var(--beam); }
+.camp-card h3 { margin: 12px 0 0; }
+.camp-note, .camp-job { margin: 8px 0 4px; font-size: 14px; }
+.camp-job { font-weight: bold; }
+.camp-card b { font-family: var(--sign); }
+
+/* Something that wants an answer is a note with a bright edge. */
+.camp-event { border: 4px solid var(--go); background: var(--bg); }
+.camp-event p { margin: 0 0 10px; font: 18px/1.35 var(--sign); }
+.camp-answers { display: flex; gap: 8px; margin-bottom: 8px; }
+.camp-answers button { flex: 1 1 0; min-width: 0; min-height: 56px; padding: 4px; }
+
+.camp-crew { display: grid; gap: 8px; }
+.camp-crew li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 8px; padding: 8px 10px; border-radius: 8px; background: var(--bg); }
+.camp-crew small { grid-column: 1; }
+.camp-crew button { grid-column: 2; grid-row: 1 / 3; min-height: 44px; }
+.camp-crew .ready { outline: 3px solid var(--lamp); }
+.bob .camp-collect { width: 100%; min-height: 52px; margin-top: 10px; border-color: var(--go-edge); color: var(--go-text); background: var(--go); box-shadow: 0 3px 0 var(--go-edge); }
+
+.camp-lengths { display: flex; gap: 6px; }
+.camp-lengths button { flex: 1 1 0; min-width: 0; min-height: 52px; padding: 4px 2px; }
+.camp-lengths small { font-weight: normal; }
+
+.camp-meter { display: grid; grid-template-columns: 1fr auto; margin-top: 6px; }
+.camp-meter > div, .camp-progress { grid-column: 1 / -1; overflow: hidden; height: 14px; border: 2px solid var(--beam-dark); border-radius: 8px; background: var(--bg); }
+.camp-meter i, .camp-progress i { display: block; height: 100%; background: var(--leaf); }
+.camp-meter:first-of-type i { background: var(--wood); }
+.night-mode :is(.camp-meter, .camp-progress) i { background: #6b1616 !important; }
+
+.camp-builds { display: grid; gap: 8px; }
+.camp-builds li { display: grid; gap: 4px; padding: 10px; border-radius: 8px; background: var(--bg); }
+.camp-builds b { font-size: 17px; }
+.camp-builds .built { border-left: 6px solid var(--leaf); }
+.camp-done { font-weight: bold; color: var(--accent); }
+
+.camp-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-hi); }
+.camp-list li > span:not(.fish, .bob-icon) { flex: 1 1 0; min-width: 0; }
+.camp-list b { display: block; }
+.camp-list .fish { width: 56px; }
+.camp-list button { min-width: 76px; min-height: 44px; }
+.camp-shelf { border: 5px solid var(--wood); }
+.camp-shelf .bob-icon { color: var(--accent); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .camp-flame { animation: camp-flicker 0.5s ease-in-out infinite alternate; }
+}
+@keyframes camp-flicker { to { transform: scale(0.88, 1.12); } }

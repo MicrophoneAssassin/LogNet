@@ -37,9 +37,12 @@
 //   {"t":"status"}                               ask how the board is doing
 //   {"t":"follow","page":"shop"}                 show a page of Bobtown and follow
 //        it; "" stops. "since":{"trip":..,"minute":..} is what this phone saw
-//        last, and "before":120 asks the journal for older entries
+//        last, "before":120 asks the journal for older entries, and "past":1 for
+//        an earlier trip's
 //   {"t":"do","do":"cast",...}                   act in Bobtown; see act() in
-//        world/shop.cpp
+//        world/shop.cpp and world/camp.cpp
+//   {"t":"trip"}                                 ask what a new trip can keep
+//   {"t":"newtrip","trip":..,"trophy":0,"date":"2026-12-23"}
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad
@@ -49,6 +52,8 @@
 //   "world"     Bobtown's time and weather, for phones on any of its pages
 //   "shop"      the whole tackle shop, for phones on that page
 //   "journal"   one page of its journal, for phones on that page
+//   "camp"      the whole camp, for phones on that page
+//   "trip"      the trip and its trophies; only sent when asked for
 //   "cast", "catch"   for one player: the line is out, and how it ended
 //   "news"      one line to show for a moment, such as a new record
 //   "away"      what happened since "since", if that was a while ago
@@ -73,6 +78,7 @@ class Hub {
     Room* room = nullptr;
     std::string page;  // of Bobtown, or empty
     uint32_t before = 0;  // where its page of the journal ends; 0 is the newest
+    int past = 0;  // 1 + the earlier trip its journal shows, or 0
     int64_t phoneMs = 0;  // its clock at the last hello, or 0 if it didn't say
     uint32_t helloAt = 0;
   };
@@ -86,6 +92,9 @@ class Hub {
   bool notesMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
   void follow(uint32_t id, Client& client, JsonObjectConst in);
   void actInWorld(uint32_t id, const Client& client, JsonObjectConst in);
+  void newTrip(uint32_t id, const Client& client, JsonObjectConst in);
+  void sendTrip(uint32_t id);
+  void timePhones();
   bool roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
 
   void send(uint32_t id, const JsonDocument& doc);

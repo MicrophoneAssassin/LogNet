@@ -11,7 +11,7 @@ const DAY = 65 * MINUTE;
 const NIGHT = 35 * MINUTE;
 
 // The places that exist so far. The first three are parts of one page.
-const PLACES = [["lake", "#shop", "Lake"], ["shop", "#shop/counter", "Shop"], ["book", "#shop/book", "Book"], ["journal", "#journal", "Journal"]];
+const PLACES = [["lake", "#shop", "Lake"], ["shop", "#shop/counter", "Shop"], ["book", "#shop/book", "Book"], ["camp", "#camp", "Camp"], ["journal", "#journal", "Journal"]];
 
 // Adds a page's styles, and waits so that it is never seen without them.
 export function style(file) {
@@ -28,6 +28,9 @@ const length = (minutes) => {
   return hours ? `${hours} h${minutes % 60 ? ` ${minutes % 60} min` : ""}` : `${minutes} min`;
 };
 export { length as duration };
+
+// "2026-12-23", as a trip's end is saved, the way this phone writes dates.
+export const tripDate = (date) => new Date(`${date}T12:00`).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" });
 
 // --- What this phone saw last, for "While you were away" ---------------------
 
@@ -83,8 +86,19 @@ export function townTop(root) {
   sky.append(el("div", { className: "bob-board" }, el("p", {}, when, next), el("p", {}, weather, later), money));
 
   const signs = PLACES.map(([id, href, label]) => el("a", { href }, picture("bob-icon", "0 0 24 24", SIGNS[id]), el("span", {}, label)));
-  const ready = el("small", { hidden: true });
-  signs[1].append(ready);
+  // A number on a sign says something is waiting there.
+  const badge = (id, label) => {
+    const index = PLACES.findIndex(([place]) => place === id);
+    const mark = el("small", { hidden: true });
+    signs[index].append(mark);
+    return (count) => {
+      mark.hidden = !count;
+      mark.textContent = count;
+      signs[index].setAttribute("aria-label", count ? `${PLACES[index][2]}, ${label}: ${count}` : PLACES[index][2]);
+    };
+  };
+  const orders = badge("shop", "orders ready");
+  const atCamp = badge("camp", "waiting for you");
   const nav = el("nav", { className: "bob-signs" }, ...signs);
   nav.setAttribute("aria-label", "Bobtown");
 
@@ -112,10 +126,8 @@ export function townTop(root) {
       if (sign.hash === (location.hash || "#shop")) sign.setAttribute("aria-current", "page");
       else sign.removeAttribute("aria-current");
     }
-    const filled = state.shop?.orders.filter(({ have, count }) => have >= count).length;
-    ready.hidden = !filled;
-    ready.textContent = filled;
-    signs[1].setAttribute("aria-label", filled ? `Shop, orders ready: ${filled}` : "Shop");
+    orders(state.shop?.orders.filter(({ have, count }) => have >= count).length);
+    atCamp(state.camp && state.camp.ready + (state.camp.event ? 1 : 0));
     if (state.world && state.world !== world) {
       world = state.world;
       arrived = performance.now();

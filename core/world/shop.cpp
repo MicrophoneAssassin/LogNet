@@ -84,6 +84,23 @@ int Shop::upgradePrice(Gear gear) const {
   return levels_[gear] < maxLevel(gear) ? kPrices[gear][levels_[gear]] : 0;
 }
 
+int Shop::upgradeWood(Gear gear, const Stores& stores) const {
+  return stores.carpentry ? std::min(stores.wood, upgradePrice(gear) / 4) : 0;
+}
+
+void Shop::addBait(int bait, int count) {
+  if (bait != kWorm) bait_[bait] = std::min(kMaxBait, bait_[bait] + count);
+}
+
+void Shop::describeRecords(JsonArray out) const {
+  for (int i = 0; i < kFish; i++) {
+    if (records_[i].weight == 0) continue;
+    JsonObject entry = out.add<JsonObject>();
+    entry["title"] = pounds(records_[i].weight) + " " + kLake[i].name;
+    entry["names"] = records_[i].name;
+  }
+}
+
 int Shop::room() const { return kRoom[levels_[kStockroom]]; }
 
 int Shop::held(const Stores& stores) const {
@@ -150,9 +167,11 @@ const char* Shop::act(const Player& player, JsonObjectConst in, const Moment& no
     int wanted = in["level"];
     if (wanted <= levels_[gear]) return nullptr;
     if (wanted != levels_[gear] + 1 || wanted > maxLevel(gear)) return "bad_message";
-    int price = upgradePrice(gear);
+    int wood = upgradeWood(gear, stores);
+    int price = upgradePrice(gear) - wood;
     if (stores.money < price) return "no_money";
     stores.money -= price;
+    stores.wood -= wood;
     levels_[gear] = wanted;
     std::string line = player.name + " bought " + kGearNames[gear][wanted] + " for $" + std::to_string(price) + ".";
     report.journal.push_back(line);
@@ -365,7 +384,9 @@ void Shop::describe(const std::string& token, const Stores& stores, JsonObject o
     JsonObject entry = gears.add<JsonObject>();
     entry["level"] = levels_[i];
     if (int price = upgradePrice(gear)) {
-      entry["price"] = price;
+      int wood = upgradeWood(gear, stores);
+      entry["price"] = price - wood;
+      if (wood) entry["wood"] = wood;
       entry["next"] = kGearNames[i][levels_[i] + 1];
     }
   }

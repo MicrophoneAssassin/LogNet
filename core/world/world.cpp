@@ -8,9 +8,10 @@ constexpr uint32_t kAwayMinutes = 20;
 
 }  // namespace
 
-World::World(Host& host) : host_(host), file_(host, "world"), journal_(host) {}
+World::World(Host& host) : host_(host), file_(host, "world"), journal_(host), history_(host) {}
 
 void World::load() {
+  history_.load();
   file_.read([this](JsonObjectConst in) {
     if (!in["seed"].is<uint32_t>() || in["seed"] == 0u || !in["steps"].is<uint32_t>()) return false;
     if (!in["money"].is<int>() || !in["fish"].is<JsonArrayConst>() || !shop_.restore(in["shop"])) return false;
@@ -19,20 +20,36 @@ void World::load() {
     steps_ = in["steps"];
     stores_.money = in["money"];
     for (size_t i = 0; i < stores_.fish.size(); i++) stores_.fish[i] = in["fish"][i] | 0;
+    // A trip from before there was a camp gets a new one.
+    if (in["camp"].isNull() || !camp_.restore(in["camp"], stores_)) {
+      camp_.start(stores_);
+    } else {
+      stores_.wood = in["wood"] | 0;
+      stores_.food = in["food"] | 0;
+      for (size_t i = 0; i < stores_.meals.size(); i++) stores_.meals[i] = in["meals"][i] | 0;
+    }
+    trips_ = in["trips"] | 0u;
+    JsonObjectConst ending = in["ending"];
+    ending_ = {ending["next"] | 0u, ending["title"] | "", ending["names"] | "", ending["date"] | ""};
     return true;
   });
   if (!started()) return;
   journal_.load(seed_);
+  if (ending_.next) finishTrip();  // the power went during a new trip
   shownTurn_ = nextTurn(minute());
 }
 
-void World::start() {
-  seed_ = host_.random() | 1;
+void World::start() { startTrip(host_.random() | 1); }
+
+void World::startTrip(uint32_t seed) {
+  seed_ = seed;
+  ending_ = Ending();
   steps_ = 0;
   clock_.start(host_.nowMs());
   shownTurn_ = nextTurn(0);
   stores_ = Stores();
   shop_.start(0);
+  camp_.start(stores_);
   journal_.start(seed_);
   journal_.add(0, "The trip began.");
   save();
@@ -44,7 +61,8 @@ bool World::phone(const std::string& token, int64_t phoneMs) {
   int64_t before = clock_.ms();
   if (!clock_.phone(token, phoneMs)) return false;
   // Nobody was there while the power was off.
-  if (!catchUp(false)) save();
+  bool stepped = catchUp(false);
+  if (!settle() && !stepped) save();
   return clock_.ms() != before;
 }
 
@@ -52,10 +70,20 @@ bool World::tick(bool present) {
   if (!started()) return false;
   clock_.advance(host_.nowMs());
   bool stepped = catchUp(present);
+  bool finished = settle();
   uint32_t turn = nextTurn(minute());
   bool turned = turn != shownTurn_;
   shownTurn_ = turn;
-  return stepped || turned;
+  return stepped || finished || turned;
+}
+
+// Camp jobs finish on their own minute, not only at a step.
+bool World::settle() {
+  Report report;
+  if (!camp_.settle(minute(), stores_, report)) return false;
+  write(minute(), report);
+  save();
+  return true;
 }
 
 bool World::catchUp(bool present) {
@@ -70,6 +98,7 @@ void World::step(uint32_t number, bool present) {
   Moment now = momentAt(seed_, (number - 1) * kStepMinutes);
   Report report;
   shop_.step(seed_, number, now, present, stores_, report);
+  camp_.step(seed_, number, now, stores_, shop_, report);
   write(number * kStepMinutes, report);
 }
 
@@ -80,9 +109,13 @@ void World::write(uint32_t minute, Report& report) {
 }
 
 const char* World::act(const Shop::Player& player, JsonObjectConst in, JsonObject reply) {
+  settle();
   Report report;
-  const char* refused = shop_.act(player, in, momentAt(seed_, minute()), host_.nowMs(),
-                                  [this] { return host_.random(); }, stores_, report, reply);
+  Moment now = momentAt(seed_, minute());
+  const char* refused =
+      Camp::handles(in["do"] | "")
+          ? camp_.act(player, in, now, seed_, stores_, shop_, report)
+          : shop_.act(player, in, now, host_.nowMs(), [this] { return host_.random(); }, stores_, report, reply);
   if (refused) return refused;
   write(minute(), report);
   // A line in the water isn't saved until it is over.
@@ -106,8 +139,66 @@ void World::save() {
   for (int count : stores_.fish) fish.add(count);
   shop_.save(doc["shop"].to<JsonObject>());
   clock_.save(doc["clock"].to<JsonObject>());
+  doc["wood"] = stores_.wood;
+  doc["food"] = stores_.food;
+  JsonArray meals = doc["meals"].to<JsonArray>();
+  for (int count : stores_.meals) meals.add(count);
+  camp_.save(doc["camp"].to<JsonObject>());
+  doc["trips"] = trips_;
+  if (ending_.next) {
+    JsonObject ending = doc["ending"].to<JsonObject>();
+    ending["next"] = ending_.next;
+    ending["title"] = ending_.title;
+    ending["names"] = ending_.names;
+    ending["date"] = ending_.date;
+  }
   file_.write(doc);
-  journal_.save();
+  if (file_.ok()) journal_.save();
+}
+
+void World::describeTrophies(const std::string& starter, JsonArray out) const {
+  JsonObject trip = out.add<JsonObject>();
+  std::string names = camp_.names();
+  trip["title"] = "A trip to Bobtown";
+  trip["names"] = names.empty() ? starter : names;
+  shop_.describeRecords(out);
+  camp_.describeTrophies(out);
+}
+
+// What is ending is saved first, so a power cut can't lose the old trip halfway.
+const char* World::newTrip(const std::string& name, JsonObjectConst in) {
+  if (!started() || !in["trip"].is<uint32_t>() || !in["trophy"].is<int>()) return "bad_message";
+  if (in["trip"] != seed_) return nullptr;  // someone else already did
+  std::string date = in["date"] | "";
+  if (date.size() != 10 || date.find_first_not_of("0123456789-") != std::string::npos) return "bad_message";
+  JsonDocument doc;
+  describeTrophies(name, doc.to<JsonArray>());
+  int pick = in["trophy"];
+  if (pick < 0 || pick >= static_cast<int>(doc.size())) return "bad_message";
+
+  uint32_t next = host_.random() | 1;
+  if (next == seed_) next ^= 2;
+  ending_ = {next, doc[pick]["title"].as<std::string>(), doc[pick]["names"].as<std::string>(), date};
+  save();
+  if (!file_.ok() || !finishTrip()) {
+    ending_ = Ending();
+    save();
+    return "not_saved";
+  }
+  news_.push_back(name + " started a new trip.");
+  return nullptr;
+}
+
+bool World::finishTrip() {
+  if (!history_.shelve({seed_, ending_.title, ending_.names, ending_.date})) return false;
+  JsonDocument past;
+  past["date"] = ending_.date;
+  journal_.describeAll(past["list"].to<JsonArray>());
+  shop_.describeRecords(past["records"].to<JsonArray>());
+  if (!history_.archive(trips_, past)) return false;
+  trips_++;
+  startTrip(ending_.next);
+  return true;
 }
 
 void World::describe(JsonObject out) const {
@@ -126,6 +217,32 @@ void World::describe(JsonObject out) const {
 
 void World::describeShop(const std::string& token, JsonObject out) const {
   shop_.describe(token, stores_, out);
+}
+
+void World::describeCamp(const std::string& token, JsonObject out) const {
+  camp_.describe(token, momentAt(seed_, minute()), stores_, out);
+  history_.describeShelf(out["shelf"].to<JsonArray>());
+}
+
+void World::describeJournal(uint32_t before, int past, JsonObject out) {
+  journal_.describe(before, out);
+  history_.describeIndex(out["trips"].to<JsonArray>());
+  if (past <= 0) return;
+  JsonDocument old;
+  history_.describeTrip(past - 1, old.to<JsonObject>());
+  if (old["list"].isNull()) return;  // it has made way for a newer one
+  out["past"] = past - 1;
+  out["list"] = old["list"];
+  out["records"] = old["records"];
+  out["older"] = out["newer"] = false;
+}
+
+void World::describeTrip(JsonObject out) const {
+  out["t"] = "trip";
+  out["trip"] = seed_;
+  if (!started()) return;
+  out["day"] = minute() / kDayMinutes + 1;
+  describeTrophies("", out["trophies"].to<JsonArray>());
 }
 
 bool World::describeAway(JsonObjectConst since, JsonObject out) const {

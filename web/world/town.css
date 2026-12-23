@@ -55,6 +55,24 @@
 .c-shadow[d*="v8"] { stroke: var(--shadow); stroke-width: 1.5; }
 .c-seam { fill: none; stroke: var(--dark); stroke-width: 1; stroke-opacity: 0.45; }
 
+/* Fish. Each brings its own colors, except in Night Mode. */
+.fish { display: block; }
+.fish .back { fill: var(--a); }
+.fish .belly { fill: var(--b); }
+.fish .fin { fill: var(--f); stroke: #0004; stroke-width: 0.8; }
+.fish :is(.mark, .scale, .gill, .whisker, .pink) { fill: none; stroke: #1c1a14; stroke-width: 2.6; stroke-linecap: round; stroke-opacity: 0.5; }
+.fish .scale, .fish .gill { stroke-width: 1.1; }
+.fish .whisker { stroke-width: 1.4; stroke-opacity: 1; }
+.fish .pink { stroke: #e0677e; stroke-width: 3.5; stroke-opacity: 0.85; }
+.fish .dot { fill: #1c1a14; fill-opacity: 0.6; }
+.fish .white { fill: #fff; }
+.fish .eye { fill: #14110d; }
+.night-mode .fish :is(.back, .fin) { fill: #2c0909; stroke: #a32525; stroke-width: 1; }
+.night-mode .fish .belly { fill: #4a0e0e; }
+.night-mode .fish :is(.mark, .scale, .gill, .whisker, .pink) { stroke: #a32525; }
+.night-mode .fish .white { fill: #ff3b3b; }
+.fish.ghost { opacity: 0.3; }
+
 /* Painted signs instead of the hub's grey bevels. */
 .bob h2 { font: bold 22px/1.2 var(--sign); }
 .bob h3 { font-family: var(--sign); font-size: 17px; }
@@ -111,6 +129,8 @@
 .bob-log li { position: relative; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--border-hi) 55%, var(--bg)); font: 17px/1.4 var(--sign); }
 .bob-log .bob-icon { position: absolute; left: -40px; top: 12px; color: var(--accent); }
 .bob-log time { display: block; font-size: 13px; color: var(--accent); }
+.bob-trips { flex-wrap: wrap; margin-top: 14px; }
+.bob .bob-trips [aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp-text); background: var(--lamp); }
 .bob .help { padding: 0 14px 1px; }
 .bob .help summary { margin: 0 -14px; padding: 0 14px; min-height: 48px; align-content: center; border: 0; font: bold 18px var(--sign); background: none; cursor: pointer; }
 

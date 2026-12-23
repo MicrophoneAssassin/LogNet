@@ -96,6 +96,10 @@ void Journal::describe(uint32_t before, JsonObject out) const {
   out["newer"] = end < entries_.size();
 }
 
+void Journal::describeAll(JsonArray out) const {
+  for (const Entry& entry : entries_) describe(entry, out.add<JsonObject>());
+}
+
 size_t Journal::describeSince(uint32_t minute, JsonArray out) const {
   size_t count = 0;
   for (size_t i = entries_.size(); i > 0 && entries_[i - 1].minute > minute; i--) {

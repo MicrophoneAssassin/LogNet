@@ -413,19 +413,25 @@ function shelfRow(fish, index) {
   );
 }
 
+// Camp wood pays part, once there is a workshop.
+const cost = ({ price, wood }) => (wood ? `$${price} and ${wood} wood` : `$${price}`);
+
 async function upgrade(index) {
-  const { level, price, next } = state.shop.gear[index];
-  if (price > ASK_ABOVE && !(await ask(`Spend $${price} of the shared money on ${next}?`, "Buy it"))) return;
+  const item = state.shop.gear[index];
+  const { level, price, next } = item;
+  if (price > ASK_ABOVE && !(await ask(`Spend ${cost(item)} of the shared stores on ${next}?`, "Buy it"))) return;
   act({ do: "upgrade", gear: index, level: level + 1 });
 }
 
-function gearRow({ level, price, next }, index) {
+function gearRow(item, index) {
+  const { level, price, next, wood } = item;
   const pips = el("span", { className: "shop-pips" }, ...Array.from({ length: GEAR_TOP[index] }, (_, i) => el("i", { className: i < level ? "on" : "" })));
   const label = el("span", {}, el("b", {}, index === 2 && level === 0 ? "No boat yet" : `${GEAR[index]} ${index === 2 ? level : level + 1}`), pips, el("small", {}, price ? `Next: ${next}. ${GEAR_HELP[index]}` : "As good as it gets."));
   const row = el("li", { className: index === 2 && level === 0 ? "none" : "" }, picture("shop-tool", "0 0 60 60", GEAR_ART[index]), label);
   if (!price) return row;
   const buy = button(`$${price}`, () => upgrade(index), { disabled: off() || state.world.money < price });
-  buy.setAttribute("aria-label", `Buy ${next} for $${price}`);
+  if (wood) buy.append(el("small", {}, `+ ${wood} wood`));
+  buy.setAttribute("aria-label", `Buy ${next} for ${cost(item)}`);
   row.append(buy);
   return row;
 }
@@ -552,5 +558,5 @@ const HELP = `
   <li><b>Stockroom:</b> holds more, and brings bigger orders.</li>
   <li><b>Boat:</b> first the Rocks, then deep water, then the Island.</li>
 </ul>
-<p>The money is shared, so anything over $20 asks first, and upgrades go in the journal with your name.</p>
+<p>The money is shared, so anything over $20 asks first, and upgrades go in the journal with your name. Once the camp has a workshop, its wood pays part of each upgrade.</p>
 `;

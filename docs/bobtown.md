@@ -1,6 +1,6 @@
 # Bobtown
 
-Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world and the tackle shop are built; the rest is still a design. Numbers are starting guesses to tune by playing.
+Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world, the tackle shop and the camp are built; the dungeon is still a design. Numbers are starting guesses to tune by playing.
 
 ## A day in Bobtown
 
@@ -51,6 +51,8 @@ Designed for a weekend, Friday evening to Sunday midday: about 40 hours of trip 
 
 A test, `test_pacing_of_a_weekend` in `test/test_shop`, plays scripted trips of light, normal and heavy play in under a second and prints when each upgrade arrives. Tune prices against that instead of by feel. To see the table: `.pio/tests/shop/test/program.exe`, after running the suite.
 
+`test_pacing_of_a_weekend` in `test/test_camp` does the same for buildings, with one or two people. Two finish the last on Saturday evening; one person alone gets the woodshed, kitchen and smokehouse, and needs more playing or money for the workshop.
+
 ## Shared world
 
 Built first, because all three games stand on it.
@@ -72,7 +74,7 @@ Every save rewrites its whole file, and writing flash can hold up the board, so 
 |---|---|---|---|
 | `world` | Clock, stores, shop, camp, characters: anything that must change together | After each action | 12 KB |
 | `journal_0` to `journal_3` | 50 entries each, oldest file reused | When an entry is added | 6 KB each |
-| `records`, `shelf`, old journals | What outlives a trip | Rarely | 80 KB in all |
+| `shelf`, `past_0` to `past_2` | The trophy shelf, and each old trip's journal and records | On a new trip | 80 KB in all |
 
 - A cast is not saved until it is over. A power cut loses the bite but not the bait.
 - A power cut between two files may lose a journal line, never goods or money. A new trip changes several files, so it saves what it is up to in `world` first and finishes after a restart.
@@ -165,6 +167,11 @@ Fish the lake and run the shop together. The catch and the till are both shared.
 
 ## Camp
 
+Numbers are in `core/world/camp.cpp`. Two choices made while building it:
+
+- **Meals** are cooked and kept, but nothing uses them until there is a dungeon. The page says so.
+- **The workshop** is how camp wood makes shop upgrades cheaper: once it is built, wood pays up to a quarter of each.
+
 Two minutes at a time: collect, queue jobs, leave, and come back to find something has happened.
 
 **The loop:** read what happened, collect, and pick the next job to suit how long you will be gone.
@@ -242,7 +249,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
 - [x] **2. Tackle shop (15-25 min).** Fish and customer rules, reeling, orders, upgrades, record board.
   Done when: two tabs fish and sell in one shop, a restart loses nothing but a cast, and the scripted trips reach each upgrade about when "Pacing" says.
 - [ ] **Stop and play.** Is landing a fish fun ten times in a row? Fix that before going on, since nothing later will.
-- [ ] **3. Camp and kitchen (15-20 min).** Jobs, buildings, meals, events, and new trip in Config with the trophy shelf.
+- [x] **3. Camp and kitchen (15-20 min).** Jobs, buildings, meals, events, and new trip in Config with the trophy shelf.
   Done when: scripted weekends, and one full week, never get stuck, a player who sleeps 8 hours loses nothing built, and a new trip survives a power cut at every save.
 - [ ] **4a. Dungeon rules (15-25 min).** Combat, classes, maps and a bot, with no page yet.
   Done when: bot parties hit the balance targets above.
@@ -268,8 +275,8 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 ## Checking it
 
 - **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
-- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish. Add the camp to `TOWN` there.
-- **Page size:** `tools/try_games.py` allows 80 KB for all of `web/world`, instead of the 32 KB per game. The town, shop and journal hold about 76 KB, much of it drawings, so the camp will need a limit of its own; the web partition has about 9 MB.
+- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop camp journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish, or no camper finishes a job or building.
+- **Page size:** `tools/try_games.py` allows more for all of `web/world` than the 32 KB per game. All of it is allowed 128 KB, much of that drawings; the web partition has about 9 MB.
 
 ## Still open
 

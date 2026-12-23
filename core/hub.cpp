@@ -106,6 +106,8 @@ void Hub::message(uint32_t id, const std::string& text) {
   if (is("status")) return sendStatus(id);
   if (is("follow")) return follow(id, client, in);
   if (is("do")) return actInWorld(id, client, in);
+  if (is("trip")) return sendTrip(id);
+  if (is("newtrip")) return newTrip(id, client, in);
   if (is("set")) {
     if (!settings_.change(in)) return sendError(id, "bad_message");
     return announceHub();
@@ -171,24 +173,49 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
 
 void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
   std::string page = in["page"] | "";
-  if (!page.empty() && page != "journal" && page != "shop") return sendError(id, "bad_message");
+  if (!page.empty() && page != "journal" && page != "shop" && page != "camp") return sendError(id, "bad_message");
   client.page = page;
   client.before = in["before"] | 0u;
+  client.past = in["past"] | 0;
   if (page.empty()) return;
   if (!world_.started()) {
     bool wasSaved = world_.saved();
     world_.start();
-    for (const auto& entry : clients_) {
-      const Client& other = entry.second;
-      if (other.phoneMs <= 0) continue;
-      world_.phone(other.token, other.phoneMs + static_cast<uint32_t>(host_.nowMs() - other.helloAt));
-    }
+    timePhones();
     if (world_.saved() != wasSaved) announceHub();
   }
   sendWorld(id);
   sendPage(id, client);
   JsonDocument away;
   if (world_.describeAway(in["since"], away.to<JsonObject>())) send(id, away);
+}
+
+// A new trip's clock knows no phones yet.
+void Hub::timePhones() {
+  for (const auto& entry : clients_) {
+    const Client& other = entry.second;
+    if (other.phoneMs <= 0) continue;
+    world_.phone(other.token, other.phoneMs + static_cast<uint32_t>(host_.nowMs() - other.helloAt));
+  }
+}
+
+void Hub::sendTrip(uint32_t id) {
+  JsonDocument doc;
+  world_.describeTrip(doc.to<JsonObject>());
+  send(id, doc);
+}
+
+void Hub::newTrip(uint32_t id, const Client& client, JsonObjectConst in) {
+  uint32_t before = world_.trip();
+  bool wasSaved = world_.saved();
+  const char* refused = world_.newTrip(client.name, in);
+  if (refused) sendError(id, refused);
+  if (world_.trip() != before) {
+    timePhones();
+    announceWorld(client.token);
+  }
+  if (world_.saved() != wasSaved) announceHub();
+  sendTrip(id);
 }
 
 void Hub::actInWorld(uint32_t id, const Client& client, JsonObjectConst in) {
@@ -373,7 +400,8 @@ void Hub::sendWorld(uint32_t id) {
 void Hub::sendPage(uint32_t id, const Client& client) {
   JsonDocument doc;
   if (client.page == "shop") world_.describeShop(client.token, doc.to<JsonObject>());
-  if (client.page == "journal") world_.journal().describe(client.before, doc.to<JsonObject>());
+  if (client.page == "camp") world_.describeCamp(client.token, doc.to<JsonObject>());
+  if (client.page == "journal") world_.describeJournal(client.before, client.past, doc.to<JsonObject>());
   if (!doc.isNull()) send(id, doc);
 }
 

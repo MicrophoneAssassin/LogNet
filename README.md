@@ -6,7 +6,7 @@ An offline arcade and camp hub for an ESP32-S3. See [PLAN.md](PLAN.md) for the r
 
 So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, Ref, Config and Task Manager, the card game Auction 45s for 2 to 4, Cribbage, Four in a Row, Mancala and the dice games Yacht and Farkle, each playable against a bot (phases 1 to 3b, and 3c under way). Each game has its own look, such as a wooden Cribbage board on felt. The house rules for Auction 45s are in [docs/45s-rules.md](docs/45s-rules.md).
 
-[Bobtown](docs/bobtown.md) is three larger games that share one world for a weekend trip. Its tackle shop is built; the camp and the dungeon are designed, as are four [camp utilities](docs/utilities.md).
+[Bobtown](docs/bobtown.md) is three larger games that share one world for a weekend trip. Its tackle shop and camp are built; the dungeon is designed, as are four [camp utilities](docs/utilities.md).
 
 ![LogNet hardware to scale: a quarter, an ESP32-S3-DevKitC-1 board and a 16 inch campfire log](docs/hardware-scale.svg)
 

@@ -35,6 +35,8 @@ class Journal {
   // One page of entries, newest first: those before the given id, or the latest
   // if it is 0.
   void describe(uint32_t before, JsonObject out) const;
+  // Everything kept, oldest first, for putting a trip away.
+  void describeAll(JsonArray out) const;
   // The newest entries after `minute`. Returns how many there were.
   size_t describeSince(uint32_t minute, JsonArray out) const;
 

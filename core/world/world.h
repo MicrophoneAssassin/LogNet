@@ -8,6 +8,8 @@
 
 #include "host.h"
 #include "saved.h"
+#include "world/camp.h"
+#include "world/history.h"
 #include "world/journal.h"
 #include "world/shop.h"
 #include "world/trip_clock.h"
@@ -40,6 +42,7 @@ class World {
   uint32_t minute() const { return static_cast<uint32_t>(clock_.ms() / 60000); }
   const Journal& journal() const { return journal_; }
   bool saved() const { return file_.ok() && journal_.saved(); }
+  uint32_t trip() const { return seed_; }
 
   // Handles {"do":...}. Returns null, or the reason it was refused. `reply` is
   // for this player alone and may stay empty.
@@ -48,13 +51,35 @@ class World {
   // Lines to show once to everyone with a page open.
   std::vector<std::string> takeNews();
 
+  // Puts this trip away and starts the next one:
+  // {"trip":...,"trophy":0,"date":"2026-12-23"}, naming the trip to end.
+  // Returns null, or the reason it was refused.
+  const char* newTrip(const std::string& name, JsonObjectConst in);
+
   void describe(JsonObject out) const;
   void describeShop(const std::string& token, JsonObject out) const;
+  void describeCamp(const std::string& token, JsonObject out) const;
+  // `past` is 1 + the number of an earlier trip to read, or 0 for this one.
+  void describeJournal(uint32_t before, int past, JsonObject out);
+  // What Config needs to start a new trip: the trophies to choose from.
+  void describeTrip(JsonObject out) const;
   // "While you were away", for a phone that last looked at `since`:
   // {"trip":...,"minute":...}. Returns false if there is nothing to tell.
   bool describeAway(JsonObjectConst since, JsonObject out) const;
 
  private:
+  // A new trip that has been confirmed but not finished.
+  struct Ending {
+    uint32_t next = 0;  // the new trip's seed, or 0 if none is ending
+    std::string title;
+    std::string names;
+    std::string date;
+  };
+
+  void startTrip(uint32_t seed);
+  bool finishTrip();
+  void describeTrophies(const std::string& starter, JsonArray out) const;
+  bool settle();
   bool catchUp(bool present);
   void step(uint32_t number, bool present);
   void write(uint32_t minute, Report& report);  // into the journal and the news
@@ -66,6 +91,10 @@ class World {
   TripClock clock_;
   Stores stores_;
   Shop shop_;
+  Camp camp_;
+  History history_;
+  Ending ending_;
+  uint32_t trips_ = 0;  // how many came before this one
   std::vector<std::string> news_;
   uint32_t seed_ = 0;  // also tells one trip from another
   uint32_t steps_ = 0;  // how many have been worked out

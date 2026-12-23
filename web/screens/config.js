@@ -3,10 +3,14 @@ import { currentTheme, themes } from "../themes.js";
 import { ask, button, el, isNight, panel, playerName, toast } from "../ui.js";
 import { games } from "../games/catalog.js";
 
-export const uses = ["hub"];
+export const uses = ["hub", "trip"];
 
 let app, state;
 let nameButton, night, themeButtons, themeNote, led, tx, seats, people, saved;
+let tripButton, tripNote, trophyList;
+// The trip that "New trip" was pressed for, while its trophy is being picked.
+let asked = null;
+let picking = 0;
 
 const pressed = (element, on) => element.setAttribute("aria-pressed", String(on));
 
@@ -43,6 +47,43 @@ function themeButton({ id, name }) {
   return el("button", { type: "button", value: id, onclick: () => app.pickTheme(id) }, preview, name);
 }
 
+function openTrophies() {
+  asked = { trip: state.trip };
+  app.send({ t: "trip" });
+}
+
+async function newTrip(trip, trophy, title) {
+  if (!(await ask(`Start a new trip for everyone? The shop and camp begin again. "${title}" goes on the shelf.`, "Start over"))) return;
+  const now = new Date();
+  const two = (n) => String(n).padStart(2, "0");
+  const date = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+  if (app.send({ t: "newtrip", trip, trophy, date })) picking = trip;
+}
+
+// Shows the trophies to choose from, once the server has said what there are.
+function drawTrip() {
+  const { trip, connected } = state;
+  tripButton.disabled = !connected;
+  if (!asked || trip === asked.trip || !trip) return;
+  if (picking && trip.trip !== picking) {
+    picking = 0;
+    asked = null;
+    trophyList.replaceChildren();
+    tripNote.textContent = "A new trip has started.";
+    return;
+  }
+  if (!trip.trip) {
+    tripNote.textContent = "Nobody has been to Bobtown yet.";
+    return;
+  }
+  tripNote.textContent = `Day ${trip.day}. Pick one trophy to keep from this trip:`;
+  trophyList.replaceChildren(
+    ...trip.trophies.map(({ title, names }, i) =>
+      el("li", { className: "row" }, el("span", {}, names ? `${title}, ${names}` : title), button("Keep", () => newTrip(trip.trip, i, title), { disabled: !connected })),
+    ),
+  );
+}
+
 export function create(root, theApp) {
   app = theApp;
   night = button("", () => app.toggleNight());
@@ -60,6 +101,9 @@ export function create(root, theApp) {
   seats = el("ul", { className: "plain" });
   people = el("ul", { className: "plain" });
   saved = el("p");
+  tripButton = button("New trip\u2026", openTrophies);
+  tripNote = el("p", { className: "small" });
+  trophyList = el("ul", { className: "plain" });
   const txGroup = el("div", { className: "buttons" }, ...tx);
   txGroup.setAttribute("role", "group");
   txGroup.setAttribute("aria-label", "Wi-Fi range");
@@ -82,6 +126,7 @@ export function create(root, theApp) {
     ),
     panel("SEATS", el("p", { className: "small" }, "Free a seat to remove a bot, or if a phone was lost or replaced. The game is kept."), seats),
     panel("CONNECTED", people),
+    panel("BOBTOWN", el("p", { className: "small" }, "Puts this trip away and starts the next, for everyone."), tripButton, tripNote, trophyList),
     panel("SAVES", saved),
   );
 }
@@ -113,6 +158,7 @@ export function render(theState) {
   pressed(night, isNight());
   for (const option of themeButtons) pressed(option, option.value === currentTheme());
   themeNote.hidden = !isNight();
+  drawTrip();
   for (const control of [led, ...tx]) control.disabled = !connected || !hub;
   if (!hub) return;
 
