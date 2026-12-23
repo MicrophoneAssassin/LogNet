@@ -156,13 +156,15 @@ a { color: var(--accent); }
 ::selection { color: var(--bg); background: var(--accent); }
 
 /* On phones with a curved bottom, the bar runs to the edge and its buttons
-   stay clear of the home indicator. Elsewhere the inset is 0. */
+   stay clear of the home indicator and the corners. The full inset, 34px on an
+   iPhone, is more than that takes and looks empty. Elsewhere the inset is 0. */
 #taskbar {
   position: relative;
   z-index: 2;
   display: flex;
   gap: 4px;
-  padding: 3px 3px calc(3px + env(safe-area-inset-bottom));
+  padding: 3px calc(3px + min(env(safe-area-inset-bottom), 8px))
+    calc(3px + min(env(safe-area-inset-bottom), 16px));
 }
 #start { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 7px; font-weight: bold; }
 #start svg { width: 32px; height: 27px; }
