@@ -22,6 +22,7 @@ function loadToken() {
 export class Connection {
   #socket = null;
   #game = null;
+  #page = null;
   #attempt = 0;
   #retryTimer = 0;
   #deadline = 0; // the socket is given up if nothing arrives before this fires
@@ -52,9 +53,17 @@ export class Connection {
     this.send({ t: "open", game });
   }
 
+  // Follows a page of Bobtown, again after every reconnect. `request` returns the
+  // message to send, as what to ask for changes meanwhile. Null stops.
+  follow(request) {
+    if (!request && !this.#page) return;
+    this.#page = request;
+    this.send(request?.() ?? { t: "follow", page: "" });
+  }
+
   // Introduces this player. Also used to change the name.
   hello() {
-    this.send({ t: "hello", token: loadToken(), name: load("name") });
+    this.send({ t: "hello", token: loadToken(), name: load("name"), time: Date.now() });
   }
 
   #connect() {
@@ -66,6 +75,7 @@ export class Connection {
       if (socket !== this.#socket) return;
       this.hello();
       if (this.#game) this.open(this.#game);
+      if (this.#page) this.follow(this.#page);
     };
     socket.onmessage = (event) => {
       if (socket !== this.#socket) return;

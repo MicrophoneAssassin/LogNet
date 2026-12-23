@@ -23,11 +23,13 @@ Browser features that also need a secure page, so don't rely on them: screen wak
 
 ```
 core/        Plain C++: rooms, players, notes, settings, message routing, games
+  world/     Bobtown: trip clock, weather, journal and what everyone shares
   games/     Rules and a bot for each game, plus shared cards
 firmware/    ESP32 shell: Wi-Fi, portal DNS, mDNS, web server, LED, storage
 sim/         PC shell: the same core, plus a small Python web/WebSocket host
 web/         Static files served by both shells
   games/     One folder per game, plus shared cards, dice and player strips
+  world/     Bobtown's pages
 test/        Native unit tests for core
 tools/       Test runner, page checks and build helpers
 platformio.ini, partitions.csv
@@ -51,7 +53,7 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is.
 
-The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap. It has no folders yet; [Bobtown](bobtown.md) and the [camp utilities](utilities.md) will each add one, and whichever is built first adds the support for them.
+The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap. A folder opens in place, below its own line: [Bobtown](bobtown.md) has one, and the [camp utilities](utilities.md) will. Its pages load when first opened, unlike the games.
 
 - **Arcade:** game list, who's connected, and the netplay card.
 - **Notes:** shared checklist and scratchpad. Ticked items stay, with the name of who did them, until someone removes them. A full list refuses new items instead of dropping old ones. Removing and clearing are confirmed. Capped in size, saved to flash, and always shown as plain text so a note can't inject code.

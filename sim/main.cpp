@@ -2,6 +2,7 @@
 //   in:  {"t":"open","c":1,"a":"<address>"}  {"t":"close","c":1}
 //        {"t":"msg","c":1,"d":"<text>"}
 //        {"t":"tick"}  several times a second
+//        {"t":"skip","m":480}  jumps that many minutes ahead, for trying Bobtown
 //   out: {"c":1,"d":"<text>"}
 // "d" is the WebSocket text as a string, so the core sees exactly what a
 // browser sent. Saves go to the folder given as the first argument. An optional
@@ -75,14 +76,16 @@ class SimHost : public Host {
   uint32_t nowMs() override {
     auto elapsed = std::chrono::steady_clock::now() - start_;
     return static_cast<uint32_t>(
-        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() * speed_);
+        std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count() * speed_ + skipped_);
   }
+  void skip(uint32_t minutes) { skipped_ += minutes * 60000ll; }
 
   void log(const std::string& text) override { std::cerr << "[core] " << text << std::endl; }
 
  private:
   fs::path dir_;
   int speed_;
+  long long skipped_ = 0;
   std::random_device device_;
   std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
 };
@@ -114,6 +117,8 @@ int main(int argc, char** argv) {
       hub.message(client, doc["d"] | "");
     } else if (strcmp(type, "tick") == 0) {
       hub.tick();
+    } else if (strcmp(type, "skip") == 0) {
+      host.skip(doc["m"] | 0u);
     }
   }
   return 0;

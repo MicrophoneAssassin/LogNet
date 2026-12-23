@@ -1,6 +1,6 @@
 # Bobtown
 
-Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. This is a design, and nothing is built or scheduled yet. Numbers are starting guesses to tune by playing.
+Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world is built; the rest is still a design. Numbers are starting guesses to tune by playing.
 
 ## A day in Bobtown
 
@@ -112,7 +112,7 @@ Starting a new trip lets whoever confirms it pick one trophy from that trip, suc
 
 ## Start menu
 
-`Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The Start menu has no folders today, so this adds them, unless the [camp utilities](utilities.md) are built first and already have.
+`Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The [camp utilities](utilities.md) can use the same folder support.
 
 The dungeon's table must stay out of the Arcade list, but still show in the Task Manager and as "Your turn" on the taskbar.
 
@@ -226,7 +226,7 @@ Keys follow the bonuses-only rule: they open extra rooms, never the way forward.
 
 Each step is playable or testable by itself. Times are rough guesses at Claude's working time, about 1.5 to 2 hours in all, and leave out playtesting.
 
-- [ ] **1. Shared world (10-15 min).** Save, trip clock, steps, stores, day and night, weather, a plain journal, and the Start menu folder.
+- [x] **1. Shared world (10-15 min).** Save, trip clock, steps, stores, day and night, weather, a plain journal, and the Start menu folder.
   Done when: the clock tests pass, and one 12-hour catch-up gives the same world as 72 single steps.
 - [ ] **2. Tackle shop (15-25 min).** Fish and customer rules, reeling, orders, upgrades, record board.
   Done when: two tabs fish and sell in one shop, a restart loses nothing but a cast, and the scripted trips reach each upgrade about when "Pacing" says.
@@ -247,11 +247,8 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 ## Changes to existing code
 
-`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. These need to change:
+`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. These still need to change:
 
-- **Clock (step 1):** phones don't send their time, so `hello` needs it.
-- **Pages (step 1):** a phone can only follow a table, so it needs a way to follow a page of the world. "Not saving!" must cover the world too.
-- **Loading (step 1):** every game's page loads up front. Bobtown's should load when first opened, so phones that never go there don't fetch them.
 - **Help (step 2):** the HELP box belongs to the table screen. The shop and camp need one too.
 - **Picking at once (step 4b):** tables already accept two people choosing at the same moment, as Cribbage needs. The dungeon must put the round number in its combat picks, so that a late tap can't count for the next round.
 - **Characters (step 4b):** a `Game` knows only how many players there are, not who they are. The room needs to hand it something for each seat when a delve starts.
@@ -260,7 +257,7 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 ## Checking it
 
-- **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. Add a simulator-only way to skip ahead a given number of hours. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
+- **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
 - **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. Give those a run of random presses for a fixed number of trip hours, with the same checks for errors, width, names, help and size.
 - **Page size:** these won't fit the 32 KB limit per game, which `tools/try_games.py` enforces. Allow 64 KB each as a first guess; the web partition has about 9 MB.
 

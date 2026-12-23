@@ -22,12 +22,33 @@ function item(tag, label, detail, properties) {
   return el(tag, { className: "start-item", ...properties }, el("span", {}, label), small);
 }
 
-// `entries` are the screens to list: { href, label, file }.
+// A folder opens in place, below its own line.
+function folderItems(name, entries) {
+  const list = el("div", { className: "start-folder", hidden: true }, ...entries);
+  const line = item("button", name, "+", { type: "button" });
+  line.setAttribute("aria-expanded", "false");
+  line.onclick = (event) => {
+    event.stopPropagation(); // or the menu would close
+    list.hidden = !list.hidden;
+    line.setAttribute("aria-expanded", String(!list.hidden));
+    line.lastElementChild.textContent = list.hidden ? "+" : "\u2212";
+    if (!list.hidden) list.scrollIntoView({ block: "nearest" });
+  };
+  return [line, list];
+}
+
+// `entries` are the screens to list: { href, label, file, folder }. Those with a
+// folder come after Arcade.
 export function createTaskbar(entries, toggleNight) {
   const night = item("button", "Night Mode", "", { type: "button", onclick: toggleNight });
   nightLabel = night.lastElementChild;
+  const links = (list) => list.map(({ href, label, file }) => item("a", label, file, { href }));
+  const [arcade, ...rest] = entries.filter(({ folder }) => !folder);
+  const names = new Set(entries.flatMap(({ folder }) => folder ?? []));
   $("start-items").append(
-    ...entries.map(({ href, label, file }) => item("a", label, file, { href })),
+    ...links([arcade]),
+    ...[...names].flatMap((name) => folderItems(name, links(entries.filter(({ folder }) => folder === name)))),
+    ...links(rest),
     el("hr"),
     night,
     item("button", "Shut Down...", "", { type: "button", onclick: () => $("shutdown").showModal() }),
@@ -43,7 +64,7 @@ export function createTaskbar(entries, toggleNight) {
       $("start").focus();
     } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      const items = [...document.querySelectorAll(".start-item")];
+      const items = [...document.querySelectorAll(".start-item")].filter((entry) => entry.offsetParent);
       const step = event.key === "ArrowDown" ? 1 : -1;
       const at = items.indexOf(document.activeElement);
       items.at(at < 0 ? 0 : (at + step) % items.length).focus();

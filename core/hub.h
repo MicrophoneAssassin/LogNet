@@ -11,13 +11,15 @@
 #include "notes.h"
 #include "room.h"
 #include "settings.h"
+#include "world/world.h"
 
 // Entry point of the core. A shell reports connections and messages here, all
 // from one thread, and delivers what Host::send is given.
 //
 // Client to server:
-//   {"t":"hello","token":"...","name":"Casey"}
-//        always first; send it again to change the name
+//   {"t":"hello","token":"...","name":"Casey","time":1766400000000}
+//        always first; send it again to change the name. "time" is the phone's
+//        own clock, which tells Bobtown how long the power was off
 //   {"t":"ping"}
 //   {"t":"open","game":"tictactoe"}              show this room and follow it
 //   {"t":"sit","seat":0}  {"t":"leave"}
@@ -33,12 +35,18 @@
 //   {"t":"remove","ids":[7,9]}                   remove these, if still ticked
 //   {"t":"set","led":true,"tx":"low"}            either or both
 //   {"t":"status"}                               ask how the board is doing
+//   {"t":"follow","page":"journal"}              show a page of Bobtown and follow
+//        it; "" stops. "since":{"trip":..,"minute":..} is what this phone saw
+//        last, and "before":120 asks the journal for older entries
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad
 //   "checklist" the checklist
 //   "room"      the full view of the open room for this player
 //   "status"    memory, storage and so on; only sent when asked for
+//   "world"     Bobtown's time and weather, for phones on any of its pages
+//   "journal"   one page of its journal, for phones on that page
+//   "away"      what happened since "since", if that was a while ago
 // and "welcome", "error" (code), "pong".
 class Hub {
  public:
@@ -58,6 +66,10 @@ class Hub {
     std::string token;  // empty until hello
     std::string name;
     Room* room = nullptr;
+    std::string page;  // of Bobtown, or empty
+    uint32_t before = 0;  // where its page of the journal ends; 0 is the newest
+    int64_t phoneMs = 0;  // its clock at the last hello, or 0 if it didn't say
+    uint32_t helloAt = 0;
   };
 
   bool online(const std::string& token) const;
@@ -67,6 +79,7 @@ class Hub {
   void hello(uint32_t id, Client& client, JsonObjectConst in);
   // These two return false if the message is not theirs or makes no sense.
   bool notesMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
+  void follow(uint32_t id, Client& client, JsonObjectConst in);
   bool roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
 
   void send(uint32_t id, const JsonDocument& doc);
@@ -76,11 +89,14 @@ class Hub {
   void sendChecklist(uint32_t id, const Client& client);
   void sendRoom(uint32_t id, const Client& client);
   void sendStatus(uint32_t id);
+  void sendWorld(uint32_t id);
+  void sendPage(uint32_t id, const Client& client);
   // Calls send(id, client) for everyone who has said hello.
   template <typename Send>
   void everyone(Send send);
   void announceHub();
   void announceRoom(const Room& room);
+  void announceWorld();
   void announcePresence(const std::string& token);
 
   Host& host_;
@@ -88,4 +104,5 @@ class Hub {
   std::vector<std::unique_ptr<Room>> rooms_;
   Notes notes_;
   Settings settings_;
+  World world_;
 };

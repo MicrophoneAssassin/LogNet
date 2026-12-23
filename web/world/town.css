@@ -1,0 +1,67 @@
+/* Bobtown: a lake below pine hills. The pages set these for day, for night in
+   Bobtown, and for Night Mode, which covers both. */
+.bob {
+  --bg: #fff8e6; --surface: #ecd9b0;
+  --border-hi: #fff6da; --border-lo: #8d6b3c;
+  --text: #33220f; --accent: #8a2f14;
+  --page: var(--surface); --bar: #2f5d50; --bar-text: #fff8e6;
+  --sky: linear-gradient(#7fc4e8, #d9eef0 70%); --hills: #5d8f6c; --pines: #2f5d3f;
+  --lake: #3f8aa8; --glint: #bfe6ee; --cloud: #ffffffd0; --shack: #7a4a26; --window: #33220f;
+  margin: -10px;
+  padding: 10px;
+  min-height: calc(100% + 20px);
+  color: var(--text);
+  background: #c9b283;
+}
+.bob-night {
+  --bg: #101a2c; --surface: #1f2f48;
+  --border-hi: #46608a; --border-lo: #0a111e;
+  --text: #e6ecf5; --accent: #ffc766;
+  --bar: #35507a; --bar-text: #ffffff;
+  --sky: linear-gradient(#0b1430, #2a3d68); --hills: #1d3347; --pines: #10222c;
+  --lake: #16324f; --glint: #6f8fb5; --cloud: #4a5b7ad0; --shack: #2b1d14; --window: #ffc766;
+  background: #131e30;
+}
+.night-mode .bob {
+  --bg: #000; --surface: #140404;
+  --border-hi: #6b1616; --border-lo: #2c0909;
+  --text: #ff3b3b; --accent: #ff6b6b;
+  --bar: #2c0909; --bar-text: #ff6b6b;
+  --sky: #000; --hills: #1c0505; --pines: #2c0909;
+  --lake: #140404; --glint: #6b1616; --cloud: #2c0909; --shack: #2c0909; --window: #6b1616;
+  background: #000;
+}
+
+.bob-top { margin-bottom: 10px; border: 2px solid var(--border-lo); }
+.bob-sky { height: 104px; overflow: hidden; background: var(--sky); }
+.bob-sky svg { display: block; width: 100%; height: 100%; }
+.bob-sun { fill: #ffd34d; }
+.bob-moon { fill: #f3ecd0; }
+.bob-stars { fill: #ffffff; }
+.bob-hills { fill: var(--hills); }
+.bob-pines { fill: var(--pines); }
+.bob-lake { fill: var(--lake); }
+.bob-shack { fill: var(--shack); }
+.bob-window { fill: var(--window); }
+.bob-clouds { fill: var(--cloud); }
+.bob-glint, .bob-rain, .bob-wind, .bob-fog { fill: none; stroke: var(--glint); stroke-width: 2; stroke-linecap: round; }
+.bob-fog { stroke: var(--cloud); stroke-width: 9; }
+.night-mode .bob-moon, .night-mode .bob-stars { fill: #ff3b3b; }
+.bob-moon, .bob-stars, .bob-clouds, .bob-rain, .bob-wind, .bob-fog { display: none; }
+.bob-night .bob-sun, .night-mode .bob-sun, [data-weather="Rain"] .bob-sun { display: none; }
+.bob-night .bob-moon, .bob-night [data-weather="Clear"] .bob-stars, .bob-night [data-weather="Wind"] .bob-stars,
+[data-weather="Cloudy"] .bob-clouds, [data-weather="Rain"] .bob-clouds, [data-weather="Rain"] .bob-rain,
+[data-weather="Wind"] .bob-wind, [data-weather="Fog"] .bob-fog { display: inline; }
+
+.bob-board { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 10px; background: var(--surface); }
+.bob-board p { display: grid; margin: 0; font: 13px/1.4 var(--mono); }
+.bob-board p strong { font-size: 14px; }
+.bob-money { font: bold 20px var(--mono); color: var(--accent); }
+.bob-pages { display: flex; gap: 6px; margin-bottom: 10px; }
+.bob-pages .button { flex: 1; align-content: center; padding: 0 6px; font-weight: bold; color: inherit; text-align: center; text-decoration: none; }
+.bob-pages [aria-current] { color: var(--bar-text); background: var(--bar); border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo); }
+.bob-away { border-color: var(--accent); }
+.bob-away ul { margin: 0; padding-left: 20px; }
+.bob-log { margin: 0; padding: 0; list-style: none; }
+.bob-log li { padding: 8px 0; border-bottom: 1px dashed var(--border-lo); }
+.bob-log time { display: block; font: 12px var(--mono); color: var(--accent); }

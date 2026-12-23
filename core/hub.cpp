@@ -1,5 +1,6 @@
 #include "hub.h"
 
+#include <algorithm>
 #include <cstring>
 
 #include "text.h"
@@ -35,9 +36,10 @@ const char* errorCode(Room::Result result) {
 
 }  // namespace
 
-Hub::Hub(Host& host) : host_(host), notes_(host), settings_(host) {
+Hub::Hub(Host& host) : host_(host), notes_(host), settings_(host), world_(host) {
   notes_.load();
   settings_.load();
+  world_.load();
 }
 
 void Hub::addGame(std::unique_ptr<Game> game) {
@@ -60,7 +62,7 @@ Room* Hub::findRoom(const char* id) const {
 }
 
 bool Hub::allSaved() const {
-  bool saved = notes_.saved() && settings_.saved();
+  bool saved = notes_.saved() && settings_.saved() && world_.saved();
   for (const auto& room : rooms_) saved = saved && room->saved();
   return saved;
 }
@@ -102,6 +104,7 @@ void Hub::message(uint32_t id, const std::string& text) {
     return sendRoom(id, client);
   }
   if (is("status")) return sendStatus(id);
+  if (is("follow")) return follow(id, client, in);
   if (is("set")) {
     if (!settings_.change(in)) return sendError(id, "bad_message");
     return announceHub();
@@ -121,6 +124,11 @@ void Hub::tick() {
     announceRoom(*room);
     announceHub();
   }
+  bool present = std::any_of(clients_.begin(), clients_.end(),
+                             [](const auto& entry) { return !entry.second.page.empty(); });
+  bool wasSaved = world_.saved();
+  if (world_.tick(present)) announceWorld();
+  if (world_.saved() != wasSaved) announceHub();
 }
 
 void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
@@ -146,11 +154,40 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   send(id, doc);
   sendPad(id);
   sendChecklist(id, client);
+
+  client.phoneMs = in["time"] | int64_t{0};
+  client.helloAt = host_.nowMs();
+  bool wasSaved = world_.saved();
+  if (client.phoneMs > 0 && world_.phone(token, client.phoneMs)) announceWorld();
+  news |= world_.saved() != wasSaved;
+
   if (news) {
     announcePresence(token);
   } else {
     sendHub(id, client);
   }
+}
+
+void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
+  std::string page = in["page"] | "";
+  if (!page.empty() && page != "journal") return sendError(id, "bad_message");
+  client.page = page;
+  client.before = in["before"] | 0u;
+  if (page.empty()) return;
+  if (!world_.started()) {
+    bool wasSaved = world_.saved();
+    world_.start();
+    for (const auto& entry : clients_) {
+      const Client& other = entry.second;
+      if (other.phoneMs <= 0) continue;
+      world_.phone(other.token, other.phoneMs + static_cast<uint32_t>(host_.nowMs() - other.helloAt));
+    }
+    if (world_.saved() != wasSaved) announceHub();
+  }
+  sendWorld(id);
+  sendPage(id, client);
+  JsonDocument away;
+  if (world_.describeAway(in["since"], away.to<JsonObject>())) send(id, away);
 }
 
 bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
@@ -311,6 +348,18 @@ void Hub::sendStatus(uint32_t id) {
   send(id, doc);
 }
 
+void Hub::sendWorld(uint32_t id) {
+  JsonDocument doc;
+  world_.describe(doc.to<JsonObject>());
+  send(id, doc);
+}
+
+void Hub::sendPage(uint32_t id, const Client& client) {
+  JsonDocument doc;
+  if (client.page == "journal") world_.journal().describe(client.before, doc.to<JsonObject>());
+  if (!doc.isNull()) send(id, doc);
+}
+
 template <typename Send>
 void Hub::everyone(Send send) {
   for (const auto& entry : clients_) {
@@ -325,6 +374,14 @@ void Hub::announceHub() {
 void Hub::announceRoom(const Room& room) {
   everyone([&](uint32_t id, const Client& client) {
     if (client.room == &room) sendRoom(id, client);
+  });
+}
+
+void Hub::announceWorld() {
+  everyone([this](uint32_t id, const Client& client) {
+    if (client.page.empty()) return;
+    sendWorld(id);
+    sendPage(id, client);
   });
 }
 

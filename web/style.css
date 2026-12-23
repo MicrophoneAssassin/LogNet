@@ -220,6 +220,7 @@ a { color: var(--accent); }
 }
 .start-item small { font-size: 12px; opacity: 0.8; }
 .start-item:hover, .start-item:focus-visible, .start-item:active { outline: 0; color: var(--bg); background: var(--accent); }
+.start-folder { margin-left: 16px; border-left: 2px solid var(--border-hi); }
 #start-items hr { margin: 3px 6px; border: solid; border-width: 1px 0; border-color: var(--border-lo) transparent var(--border-hi); }
 
 #join, .stack { display: grid; gap: 8px; }

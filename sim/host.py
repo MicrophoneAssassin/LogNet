@@ -3,6 +3,10 @@
     uv run python sim/host.py
 
 Saves live in .sim-data/. Stop with Ctrl+C; games carry on after a restart.
+
+To see what a night away does to Bobtown, jump ahead by some hours:
+
+    curl -X POST "http://localhost:8045/skip?hours=8"
 """
 
 import argparse
@@ -111,6 +115,17 @@ async def websocket(request):
     return ws
 
 
+async def skip(request):
+    try:
+        minutes = round(float(request.query["hours"]) * 60)
+    except (KeyError, ValueError, OverflowError):
+        minutes = 0
+    if not 0 < minutes <= 7 * 24 * 60:
+        raise web.HTTPBadRequest(text="Use ?hours= with a number up to 168")
+    request.app[CORE].tell(t="skip", m=minutes)
+    return web.Response(text=f"Skipped {minutes} minutes\n")
+
+
 async def index(_request):
     return web.FileResponse(WEB / "index.html")
 
@@ -152,6 +167,7 @@ def make_app(data, speed):
     app.on_shutdown.append(close_sockets)
     app.on_response_prepare.append(no_cache)
     app.router.add_get("/ws", websocket)
+    app.router.add_post("/skip", skip)
     app.router.add_get("/", index)
     app.router.add_static("/", WEB)
     return app

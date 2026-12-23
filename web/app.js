@@ -3,6 +3,8 @@
 //   uses             kinds of server message it shows
 //   create(root, app)  builds it once, the first time it is opened
 //   render(state)    called when it opens and when anything it uses changes
+// Those of Bobtown are only fetched when first opened, and also export:
+//   follow()         the message that asks the server for the page
 
 import { Connection } from "./net.js";
 import { forget, load, save } from "./store.js";
@@ -10,6 +12,7 @@ import { createTaskbar, showTasks } from "./taskbar.js";
 import { setTheme, tintBrowser } from "./themes.js";
 import { $, el, isNight, toast } from "./ui.js";
 import { games } from "./games/catalog.js";
+import * as loading from "./screens/loading.js";
 import * as arcade from "./screens/arcade.js";
 import * as config from "./screens/config.js";
 import * as notes from "./screens/notes.js";
@@ -24,6 +27,8 @@ const SCREENS = {
   config: { screen: config, label: "Config", title: "CONFIG.SYS" },
   tasks: { screen: tasks, label: "Task Manager", title: "TASKS.EXE" },
   game: { screen: table }, // #game/tictactoe
+  // `again` is new for each try, as browsers remember a file that failed.
+  journal: { load: (again) => import(`./world/journal.js${again}`), label: "Journal", title: "JOURNAL.LOG", folder: "Bobtown" },
 };
 
 const ERRORS = {
@@ -35,15 +40,18 @@ const ERRORS = {
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null };
 const roots = new Map();
 let connection = null;
 let current = null;
+let tries = 0;
 let currentTask = null; // the taskbar button of the window on show
 
 const app = {
   // Returns false if it could not be sent because the connection is down.
   send: (message) => connection.send(message),
+  // Asks for the page again, when what it wants to see has changed.
+  refollow: () => connection.follow(current.follow),
   rename(name) {
     save("name", name);
     connection.hello();
@@ -82,15 +90,35 @@ function changed(kind) {
   if (kind === "connected" || current?.uses.includes(kind)) current?.render(state);
 }
 
+// Fetches a page of Bobtown while the loading screen is on show.
+function fetchScreen(entry) {
+  if (entry.fetching) return;
+  entry.fetching = true;
+  loading.waiting();
+  entry
+    .load(tries ? `?try=${tries}` : "")
+    .then((screen) => (entry.screen = screen))
+    .catch(() => {
+      tries++;
+      loading.failed(() => fetchScreen(entry));
+    })
+    .finally(() => {
+      entry.fetching = false;
+      if (current === loading && entry.screen) route();
+    });
+}
+
 function route() {
   let [name, game] = location.hash.slice(1).split("/");
   if (!SCREENS[name] || (name === "game" && !games[game])) name = "arcade";
-  const { screen, title = games[game]?.file } = SCREENS[name];
+  const { screen = loading, title = games[game]?.file } = SCREENS[name];
 
   if (name === "game") {
     if (state.room?.game !== game) state.room = null;
     connection.open(game);
   }
+  connection.follow(screen.follow);
+  if (screen === loading) fetchScreen(SCREENS[name]);
   $("title").textContent = `[${title}]`;
   currentTask = { href: name === "game" ? `#game/${game}` : `#${name}`, file: title };
 
@@ -132,7 +160,7 @@ function start() {
     connection = new Connection(onMessage, onState);
     addEventListener("hashchange", route);
     const entries = Object.entries(SCREENS).filter(([, { label }]) => label);
-    createTaskbar(entries.map(([name, { label, title }]) => ({ href: `#${name}`, label, file: title })), app.toggleNight);
+    createTaskbar(entries.map(([name, { label, title, folder }]) => ({ href: `#${name}`, label, file: title, folder })), app.toggleNight);
   }
   route();
 }
