@@ -11,7 +11,7 @@ const DAY = 65 * MINUTE;
 const NIGHT = 35 * MINUTE;
 
 // The places that exist so far. The first three are parts of one page.
-const PLACES = [["lake", "#shop", "Lake"], ["shop", "#shop/counter", "Shop"], ["book", "#shop/book", "Book"], ["camp", "#camp", "Camp"], ["journal", "#journal", "Journal"]];
+const PLACES = [["lake", "#shop", "Lake"], ["shop", "#shop/counter", "Shop"], ["book", "#shop/book", "Book"], ["camp", "#camp", "Camp"], ["dungeon", "#dungeon", "Woods"], ["journal", "#journal", "Journal"]];
 
 // Adds a page's styles, and waits so that it is never seen without them.
 export function style(file) {

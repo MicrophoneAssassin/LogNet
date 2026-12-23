@@ -152,13 +152,13 @@ static void playThrough(const char* game, int steps, bool varied = false) {
     f.restart();
     JsonDocument room = f.room();
     TEST_ASSERT_TRUE(room["seats"][0]["bot"].as<bool>());
-    if (room["legal"].size()) {
-      std::string move;
-      serializeJson(room["legal"][0], move);
-      check("", f.act(1, "act", ",\"move\":" + move));
-    } else {
-      TEST_ASSERT_TRUE(f.tick(10000));
-    }
+    // The bot goes first if both may, as a person in the dungeon can always
+    // change a pick.
+    if (f.tick(10000)) continue;
+    TEST_ASSERT_TRUE(room["legal"].size() > 0);
+    std::string move;
+    serializeJson(room["legal"][0], move);
+    check("", f.act(1, "act", ",\"move\":" + move));
   }
   TEST_ASSERT_FALSE(f.tick(60000));  // "Play again" is for people
   TEST_ASSERT_EQUAL(0, f.host.logs.size());
@@ -172,6 +172,7 @@ void test_yacht_against_a_bot() { playThrough("yacht", 300); }
 void test_farkle_against_a_bot() { playThrough("farkle", 3000, true); }
 void test_cribbage_against_a_bot() { playThrough("cribbage", 1000); }
 void test_mancala_against_a_bot() { playThrough("mancala", 200); }
+void test_dungeon_with_a_bot() { playThrough("dungeon", 3000, true); }
 
 void test_summary_stays_before_a_bot_deals() {
   Fixture f("forty_fives");
@@ -365,6 +366,7 @@ int main() {
   RUN_TEST(test_forty_fives_against_a_bot);
   RUN_TEST(test_four_in_a_row_against_a_bot);
   RUN_TEST(test_mancala_against_a_bot);
+  RUN_TEST(test_dungeon_with_a_bot);
   RUN_TEST(test_yacht_against_a_bot);
   RUN_TEST(test_farkle_against_a_bot);
   RUN_TEST(test_cribbage_against_a_bot);

@@ -178,6 +178,7 @@ export const SIGNS = {
   lake: `<path d="M4 10q4-7 11-4l5-3q-2 5 0 10l-5-3q-7 4-11 0z"/><path class="wave" d="M2 19q3-3 6 0t6 0 6 0"/>`,
   shop: `<path d="M2 9l2-6h16l2 6q-2 3-5 0-2 3-5 0-3 3-5 0-3 3-5 0zM4 13h3v7H4zM17 13h3v7h-3zM9 13h6v7H9z"/>`,
   book: `<path d="M2 4q6-2 9 1v15q-4-3-9-1zM13 5q3-3 9-1v15q-5-2-9 1z"/>`,
+  dungeon: `<path d="M10 22l1-9-6-3-1-6 3 4 4 2V2h2v7l4-3 1-4 1 6-6 5 2 9z"/>`,
   journal: `<path d="M16 2l5 5L9 19l-7 2 2-7zM12 20h9v2h-9z"/>`,
   camp: `<path d="M2 20L12 4l10 16h-7l-3-7-3 7z"/>`,
   trophy: `<path d="M7 3h10v6a5 5 0 0 1-10 0zM3 4h4v2H5q0 3 3 4l-1 2q-4-2-4-6zM21 4h-4v2h2q0 3-3 4l1 2q4-2 4-6zM11 13h2v5h-2zM7 18h10v3H7z"/>`,

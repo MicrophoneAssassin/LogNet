@@ -83,8 +83,8 @@
 .bob :focus-visible { outline: 3px solid var(--lamp); outline-offset: 1px; }
 
 /* The way around town: signs on a beam that stays at the top. */
-.bob-signs { position: sticky; top: -10px; z-index: 3; display: flex; gap: 5px; padding: 6px 8px 8px; background: linear-gradient(var(--beam), var(--beam) 75%, var(--beam-dark)); box-shadow: 0 2px 5px #0007; }
-.bob-signs a { position: relative; display: grid; flex: 1 1 0; place-items: center; align-content: center; min-width: 0; min-height: 50px; border: 2px solid var(--beam-dark); border-radius: 9px; font: bold 14px/1.1 var(--sign); color: var(--beam-text); background: var(--beam-dark); text-decoration: none; }
+.bob-signs { position: sticky; top: -10px; z-index: 3; display: flex; gap: min(5px, 1.2vw); padding: 6px 8px 8px; background: linear-gradient(var(--beam), var(--beam) 75%, var(--beam-dark)); box-shadow: 0 2px 5px #0007; }
+.bob-signs a { position: relative; display: grid; flex: 1 1 0; place-items: center; align-content: center; min-width: 0; min-height: 50px; border: 2px solid var(--beam-dark); border-radius: 9px; font: bold clamp(11px, 3.3vw, 14px)/1.1 var(--sign); color: var(--beam-text); background: var(--beam-dark); text-decoration: none; }
 .bob-signs [aria-current] { border-color: var(--lamp); color: var(--lamp-text); background: var(--lamp); }
 .bob-signs small { position: absolute; top: -4px; right: -3px; min-width: 24px; border: 1px solid var(--beam-dark); border-radius: 12px; font: bold 13px/22px var(--sign); text-align: center; color: var(--go-text); background: var(--go); }
 .bob-icon svg { width: 24px; height: 24px; fill: currentColor; }

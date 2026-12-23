@@ -9,6 +9,7 @@
 #include "host.h"
 #include "saved.h"
 #include "world/camp.h"
+#include "world/heroes.h"
 #include "world/history.h"
 #include "world/journal.h"
 #include "world/shop.h"
@@ -21,6 +22,7 @@ class World {
  public:
   static constexpr uint32_t kStepMinutes = 10;
   static constexpr size_t kMaxSave = 12 * 1024;
+  static constexpr size_t kPaid = 32;  // rewards remembered
 
   explicit World(Host& host);
 
@@ -48,6 +50,14 @@ class World {
   // for this player alone and may stay empty.
   const char* act(const Shop::Player& player, JsonObjectConst in, JsonObject reply);
 
+  // What a delve needs to begin, for Dungeon::prepare(). "stake" comes back with
+  // each of its rewards, and "cost" is a reward that takes: the meal it eats.
+  void prepareDelve(const std::vector<Heroes::Seat>& seats, JsonObject out);
+  // Pays a table's reward, {"id":...,"stake":...,"loot":...}, unless it already
+  // has or it belongs to an earlier trip. Returns whether that is safely saved,
+  // so the table can forget it. See "Rewards from tables" in docs/bobtown.md.
+  bool pay(JsonObjectConst reward);
+
   // Lines to show once to everyone with a page open.
   std::vector<std::string> takeNews();
 
@@ -58,6 +68,7 @@ class World {
 
   void describe(JsonObject out) const;
   void describeShop(const std::string& token, JsonObject out) const;
+  void describeDungeon(const std::string& token, JsonObject out) const;
   void describeCamp(const std::string& token, JsonObject out) const;
   // `past` is 1 + the number of an earlier trip to read, or 0 for this one.
   void describeJournal(uint32_t before, int past, JsonObject out);
@@ -92,6 +103,9 @@ class World {
   Stores stores_;
   Shop shop_;
   Camp camp_;
+  Heroes heroes_;
+  std::vector<uint32_t> paid_;  // the ids of the latest rewards, oldest first
+  std::string slayers_;         // who first beat the bear on this trip
   History history_;
   Ending ending_;
   uint32_t trips_ = 0;  // how many came before this one

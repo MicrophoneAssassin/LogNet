@@ -8,7 +8,7 @@
 
 // Bobtown's dungeon: a delve of eight rooms and a boss for two to four heroes,
 // with a campfire after the third and sixth rooms. See "Dungeon" in
-// docs/bobtown.md. It has no page yet, so it is not in the catalog.
+// docs/bobtown.md. Its page is web/world/dungeon.js.
 //
 // Every move carries "n", which goes up each time the party gets something new to
 // decide, so a late tap can't count for the next decision. In a fight:
@@ -21,7 +21,8 @@
 // Everywhere else, {"n":N,"pick":k} picks one of the options on offer.
 //
 // Picks are shown to the party and can be changed until the last one is in. A
-// hired hand's pick can't, and hired hands don't vote while anyone else can.
+// hired hand, which is any hero a bot is playing, can't change its pick, and doesn't
+// vote while anyone else can.
 class Dungeon : public Game {
  public:
   enum Class { kFighter, kScout, kMage, kClasses };
@@ -40,6 +41,7 @@ class Dungeon : public Game {
   static constexpr int kWays = 3;  // ways past a trap, or words for a door
 
   struct Member {
+    std::string name;  // the class, if left empty
     Class cls = kFighter;
     int level = 1;
     int gear = 0;
@@ -52,6 +54,17 @@ class Dungeon : public Game {
     wantNight_ = night;
     wantMeal_ = meal;
   }
+
+  static int health(Class cls, int level, int gear);
+
+  // {"night":...,"meal":...,"party":[{"name":...,"cls":...,"level":...,
+  // "gear":...,"hired":...}]}
+  void prepare(JsonObjectConst in) override;
+  bool inBobtown() const override { return true; }
+  bool startsWhenFull() const override { return false; }  // there's a meal to pick
+  bool reward(JsonObject out) const override;
+  void takeOver(int seat, bool bot, GameContext& ctx) override;
+  bool awaits(int seat) const override;
 
   const char* id() const override { return "dungeon"; }
   const char* title() const override { return "Dungeon"; }
@@ -76,6 +89,7 @@ class Dungeon : public Game {
   enum Action { kWaiting, kAttack, kSkill, kGuard, kStep };
 
   struct Hero {
+    std::string name;
     Class cls = kFighter;
     int level = 1;
     int gear = 0;
@@ -97,13 +111,14 @@ class Dungeon : public Game {
     int damage = 0;
   };
 
-  static int maxHp(const Hero& hero);
+  static int maxHp(const Hero& hero) { return health(hero.cls, hero.level, hero.gear); }
   static int power(const Hero& hero);
   int strike(const Hero& hero, Action action) const;
 
   int level() const;  // the party's, rounded
   bool votes(int seat) const;
   int options() const;
+  const char* option(int pick) const;  // what it is called
   bool frontStanding() const;  // any enemy
   bool reachable(int seat, int enemy) const;
 

@@ -43,8 +43,20 @@ Hub::Hub(Host& host) : host_(host), notes_(host), settings_(host), world_(host) 
 }
 
 void Hub::addGame(std::unique_ptr<Game> game) {
-  rooms_.push_back(std::make_unique<Room>(std::move(game), host_));
+  bool inBobtown = game->inBobtown();
+  Room::Setup setup;
+  if (inBobtown) {
+    setup = [this](const std::vector<Room::Who>& who, JsonObject out) {
+      std::vector<Heroes::Seat> seats;
+      for (const Room::Who& one : who) seats.push_back({one.token, one.name});
+      world_.prepareDelve(seats, out);
+    };
+  }
+  rooms_.push_back(std::make_unique<Room>(std::move(game), host_, std::move(setup)));
   rooms_.back()->load();
+  if (!inBobtown) return;
+  dungeon_ = rooms_.back().get();
+  settleDungeon();  // the power may have gone before it was paid
 }
 
 bool Hub::online(const std::string& token) const {
@@ -126,7 +138,10 @@ void Hub::tick() {
     if (!room->tick()) continue;
     announceRoom(*room);
     announceHub();
+    if (room.get() == dungeon_) settleDungeon();
   }
+  // Only here if saving failed, so there's no hurry.
+  if (dungeon_ && dungeon_->owed().size() && host_.nowMs() - settledMs_ > 10000) settleDungeon();
   bool present = std::any_of(clients_.begin(), clients_.end(),
                              [](const auto& entry) { return !entry.second.page.empty(); });
   bool wasSaved = world_.saved();
@@ -173,7 +188,7 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
 
 void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
   std::string page = in["page"] | "";
-  if (!page.empty() && page != "journal" && page != "shop" && page != "camp") return sendError(id, "bad_message");
+  if (!page.empty() && page != "journal" && page != "shop" && page != "camp" && page != "dungeon") return sendError(id, "bad_message");
   client.page = page;
   client.before = in["before"] | 0u;
   client.past = in["past"] | 0;
@@ -199,6 +214,23 @@ void Hub::timePhones() {
   }
 }
 
+void Hub::settleDungeon() {
+  if (!dungeon_) return;
+  settledMs_ = host_.nowMs();
+  JsonVariantConst stake = dungeon_->stake();
+  if (!stake.isNull() && stake["trip"] != world_.trip()) {
+    dungeon_->stop();
+    announceRoom(*dungeon_);
+    announceHub();
+  }
+  bool paid = false;
+  while (dungeon_->owed().size() && world_.pay(dungeon_->owed()[0])) {
+    dungeon_->forget();
+    paid = true;
+  }
+  if (paid) announceWorld();
+}
+
 void Hub::sendTrip(uint32_t id) {
   JsonDocument doc;
   world_.describeTrip(doc.to<JsonObject>());
@@ -212,6 +244,7 @@ void Hub::newTrip(uint32_t id, const Client& client, JsonObjectConst in) {
   if (refused) sendError(id, refused);
   if (world_.trip() != before) {
     timePhones();
+    settleDungeon();
     announceWorld(client.token);
   }
   if (world_.saved() != wasSaved) announceHub();
@@ -304,6 +337,7 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
 
   if (result == Room::Result::Ok) {
     announceRoom(*room);
+    if (room == dungeon_) settleDungeon();
     announceHub();
   } else {
     // Send the current state too, so a client that was behind catches up.
@@ -401,6 +435,7 @@ void Hub::sendPage(uint32_t id, const Client& client) {
   JsonDocument doc;
   if (client.page == "shop") world_.describeShop(client.token, doc.to<JsonObject>());
   if (client.page == "camp") world_.describeCamp(client.token, doc.to<JsonObject>());
+  if (client.page == "dungeon") world_.describeDungeon(client.token, doc.to<JsonObject>());
   if (client.page == "journal") world_.describeJournal(client.before, client.past, doc.to<JsonObject>());
   if (!doc.isNull()) send(id, doc);
 }

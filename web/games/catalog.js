@@ -14,4 +14,11 @@ import * as mancala from "./mancala/mancala.js";
 import * as tictactoe from "./tictactoe/tictactoe.js";
 import * as yacht from "./yacht/yacht.js";
 
+// A game with its own screen, outside the Arcade. Bobtown's dungeon is only
+// fetched when first opened.
+const elsewhere = { dungeon: { file: "DUNGEON.EXE", href: "#dungeon" } };
+
+// Where a table's page is and what it is called, or undefined if it has none.
+export const tableOf = (id) => elsewhere[id] ?? (games[id] && { file: games[id].file, href: `#game/${id}` });
+
 export const games = { cribbage, farkle, forty_fives, four_in_a_row, mancala, tictactoe, yacht };

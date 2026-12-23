@@ -1,6 +1,6 @@
 # Bobtown
 
-Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world, the tackle shop and the camp are built. The dungeon has its rules and bot, but no page yet. Numbers are starting guesses to tune by playing.
+Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. All three are built. Numbers are starting guesses to tune by playing.
 
 ## A day in Bobtown
 
@@ -116,13 +116,13 @@ Starting a new trip lets whoever confirms it pick one trophy from that trip, suc
 
 `Bobtown` is a folder in the main Start menu, beside `Arcade`. Tapping it opens a list of `Tackle Shop`, `Camp`, `Dungeon` and `Journal`. Each appears once it is built, and the folder arrives with the first one. The [camp utilities](utilities.md) can use the same folder support.
 
-The dungeon's table must stay out of the Arcade list, but still show in the Task Manager and as "Your turn" on the taskbar.
+The dungeon's table stays out of the Arcade list, but still shows in the Task Manager and as "Your turn" on the taskbar.
 
 ## Look
 
 Bobtown has its own UI, like every game, and should feel like a place rather than a set of windows. Its pages use no hub panels.
 
-- **Getting around:** one row of signs on a wooden beam, which stays at the top: Lake, Shop, Book and Journal. The camp and dungeon add theirs to `PLACES` in `web/world/town.js`.
+- **Getting around:** one row of signs on a wooden beam, which stays at the top: Lake, Shop, Book, Camp, Woods and Journal. They are listed in `PLACES` in `web/world/town.js`.
 - **The sky** is on every page: the sun and moon cross it with the trip clock, it turns orange near dusk and dawn, and it shows the weather. The time, forecast and money hang from the beam.
 - **Lake:** cut open like an aquarium. Tapping the water picks the spot and depth together. A fish swims there once both are known, so what people learn shows up where they need it.
 - **Reeling** takes over the page. The reel must stay in the same place when the fish bites, and in reach on a short phone.
@@ -169,7 +169,7 @@ Fish the lake and run the shop together. The catch and the till are both shared.
 
 Numbers are in `core/world/camp.cpp`. Two choices made while building it:
 
-- **Meals** are cooked and kept, but nothing uses them until there is a dungeon. The page says so.
+- **Meals** are cooked and kept until someone picks one for a delve, on the dungeon's page.
 - **The workshop** is how camp wood makes shop upgrades cheaper: once it is built, wood pays up to a quarter of each.
 
 Two minutes at a time: collect, queue jobs, leave, and come back to find something has happened.
@@ -220,12 +220,21 @@ Choices made while building the rules, in `core/games/dungeon.cpp`. Numbers are 
 
 `test/test_dungeon_balance` plays every mix of classes at every level. To see its tables, run `.pio/tests/dungeon_balance/test/program.exe` after the suite. When it was last tuned, a fight took 3 to 4 rounds and the boss 5 or 6.
 
+Choices made while building the page, in `web/world/dungeon.js`:
+
+- **A full table waits for "Into the woods",** unlike other tables, as there are a class and a meal to pick.
+- **The meal is eaten when the delve starts,** even if the party leaves at once.
+- **Materials are only counted so far.** They are meant to trim the camp's buildings.
+- **The first party to beat the bear** on a trip goes on the list of trophies.
+
+`test/test_delve` plays delves through the hub and cuts the power at every save of each step that pays anything.
+
 ### Characters
 
 Each player picks a class, then gains levels, skills and gear that last all trip. Fighter, scout and mage in the first version, with no healer needed: campfires and meals heal.
 
 - **They live in the world,** under the player's token, with the name shown. The table gets a copy when a delve starts, and what is earned goes back as rewards. Gear can't be changed during a delve.
-- **Lost or new phone:** Config can hand a character to another player, confirmed, like "free this seat". The token is the only link to its owner, so without this a dead phone would take the character with it.
+- **Lost or new phone:** the new phone takes over the character on the dungeon's page, confirmed. If it already had one, the two swap. The token is the only link to its owner, so without this a dead phone would take the character with it.
 - **Late joiners** start one level below the highest character, so nobody is left behind.
 - **Bots are hired hands:** at the party's average level, in a class it lacks, and earning nothing. Whoever takes over a hired hand's seat plays that hand until the delve ends, and still shares the materials.
 
@@ -264,7 +273,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
   Done when: scripted weekends, and one full week, never get stuck, a player who sleeps 8 hours loses nothing built, and a new trip survives a power cut at every save.
 - [x] **4a. Dungeon rules (15-25 min).** Combat, classes, maps and a bot, with no page yet.
   Done when: bot parties hit the balance targets above.
-- [ ] **4b. Dungeon table (20-30 min).** The page, picking together, private finds, characters and rewards.
+- [x] **4b. Dungeon table (20-30 min).** The page, picking together, private finds, characters and rewards.
   Done when: a delve plays through against bots and in two tabs, and a power cut before every step never loses or doubles a reward.
 - [ ] **5. Arcade tokens and visitors (10-15 min).** Rewards from other games, daily limit, visitor quests.
   Done when: every existing game pays its tokens once, and its own tests still pass unchanged.
@@ -276,18 +285,15 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 ## Changes to existing code
 
-`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. These still need to change:
+`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. Step 4b taught a table who sits at it (`Game::prepare()`), and to hold a reward until the world has saved it. This still needs to change:
 
-- **Picking at once (step 4b):** tables already accept two people choosing at the same moment, as Cribbage needs. The dungeon must put the round number in its combat picks, so that a late tap can't count for the next round.
-- **Characters (step 4b):** a `Game` knows only how many players there are, not who they are. The room needs to hand it something for each seat when a delve starts.
-- **Rewards (step 4b):** a table can't tell the hub that something was earned. The dungeon and the arcade tokens both need that.
-- **Arcade (step 4b):** it lists every table that has a page, so the dungeon needs a way to be left out.
+- **Rewards from other games (step 5):** the dungeon's table pays the world through `Game::reward()` and `World::pay()`. Arcade games have no trip or heroes to name, so their tokens need a way in.
 
 ## Checking it
 
 - **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
-- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop camp journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish, or no camper finishes a job or building.
-- **Page size:** `tools/try_games.py` allows more for all of `web/world` than the 32 KB per game. All of it is allowed 128 KB, much of that drawings; the web partition has about 9 MB.
+- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop camp dungeon journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish, no camper finishes a job or building, or no delve ends.
+- **Page size:** `tools/try_games.py` allows more for all of `web/world` than the 32 KB per game. All of it is allowed 160 KB (128 KB before the dungeon), much of that drawings; the web partition has about 9 MB.
 
 ## Still open
 

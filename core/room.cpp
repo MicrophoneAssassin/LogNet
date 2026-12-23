@@ -7,8 +7,8 @@ uint32_t hostRandom(void* host) { return static_cast<Host*>(host)->random(); }
 constexpr const char* kBotNames[kMaxSeats] = {"Chip", "Pixel", "Turbo", "Dot"};
 }  // namespace
 
-Room::Room(std::unique_ptr<Game> game, Host& host)
-    : game_(std::move(game)), host_(host), file_(host, std::string("room_") + game_->id()), seats_(game_->maxPlayers()) {}
+Room::Room(std::unique_ptr<Game> game, Host& host, Setup setup)
+    : game_(std::move(game)), setup_(std::move(setup)), host_(host), file_(host, std::string("room_") + game_->id()), seats_(game_->maxPlayers()) {}
 
 GameContext Room::context() { return {hostRandom, &host_, host_.nowMs()}; }
 
@@ -43,6 +43,16 @@ void Room::startGame() {
   GameContext ctx = context();
   lastStarter_ = static_cast<int>(lastStarter_ < 0 ? ctx.next() % players_
                                                    : (lastStarter_ + 1) % players_);
+  collected_ = false;
+  if (setup_) {
+    std::vector<Who> who;
+    for (int i = 0; i < players_; i++) who.push_back({seats_[i].token, seats_[i].name});
+    JsonDocument doc;
+    setup_(who, doc.to<JsonObject>());
+    stake_.set(doc["stake"]);
+    if (!doc["cost"].isNull()) owe(doc["cost"]);
+    game_->prepare(doc.as<JsonObjectConst>());
+  }
   game_->start(players_, lastStarter_, ctx);
   started_ = true;
 }
@@ -65,7 +75,10 @@ Room::Result Room::fill(int seat, const Seat& who) {
   if (seats_[seat].taken()) return Result::Taken;
   if (inProgress() && seat >= players_) return Result::InProgress;
   seats_[seat] = who;
-  if (!inProgress() && takenSeats() == static_cast<int>(seats_.size())) startGame();
+  if (inProgress()) {
+    GameContext ctx = context();
+    game_->takeOver(seat, who.bot, ctx);
+  } else if (game_->startsWhenFull() && takenSeats() == static_cast<int>(seats_.size())) startGame();
   commit();
   return Result::Ok;
 }
@@ -81,7 +94,33 @@ std::string Room::botName() const {
   return kBotNames[0];
 }
 
+void Room::owe(JsonVariantConst loot) {
+  JsonObject reward = owed_.add<JsonObject>();
+  // Two rewards never share a version, even from a source that isn't random.
+  reward["id"] = host_.random() ^ (version_ * 2654435761u);
+  reward["stake"] = stake_;
+  reward["loot"] = loot;
+}
+
+void Room::collect() {
+  if (!started_ || collected_) return;
+  collected_ = true;
+  JsonDocument loot;
+  if (game_->reward(loot.to<JsonObject>())) owe(loot);
+}
+
+void Room::forget() {
+  owed_.remove(0);
+  save();
+}
+
+void Room::stop() {
+  started_ = false;
+  commit();
+}
+
 void Room::clearTable() {
+  collect();
   for (Seat& seat : seats_) seat = Seat();
   started_ = false;
 }
@@ -110,7 +149,7 @@ Room::Result Room::freeSeat(int seat, uint32_t version) {
   if (version != version_) return Result::Stale;
   if (!seats_[seat].taken()) return Result::NotSeated;
   seats_[seat] = Seat();
-  if (takenSeats() == 0) started_ = false;
+  if (takenSeats() == 0) clearTable();
   commit();
   return Result::Ok;
 }
@@ -160,7 +199,7 @@ Room::Result Room::start(const std::string& token, uint32_t version) {
 bool Room::tick() {
   if (botsIdle_ || !playing() || host_.nowMs() - changedMs_ < game_->botPauseMs()) return false;
   for (int seat = 0; seat < players_; seat++) {
-    if (!seats_[seat].bot) continue;
+    if (!seats_[seat].bot || !game_->awaits(seat)) continue;
     JsonDocument legal, view;
     game_->legalMoves(seat, legal.to<JsonArray>());
     if (legal.size() == 0) continue;
@@ -217,9 +256,7 @@ void Room::summarize(const std::string& token, const IsOnline& online, JsonObjec
   out["id"] = game_->id();
   describeCommon(token, online, out);
   int you = seatOf(token);
-  JsonDocument legal;
-  if (playing() && you != kSpectator) game_->legalMoves(you, legal.to<JsonArray>());
-  out["yourTurn"] = legal.size() > 0;
+  out["yourTurn"] = playing() && you != kSpectator && game_->awaits(you);
 }
 
 void Room::describe(const std::string& token, const IsOnline& online, JsonObject out) const {
@@ -237,10 +274,15 @@ void Room::describe(const std::string& token, const IsOnline& online, JsonObject
 }
 
 void Room::commit() {
+  if (started_ && game_->over()) collect();
   version_++;
   for (Seat& seat : seats_) seat.choosingSince = version_;
   changedMs_ = host_.nowMs();
   botsIdle_ = false;
+  save();
+}
+
+void Room::save() {
   JsonDocument doc;
   doc["version"] = version_;
   doc["started"] = started_;
@@ -254,6 +296,11 @@ void Room::commit() {
     info["bot"] = seat.bot;
   }
   if (started_) game_->save(doc["state"].to<JsonObject>());
+  if (setup_) {
+    doc["stake"] = stake_;
+    doc["owed"] = owed_;
+    doc["collected"] = collected_;
+  }
   file_.write(doc);
 }
 
@@ -285,5 +332,10 @@ bool Room::restore(JsonObjectConst doc) {
   started_ = started;
   players_ = players;
   lastStarter_ = lastStarter;
+  if (setup_) {
+    stake_.set(doc["stake"]);
+    owed_.set(doc["owed"]);
+    collected_ = doc["collected"] | false;
+  }
   return true;
 }

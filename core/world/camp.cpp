@@ -150,6 +150,7 @@ void change(int& store, int by, int max) {
 
 }  // namespace
 
+const char* Camp::mealName(int meal) { return kMealList[meal].name; }
 int Camp::wood(Building building) { return kBuildingWood[building]; }
 int Camp::work(Building building) { return kBuildingWork[building]; }
 int Camp::woodMax(int woodshed) { return woodshed ? 100 : 40; }

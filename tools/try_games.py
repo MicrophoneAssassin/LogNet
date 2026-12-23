@@ -1,7 +1,7 @@
 """Play games in a hidden browser and look for trouble.
 
     uv run python tools/try_games.py              every game
-    uv run python tools/try_games.py cribbage     only these; Bobtown's are "shop", "camp" and "journal"
+    uv run python tools/try_games.py cribbage     only these; Bobtown's are "shop", "camp", "dungeon" and "journal"
 
 Each game is played to the end twice, against a bot and between two tabs, by
 pressing random buttons at phone size. Two random players can take forever, so
@@ -34,10 +34,11 @@ WIDTH, HEIGHT = 375, 812
 SPEED = 20
 WIDTHS = [320, 430, 560]  # other screens each game has to fit: small phone, big phone, the widest the hub gets
 SIZE_LIMIT = 32 * 1024  # bytes for one game's page, as the board stores and serves them all
-TOWN = ["shop", "camp", "journal"]  # Bobtown's pages, in web/world
-TOWN_SIZE_LIMIT = 128 * 1024  # for each, with what they share
+TOWN = ["shop", "camp", "dungeon", "journal"]  # Bobtown's pages, in web/world
+TOWN_SIZE_LIMIT = 160 * 1024  # for each, with what they share
 TOWN_SPEED = 5  # slower, as a cast is lost after a while
-TOWN_ROUNDS = {"shop": 24, "camp": 24, "journal": 8}  # of presses, a second each
+DUNGEON_SPEED = 20  # nothing there needs quick fingers, and a delve is long
+TOWN_ROUNDS = {"shop": 24, "camp": 24, "dungeon": 45, "journal": 8}  # of presses, a second each
 TOWN_SKIP = 4  # rounds between skips. More often, and no cast would last
 TOWN_HOURS = 6  # for each skip
 TIME_LIMIT = 60  # seconds for one playthrough
@@ -51,7 +52,7 @@ def faster(speed):
 HELPERS = """
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
   const until = async (find) => { for (let i = 0; i < 200; i++) { const found = find(); if (found) return found; await wait(25); } throw new Error("Timed out: " + find); };
-  const named = (text) => () => [...document.querySelectorAll("main button")].find((b) => b.textContent === text && !b.disabled);
+  const named = (text) => () => [...document.querySelectorAll("main button")].find((b) => b.textContent === text && !b.disabled && b.offsetParent);
 """
 
 SIT = HELPERS + """
@@ -116,6 +117,8 @@ USE = """
   const end = Date.now() + 1000;
   const shown = (b) => !b.disabled && b.offsetParent;
   while (Date.now() < end) {
+    // The first delve's end stays until there is a picture of it.
+    if (!window.sawEnd && document.querySelector(".bob[data-phase=over]:not([hidden])")) break;
     if (main.scrollWidth > main.clientWidth) trouble.add("scrolls sideways");
     const sheet = document.querySelector(".shop-sheet");
     if (["asked", "waiting", "reeling", "sent"].includes(sheet?.dataset.phase) && sheet.offsetParent) {
@@ -130,12 +133,16 @@ USE = """
     for (const b of buttons) if (!(b.getAttribute("aria-label") || b.textContent).trim()) trouble.add("a button has no name");
     const free = buttons.filter(shown);
     const cast = free.filter((b) => b.matches(".shop-cast"));
-    const from = cast.length && Math.random() < 0.3 ? cast : free;
+    // Leaving the woods, taking over heroes and following links aren't getting on with it.
+    const on = PAGE === "dungeon" ? free.filter((b) => asking || !/^(Leave|Take over|Remove|Go home)/.test(b.textContent)) : free;
+    // A pick can be changed until everyone has one, but the bots wait for changes.
+    if (PAGE === "dungeon" && !asking && document.querySelector(".bob .picked")?.offsetParent && Math.random() < 0.97) { await wait(20); continue; }
+    const from = cast.length && Math.random() < 0.3 ? cast : on;
     const choice = from[Math.floor(Math.random() * from.length)];
     if (choice) { choice.click(); pressed++; }
     await wait(20);
   }
-  return { pressed, trouble: [...trouble], text: document.querySelector(".bob:not([hidden])").innerText };
+  return { pressed, trouble: [...trouble], phase: document.querySelector(".bob:not([hidden])").dataset.phase, text: document.querySelector(".bob:not([hidden])").innerText };
 """
 
 HELP = """
@@ -268,16 +275,29 @@ async def start_sim(http, folder, speed):
 
 async def visit(http, browser, page, folder):
     """Two people use a page of Bobtown. Returns what went wrong, and pictures."""
-    sim, port = await start_sim(http, folder / page, TOWN_SPEED)
+    speed = DUNGEON_SPEED if page == "dungeon" else TOWN_SPEED
+    sim, port = await start_sim(http, folder / page, speed)
     tabs, trouble, pictures, pressed = [], page_trouble(page), [], 0
     try:
         for number, name in enumerate(["Ann", "Bobby"], 1):
-            tab = await Tab().open(http, browser, f"http://localhost:{port}/?player={number}", speed=TOWN_SPEED)
+            tab = await Tab().open(http, browser, f"http://localhost:{port}/?player={number}", speed=speed)
             tabs.append(tab)
             await tab.run(f"const NAME = '{name}', PAGE = '{page}';{VISIT}")
             # Only the tab in front is drawn, so the others get no frames.
             await tab.run("window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
+        seen = {}  # a picture of each part of a delve
+        if page == "dungeon":
+            await tabs[0].run(f"{HELPERS}(await until(named('Mage'))).click(); (await until(named('Join'))).click(); (await until(named('Hire a hand'))).click(); await wait(200)")
+            await tabs[1].run(f"{HELPERS}(await until(named('Scout'))).click(); (await until(named('Join'))).click(); await wait(200)")
+            await tabs[0].run(f"{HELPERS}(await until(named('Into the woods'))).click(); await until(() => document.querySelector('.bob[data-phase=path]'))")
         for round in range(TOWN_ROUNDS[page]):
+            phase = await tabs[0].run("return document.querySelector('.bob:not([hidden])').dataset.phase")
+            if phase and phase not in seen:
+                await tabs[0].call("Page.bringToFront")
+                await tabs[0].run("document.querySelector('main').scrollTop = 0")
+                seen[phase] = await tabs[0].picture()
+                if phase == "over":
+                    await asyncio.gather(*(tab.run("window.sawEnd = true") for tab in tabs))
             for report in await asyncio.gather(*(tab.run(f"const PAGE = '{page}';{USE}") for tab in tabs)):
                 pressed += report["pressed"]
                 trouble.update(report["trouble"])
@@ -288,6 +308,9 @@ async def visit(http, browser, page, folder):
             async with http.post(f"http://localhost:{port}/skip?hours={TOWN_HOURS}") as reply:
                 if reply.status != 200:
                     trouble.add("could not skip ahead")
+        if page == "dungeon":
+            trouble.update(f"nobody saw the dungeon's {phase}" for phase in ("path", "fight", "over") if phase not in seen)
+            pictures.extend(seen.values())
         if page == "shop":
             # Random use should get somewhere, or the checks above saw nothing.
             await tabs[0].run("location.hash = '#journal'; await new Promise((done) => setTimeout(done, 800))")
@@ -303,7 +326,7 @@ async def visit(http, browser, page, folder):
         # Behind another tab, a page that moves takes seconds to draw a picture of.
         await tabs[0].call("Page.bringToFront")
         # Each part of the page by day or night, whichever it is, then in Night Mode.
-        parts = ["#shop", "#shop/counter", "#shop/book"] if page == "shop" else [f"#{page}"] * (2 if page == "camp" else 1)
+        parts = ["#shop", "#shop/counter", "#shop/book"] if page == "shop" else [f"#{page}"] * (2 if page in ("camp", "dungeon") else 1)
         for night in (False, True):
             for number, part in enumerate(parts):
                 await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); location.hash = '{part}'; await new Promise((done) => setTimeout(done, 300)); document.querySelector('main').scrollTop = {0 if number == 0 else 500}")

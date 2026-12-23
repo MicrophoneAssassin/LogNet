@@ -40,7 +40,7 @@
 //        last, "before":120 asks the journal for older entries, and "past":1 for
 //        an earlier trip's
 //   {"t":"do","do":"cast",...}                   act in Bobtown; see act() in
-//        world/shop.cpp and world/camp.cpp
+//        world/shop.cpp, world/camp.cpp and world/heroes.cpp
 //   {"t":"trip"}                                 ask what a new trip can keep
 //   {"t":"newtrip","trip":..,"trophy":0,"date":"2026-12-23"}
 // Server to client, each a complete replacement for the last of its kind:
@@ -53,6 +53,7 @@
 //   "shop"      the whole tackle shop, for phones on that page
 //   "journal"   one page of its journal, for phones on that page
 //   "camp"      the whole camp, for phones on that page
+//   "dungeon"   everyone's heroes and what they can bring, for phones on that page
 //   "trip"      the trip and its trophies; only sent when asked for
 //   "cast", "catch"   for one player: the line is out, and how it ended
 //   "news"      one line to show for a moment, such as a new record
@@ -95,6 +96,8 @@ class Hub {
   void newTrip(uint32_t id, const Client& client, JsonObjectConst in);
   void sendTrip(uint32_t id);
   void timePhones();
+  // Pays what the dungeon's table has earned, and ends a delve whose trip is over.
+  void settleDungeon();
   bool roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
 
   void send(uint32_t id, const JsonDocument& doc);
@@ -121,4 +124,6 @@ class Hub {
   Notes notes_;
   Settings settings_;
   World world_;
+  Room* dungeon_ = nullptr;
+  uint32_t settledMs_ = 0;  // when a reward was last tried
 };

@@ -212,7 +212,7 @@ function draw() {
 
   const done = (i) => camp.buildings[i].progress >= camp.buildings[i].work;
   kitchen.hidden = !done(1);
-  kitchen.replaceChildren(el("h2", {}, "Kitchen"), el("p", { className: "camp-note" }, "Meals keep until there is a dungeon to take them to, which isn't built yet."), el("ul", { className: "plain camp-list" }, ...camp.meals.map(mealRow)));
+  kitchen.replaceChildren(el("h2", {}, "Kitchen"), el("p", { className: "camp-note" }, "Bring one on a delve in the woods. Everyone who goes shares it."), el("ul", { className: "plain camp-list" }, ...camp.meals.map(mealRow)));
   smoker.hidden = !done(2);
   smoker.replaceChildren(el("h2", {}, "Smokehouse"), camp.smoke.length ? el("ul", { className: "plain camp-list" }, ...camp.smoke.map(smokeRow)) : el("p", { className: "camp-note" }, "No fish in the cooler to smoke."));
   trophies.hidden = !camp.shelf.length;

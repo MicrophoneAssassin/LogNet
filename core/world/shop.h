@@ -20,6 +20,8 @@ struct Stores {
   int wood = 0;
   int food = 0;
   std::array<int, kMeals> meals{};
+  int materials = 0;  // from the dungeon
+  int gear = 0;       // pieces nobody has put on yet
   bool carpentry = false;  // the camp's workshop is built; the camp keeps this
 };
 

@@ -1,0 +1,87 @@
+/* The haunted woods: paper and wood while getting ready, then dark trees with
+   the enemies on the path. Colors are in town.css, except the woods' own. */
+.bob { --w-sky: #27483f; --w-far: #1c352f; --w-near: #0f1f1b; --w-ground: #2b4a34; --w-path: #6d6a48; --w-text: #f4f2df; --hp: #c23b1c; }
+.dun-scene.night { --w-sky: #131a3a; --w-far: #0d1229; --w-near: #070a18; --w-ground: #1a2740; --w-path: #3b4663; }
+.night-mode .bob, .night-mode .dun-scene { --w-sky: #0c0202; --w-far: #140404; --w-near: #000; --w-ground: #140404; --w-path: #1c0505; --w-text: #ff6b6b; --hp: #a32525; }
+.in-woods .bob-sky { display: none; }
+
+.dun-card { margin: 14px 10px 0; padding: 12px; border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: 0 3px 8px #0006; }
+.dun-card h2 { width: fit-content; margin-bottom: 8px; padding: 1px 10px; border-radius: 5px; font-size: 18px; color: var(--beam-text); background: var(--beam); }
+.dun-card p { margin: 8px 0; }
+.dun-card p:first-child { margin-top: 0; }
+.night-mode .dun-card { border: 1px solid var(--border-lo); }
+.dun-result { border: 4px solid var(--lamp); }
+.bob :is(.dun-wide, .dun-go) { width: 100%; min-height: 48px; }
+.bob .dun-go { min-height: 56px; border-color: var(--go-edge); font-size: 20px; color: var(--go-text); background: var(--go); box-shadow: 0 3px 0 var(--go-edge); }
+.bob .dun-go:disabled { color: var(--text); background: var(--surface); }
+.bob :is(.dun-classes, .dun-meals, .dun-actions) [aria-pressed="true"] { border-color: var(--lamp); color: var(--lamp-text); background: var(--lamp); }
+
+/* Drawings. */
+.beast { display: block; }
+.beast .a { fill: var(--a); } .beast .b { fill: var(--b); } .beast .c { fill: var(--c); }
+.beast .hole { fill: #17110d; } .beast .glow { fill: #ffd84a; } .beast .hair { fill: #b9b3a6; }
+.beast :is(.line, .leg, .twig) { fill: none; stroke: #17110d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.beast .leg { stroke: var(--a); stroke-width: 3.5; } .beast .twig { stroke: #7b5a3c; stroke-width: 3; }
+.night-mode .beast :is(.a, .hair) { fill: #3a0c0c; stroke: #a32525; stroke-width: 1; }
+.night-mode .beast .b { fill: #5a1313; } .night-mode .beast :is(.c, .hole) { fill: #140000; } .night-mode .beast .glow { fill: #ff6b6b; }
+.night-mode .beast :is(.line, .leg, .twig) { stroke: #a32525; }
+.face { width: 44px; flex: none; }
+
+/* Getting ready. */
+.dun-classes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dun-classes button { display: grid; justify-items: center; padding: 8px 2px; }
+.dun-classes .face { width: 60px; }
+.dun-stats { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.dun-seats li, .dun-members li { display: flex; align-items: center; gap: 10px; min-height: 60px; padding: 6px 0; border-top: 1px solid var(--border-hi); }
+.dun-seats li > span:not(.face), .dun-members li > span:not(.face) { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.dun-seats button, .dun-members button { min-height: 44px; }
+.dun-meals { display: grid; gap: 8px; }
+.dun-meals button { min-height: 52px; padding: 6px 10px; text-align: left; }
+.dun-meals small, .dun-actions small, .dun-options small { font-weight: normal; }
+.dun-card summary { min-height: 44px; align-content: center; cursor: pointer; }
+
+/* The woods. */
+.dun-scene { position: relative; overflow: hidden; padding: 0 8px 12px; min-height: 250px; background: var(--w-sky); }
+.dun-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dun-scene > div { position: relative; }
+.w-far { fill: var(--w-far); } .w-near { fill: var(--w-near); } .w-ground { fill: var(--w-ground); } .w-path { fill: var(--w-path); }
+.dun-trail { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -8px; padding: 8px 12px; color: var(--beam-text); background: var(--beam-dark); }
+.dun-trail b { font-family: var(--sign); white-space: nowrap; }
+.dun-steps { display: flex; align-items: center; gap: 4px; }
+.dun-steps i { width: 11px; height: 11px; border: 2px solid var(--beam-text); border-radius: 50%; }
+.dun-steps .past { background: var(--beam-text); }
+.dun-steps .here { outline: 2px solid var(--lamp); outline-offset: 2px; background: var(--lamp); }
+.dun-steps .fire { border-radius: 1px; transform: rotate(45deg); }
+.dun-steps .boss { width: 16px; height: 16px; border-radius: 3px; }
+.dun-paused, .dun-note { margin-top: 12px; padding: 12px; border-radius: 8px; color: var(--text); background: var(--bg); }
+.dun-note p { margin: 6px 0 0; font: 17px/1.4 var(--sign); }
+.dun-options { display: grid; gap: 10px; margin-top: 12px; }
+.dun-options button { min-height: 56px; font-size: 18px; }
+.bob .picked { outline: 4px solid var(--lamp); outline-offset: 0; }
+
+.dun-row { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.bob .dun-foe { display: grid; flex: 1 1 0; align-content: start; justify-items: center; min-width: 0; max-width: 168px; padding: 4px 4px 6px; border: 2px solid var(--w-path); font-size: 14px; color: var(--w-text); background: color-mix(in srgb, var(--w-near) 82%, transparent); box-shadow: none; }
+.bob .dun-foe:not(:disabled) { border-color: var(--w-text); }
+.dun-foe .beast { width: min(100%, 84px); }
+.dun-row:not(.front) .beast { width: min(100%, 68px); }
+.dun-foe.bear .beast { width: min(100%, 124px); }
+.bob .dun-foe.bear { max-width: 210px; flex-grow: 1.6; }
+.dun-foe small { font-weight: normal; }
+.dun-foe.down { opacity: 0.45; }
+.dun-intent { margin-top: 4px; padding: 2px 6px; border-radius: 5px; font-size: 13px; overflow-wrap: anywhere; color: var(--w-near); background: var(--w-text); }
+.dun-intent.mine { color: var(--go-text); background: var(--go); }
+.dun-bar { display: block; overflow: hidden; width: 100%; height: 10px; margin: 3px 0; border: 2px solid var(--beam-dark); border-radius: 6px; background: var(--bg); }
+.dun-foe .dun-bar { border-color: var(--w-text); background: var(--w-near); }
+.dun-bar i { display: block; height: 100%; background: var(--hp); }
+.dun-members .dun-bar i { background: var(--leaf); }
+.night-mode .dun-members .dun-bar i { background: #a32525; }
+
+.dun-roll { display: flex; align-items: center; gap: 12px; }
+.dun-die { flex: none; width: 54px; }
+.dun-roll p { margin: 0; font: bold 16px/1.35 var(--sign); }
+.dun-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.dun-actions button { min-height: 54px; padding: 4px; }
+.bob .dun-members { padding: 6px 12px; }
+.dun-members li:first-child { border-top: 0; }
+.dun-members .down { opacity: 0.6; }
+.dun-log { margin: 0; padding-left: 20px; font: 15px/1.45 var(--sign); }

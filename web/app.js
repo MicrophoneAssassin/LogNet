@@ -12,7 +12,7 @@ import { forget, load, save } from "./store.js";
 import { createTaskbar, showTasks } from "./taskbar.js";
 import { setTheme, tintBrowser } from "./themes.js";
 import { $, el, isNight, toast } from "./ui.js";
-import { games } from "./games/catalog.js";
+import { games, tableOf } from "./games/catalog.js";
 import * as loading from "./screens/loading.js";
 import * as arcade from "./screens/arcade.js";
 import * as config from "./screens/config.js";
@@ -31,6 +31,8 @@ const SCREENS = {
   // `again` is new for each try, as browsers remember a file that failed.
   shop: { load: (again) => import(`./world/shop.js${again}`), label: "Tackle Shop", title: "TACKLE.EXE", folder: "Bobtown" },
   camp: { load: (again) => import(`./world/camp.js${again}`), label: "Camp", title: "CAMP.EXE", folder: "Bobtown" },
+  // `table` is the game whose table the page shows.
+  dungeon: { load: (again) => import(`./world/dungeon.js${again}`), label: "Dungeon", title: "DUNGEON.EXE", folder: "Bobtown", table: "dungeon" },
   journal: { load: (again) => import(`./world/journal.js${again}`), label: "Journal", title: "JOURNAL.LOG", folder: "Bobtown" },
 };
 
@@ -54,11 +56,14 @@ const ERRORS = {
   storage_full: "The food store is full.",
   event_gone: "Too late, that has passed.",
   cannot_afford: "There isn't enough for that.",
+  no_gear: "Someone else just took that gear.",
+  no_meal: "That meal has been eaten.",
+  heroes_full: "There's no room for more heroes on this trip.",
   not_saved: "That could not be saved, so nothing changed.",
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, camp: null, trip: null, cast: null, catch: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, camp: null, dungeon: null, trip: null, cast: null, catch: null };
 const roots = new Map();
 let connection = null;
 let current = null;
@@ -95,8 +100,8 @@ function renderChrome() {
 
   // The window on show, plus every game this player is sitting in.
   const seated = (state.hub?.games ?? [])
-    .filter((game) => games[game.id] && game.you !== null)
-    .map(({ id, yourTurn }) => ({ href: `#game/${id}`, file: games[id].file, yourTurn }));
+    .filter((game) => tableOf(game.id) && game.you !== null)
+    .map(({ id, yourTurn }) => ({ ...tableOf(id), yourTurn }));
   if (currentTask) {
     const tasks = seated.filter((task) => task.href !== currentTask.href);
     showTasks([{ ...currentTask, current: true }, ...tasks]);
@@ -131,9 +136,10 @@ function route() {
   if (!SCREENS[name] || (name === "game" && !games[game])) name = "arcade";
   const { screen = loading, title = games[game]?.file } = SCREENS[name];
 
-  if (name === "game") {
-    if (state.room?.game !== game) state.room = null;
-    connection.open(game);
+  const tableId = name === "game" ? game : SCREENS[name].table;
+  if (tableId) {
+    if (state.room?.game !== tableId) state.room = null;
+    connection.open(tableId);
   }
   connection.follow(screen.follow);
   if (screen === loading) fetchScreen(SCREENS[name]);
@@ -160,8 +166,8 @@ function onMessage(message) {
   } else if (message.t === "news") {
     toast(message.text);
   } else if (message.t in state) {
-    // What was known of the last trip's shop and camp no longer holds.
-    if (message.t === "world" && state.world && message.trip !== state.world.trip) state.shop = state.camp = null;
+    // What was known of the last trip's places no longer holds.
+    if (message.t === "world" && state.world && message.trip !== state.world.trip) state.shop = state.camp = state.dungeon = null;
     // A late view of a table we have already left for another.
     if (message.t === "room" && state.room && message.game !== state.room.game) return;
     state[message.t] = message;

@@ -44,6 +44,26 @@ class Game {
   virtual void start(int players, int starter, GameContext& ctx) = 0;
   virtual bool over() const = 0;
 
+  // For games in Bobtown, whose players bring something and take something home.
+  // Room calls prepare() before start() with what World::prepareDelve() made.
+  virtual bool inBobtown() const { return false; }
+  virtual void prepare(JsonObjectConst) {}
+  // What the players take home, once it is over or if the table is cleared
+  // before that. Returns false if there is nothing.
+  virtual bool reward(JsonObject) const { return false; }
+
+  // Whether to begin by itself as soon as every seat is taken.
+  virtual bool startsWhenFull() const { return true; }
+  // Someone else has taken over this seat in the middle of a game.
+  virtual void takeOver(int /*seat*/, bool /*bot*/, GameContext&) {}
+  // Whether the game is waiting for `seat`. That differs from having moves if a
+  // player may still change a choice already made.
+  virtual bool awaits(int seat) const {
+    JsonDocument legal;
+    legalMoves(seat, legal.to<JsonArray>());
+    return legal.size() > 0;
+  }
+
   // Moves `seat` may make now, each in the form apply() accepts. If two seats
   // have moves at once, a tap made just before the other seat's move still counts
   // while this list stays the same. So if that move can start a new choice with

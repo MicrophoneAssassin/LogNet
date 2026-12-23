@@ -45,6 +45,7 @@ class Camp {
   bool restore(JsonObjectConst in, Stores& stores);
 
   bool built(Building building) const { return progress_[building] >= work(building); }
+  static const char* mealName(int meal);
   static int wood(Building building);  // to start it
   static int work(Building building);  // to finish it
   static int woodMax(int woodshed);

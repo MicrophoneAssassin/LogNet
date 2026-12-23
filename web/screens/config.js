@@ -53,7 +53,7 @@ function openTrophies() {
 }
 
 async function newTrip(trip, trophy, title) {
-  if (!(await ask(`Start a new trip for everyone? The shop and camp begin again. "${title}" goes on the shelf.`, "Start over"))) return;
+  if (!(await ask(`Start a new trip for everyone? The shop, camp and heroes begin again, and any delve ends. "${title}" goes on the shelf.`, "Start over"))) return;
   const now = new Date();
   const two = (n) => String(n).padStart(2, "0");
   const date = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
@@ -140,7 +140,7 @@ async function freeSeat(id, index, name) {
 function seatRows(game) {
   return game.seats.flatMap((seat, index) => {
     if (!seat) return [];
-    const label = games[game.id]?.seatLabels[index] ?? index + 1;
+    const label = games[game.id]?.seatLabels[index] ?? `Place ${index + 1}`;
     return el(
       "li",
       { className: "row" },

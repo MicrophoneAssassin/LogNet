@@ -23,7 +23,15 @@ class Room {
 
   using IsOnline = std::function<bool(const std::string& token)>;
 
-  Room(std::unique_ptr<Game> game, Host& host);
+  // Someone at the table, as setup is told. A bot has no token.
+  struct Who {
+    std::string token;
+    std::string name;
+  };
+  // Fills in what the game is told before it starts. See Game::prepare().
+  using Setup = std::function<void(const std::vector<Who>& who, JsonObject out)>;
+
+  Room(std::unique_ptr<Game> game, Host& host, Setup setup = nullptr);
 
   const char* id() const { return game_->id(); }
   uint32_t version() const { return version_; }
@@ -57,6 +65,16 @@ class Room {
   void summarize(const std::string& token, const IsOnline& online, JsonObject out) const;
   bool saved() const { return file_.ok(); }
 
+  // Rewards the players have earned that nobody has paid yet, oldest first:
+  // {"id":...,"stake":...,"loot":...}. They are saved with the table until
+  // forget(), so a power cut can't lose one.
+  JsonArrayConst owed() const { return owed_.as<JsonArrayConst>(); }
+  void forget();  // the oldest
+  // What setup gave as "stake" for the present game; null if none has started.
+  JsonVariantConst stake() const { return started_ ? stake_.as<JsonVariantConst>() : JsonVariantConst(); }
+  // Ends the game with nothing earned. Everyone keeps their seat.
+  void stop();
+
  private:
   struct Seat {
     std::string token;  // only people have one
@@ -84,10 +102,14 @@ class Room {
   std::string choices(int seat) const;
   void startGame();
   void clearTable();
-  void commit();  // bump the version and save
+  void owe(JsonVariantConst loot);
+  void collect();  // what the game has earned, once
+  void commit();   // bump the version and save
+  void save();
   bool restore(JsonObjectConst in);
 
   std::unique_ptr<Game> game_;
+  Setup setup_;
   Host& host_;
   Saved file_;
   std::vector<Seat> seats_;
@@ -95,6 +117,9 @@ class Room {
   bool started_ = false;
   int players_ = 0;       // in the current game, in seats 0 to players_ - 1
   int lastStarter_ = -1;  // -1 until the first game; alternates after that
+  JsonDocument stake_;
+  JsonDocument owed_;
+  bool collected_ = false;
   uint32_t changedMs_ = 0;   // when the version last went up
   bool botsIdle_ = false;    // no bot can move until something changes
 };

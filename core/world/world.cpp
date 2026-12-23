@@ -1,5 +1,7 @@
 #include "world/world.h"
 
+#include <algorithm>
+
 namespace {
 
 constexpr int64_t kMinuteMs = 60000;
@@ -28,6 +30,12 @@ void World::load() {
       stores_.food = in["food"] | 0;
       for (size_t i = 0; i < stores_.meals.size(); i++) stores_.meals[i] = in["meals"][i] | 0;
     }
+    stores_.materials = in["materials"] | 0;
+    stores_.gear = in["gear"] | 0;
+    heroes_.restore(in["heroes"]);
+    slayers_ = in["slayers"] | "";
+    paid_.clear();
+    for (JsonVariantConst id : in["paid"].as<JsonArrayConst>()) paid_.push_back(id | 0u);
     trips_ = in["trips"] | 0u;
     JsonObjectConst ending = in["ending"];
     ending_ = {ending["next"] | 0u, ending["title"] | "", ending["names"] | "", ending["date"] | ""};
@@ -50,6 +58,9 @@ void World::startTrip(uint32_t seed) {
   stores_ = Stores();
   shop_.start(0);
   camp_.start(stores_);
+  heroes_.start();
+  paid_.clear();
+  slayers_.clear();
   journal_.start(seed_);
   journal_.add(0, "The trip began.");
   save();
@@ -113,7 +124,8 @@ const char* World::act(const Shop::Player& player, JsonObjectConst in, JsonObjec
   Report report;
   Moment now = momentAt(seed_, minute());
   const char* refused =
-      Camp::handles(in["do"] | "")
+      Heroes::handles(in["do"] | "") ? heroes_.act(player, in, stores_, report)
+      : Camp::handles(in["do"] | "")
           ? camp_.act(player, in, now, seed_, stores_, shop_, report)
           : shop_.act(player, in, now, host_.nowMs(), [this] { return host_.random(); }, stores_, report, reply);
   if (refused) return refused;
@@ -121,6 +133,56 @@ const char* World::act(const Shop::Player& player, JsonObjectConst in, JsonObjec
   // A line in the water isn't saved until it is over.
   if (in["do"] != "cast") save();
   return nullptr;
+}
+
+void World::prepareDelve(const std::vector<Heroes::Seat>& seats, JsonObject out) {
+  if (!started()) start();
+  out["night"] = momentAt(seed_, minute()).night;
+  JsonObject stake = out["stake"].to<JsonObject>();
+  stake["trip"] = seed_;
+  heroes_.party(seats, out["party"].to<JsonArray>(), stake["heroes"].to<JsonArray>());
+  int meal = heroes_.packed(stores_);
+  out["meal"] = meal;
+  if (meal) out["cost"]["meal"] = meal;
+  save();
+}
+
+bool World::pay(JsonObjectConst reward) {
+  JsonObjectConst stake = reward["stake"], loot = reward["loot"];
+  uint32_t id = reward["id"] | 0u;
+  if (!started() || stake["trip"] != seed_) return true;
+  if (std::find(paid_.begin(), paid_.end(), id) != paid_.end()) {
+    if (!file_.ok()) save();
+    return file_.ok();
+  }
+  paid_.push_back(id);
+  if (paid_.size() > kPaid) paid_.erase(paid_.begin());
+
+  int meal = loot["meal"] | 0;
+  if (meal > 0 && meal <= kMeals) {
+    stores_.meals[meal - 1] = std::max(0, stores_.meals[meal - 1] - 1);
+    heroes_.unpack();
+  }
+  int materials = loot["materials"] | 0, gear = loot["gear"] | 0;
+  stores_.materials += materials;
+  stores_.gear += gear;
+  bool won = loot["won"] | false;
+  std::string who = heroes_.names(stake["heroes"]);
+  if (won) {
+    for (JsonVariantConst hero : stake["heroes"].as<JsonArrayConst>()) heroes_.levelUp(hero | -1);
+    if (slayers_.empty()) slayers_ = who;
+  }
+  if (won || materials || gear) {
+    std::string line = who + (won ? " beat the Hollow Bear" : " came back from the woods") + " with " +
+                       std::to_string(materials) + (materials == 1 ? " material" : " materials");
+    if (gear) line += " and " + std::to_string(gear) + (gear == 1 ? " piece of gear" : " pieces of gear");
+    Report report;
+    report.journal.push_back(line + ".");
+    report.news = report.journal;
+    write(minute(), report);
+  }
+  save();
+  return file_.ok();
 }
 
 std::vector<std::string> World::takeNews() {
@@ -144,6 +206,12 @@ void World::save() {
   JsonArray meals = doc["meals"].to<JsonArray>();
   for (int count : stores_.meals) meals.add(count);
   camp_.save(doc["camp"].to<JsonObject>());
+  doc["materials"] = stores_.materials;
+  doc["gear"] = stores_.gear;
+  heroes_.save(doc["heroes"].to<JsonObject>());
+  if (!slayers_.empty()) doc["slayers"] = slayers_;
+  JsonArray paid = doc["paid"].to<JsonArray>();
+  for (uint32_t id : paid_) paid.add(id);
   doc["trips"] = trips_;
   if (ending_.next) {
     JsonObject ending = doc["ending"].to<JsonObject>();
@@ -163,6 +231,10 @@ void World::describeTrophies(const std::string& starter, JsonArray out) const {
   trip["names"] = names.empty() ? starter : names;
   shop_.describeRecords(out);
   camp_.describeTrophies(out);
+  if (slayers_.empty()) return;
+  JsonObject claw = out.add<JsonObject>();
+  claw["title"] = "A claw of the Hollow Bear";
+  claw["names"] = slayers_;
 }
 
 // What is ending is saved first, so a power cut can't lose the old trip halfway.
@@ -222,6 +294,10 @@ void World::describeShop(const std::string& token, JsonObject out) const {
 void World::describeCamp(const std::string& token, JsonObject out) const {
   camp_.describe(token, momentAt(seed_, minute()), stores_, out);
   history_.describeShelf(out["shelf"].to<JsonArray>());
+}
+
+void World::describeDungeon(const std::string& token, JsonObject out) const {
+  heroes_.describe(token, stores_, out);
 }
 
 void World::describeJournal(uint32_t before, int past, JsonObject out) {

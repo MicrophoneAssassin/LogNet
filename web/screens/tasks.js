@@ -1,7 +1,7 @@
 // Task Manager: the games in progress, and how the board is doing.
 
 import { ask, button, el, panel, playerName } from "../ui.js";
-import { games } from "../games/catalog.js";
+import { tableOf } from "../games/catalog.js";
 
 export const uses = ["hub", "status"];
 
@@ -49,14 +49,14 @@ function gameRow({ id, title, state: progress, seats }, connected) {
   return el(
     "li",
     { className: "row running" },
-    el("span", {}, el("a", { href: `#game/${id}` }, title), el("br"), el("span", { className: "small" }, `${STATES[progress]}: ${names}`)),
+    el("span", {}, el("a", { href: tableOf(id).href }, title), el("br"), el("span", { className: "small" }, `${STATES[progress]}: ${names}`)),
     end,
   );
 }
 
 function renderGames({ hub, connected }) {
   const running = hub.games
-    .filter((game) => games[game.id] && game.seats.some(Boolean))
+    .filter((game) => tableOf(game.id) && game.seats.some(Boolean))
     .map(({ id, title, state, seats }) => ({ id, title, state, seats }));
   const key = JSON.stringify([running, connected]);
   if (key === shownGames) return; // redrawing could swallow a tap

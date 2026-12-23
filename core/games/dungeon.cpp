@@ -40,8 +40,8 @@ int roomAt(int stage) { return stage - (stage > kFires[0]) - (stage > kFires[1])
 
 }  // namespace
 
-int Dungeon::maxHp(const Hero& hero) {
-  return kHp[hero.cls] + kHpPerLevel[hero.cls] * (hero.level - 1) + 2 * hero.gear;
+int Dungeon::health(Class cls, int level, int gear) {
+  return kHp[cls] + kHpPerLevel[cls] * (level - 1) + 2 * gear;
 }
 
 int Dungeon::power(const Hero& hero) { return kPower[hero.cls] + (hero.level >= 3) + (hero.level >= 5); }
@@ -70,6 +70,63 @@ bool Dungeon::votes(int seat) const {
     if (!heroes_[i].hired) return false;
   }
   return true;
+}
+
+const char* Dungeon::option(int pick) const {
+  switch (phase_) {
+    case kPath: {
+      int code = map_[roomAt(stage_)][pick];
+      return code < kKinds          ? kKindList[code].hint
+             : code == kTrapRoom    ? "A narrow passage"
+             : code == kDoorRoom    ? "A carved door"
+                                    : "Something odd";
+    }
+    case kTrap: return kWayNames[pick];
+    case kDoor: return kWordNames[pick];
+    case kEvent: return kEventList[event_].choices[pick];
+    default: return pick ? "Go deeper" : "Go home";
+  }
+}
+
+void Dungeon::prepare(JsonObjectConst in) {
+  std::vector<Member> party;
+  for (JsonObjectConst each : in["party"].as<JsonArrayConst>()) {
+    Member member;
+    member.name = each["name"] | "";
+    member.cls = static_cast<Class>(std::clamp(each["cls"] | 0, 0, kClasses - 1));
+    member.level = each["level"] | 1;
+    member.gear = each["gear"] | 0;
+    member.hired = each["hired"] | false;
+    party.push_back(member);
+  }
+  setParty(party);
+  setDelve(in["night"] | false, static_cast<Meal>(std::clamp(in["meal"] | 0, 0, kMealCount - 1)));
+}
+
+// Before it is over, only what was sent home from a campfire.
+bool Dungeon::reward(JsonObject out) const {
+  if (outcome_ != kWon && banked_ == 0 && bankedGear_ == 0) return false;
+  out["materials"] = banked_;
+  out["gear"] = bankedGear_;
+  out["won"] = outcome_ == kWon;
+  return true;
+}
+
+void Dungeon::takeOver(int seat, bool bot, GameContext& ctx) {
+  if (over() || seat < 0 || seat >= players_) return;
+  heroes_[seat].hired = bot;
+  if (phase_ == kFight) return;
+  // The others may only have been waiting for the vote of whoever left.
+  for (int i = 0; i < players_; i++) {
+    if (votes(i) && heroes_[i].vote < 0) return;
+  }
+  resolveVote(ctx);
+}
+
+bool Dungeon::awaits(int seat) const {
+  if (over() || seat < 0 || seat >= players_) return false;
+  const Hero& hero = heroes_[seat];
+  return phase_ == kFight ? hero.hp > 0 && hero.action == kWaiting : votes(seat) && hero.vote < 0;
 }
 
 int Dungeon::options() const {
@@ -104,6 +161,7 @@ void Dungeon::start(int players, int, GameContext& ctx) {
     if (i < static_cast<int>(wanted_.size())) member = wanted_[i];
     Hero hero;
     hero.cls = member.cls;
+    hero.name = member.name.empty() ? kClassNames[member.cls] : member.name;
     hero.level = std::clamp(member.level, 1, kMaxLevel);
     hero.gear = std::clamp(member.gear, 0, kMaxGear);
     hero.hired = member.hired;
@@ -214,12 +272,12 @@ void Dungeon::resolveRound(GameContext& ctx) {
     Hero& hero = heroes_[i];
     if (hero.hp <= 0 || hero.action != kStep) continue;
     hero.front = !hero.front;
-    say(std::string(kClassNames[hero.cls]) + (hero.front ? " steps up." : " falls back."));
+    say(hero.name + (hero.front ? " steps up." : " falls back."));
   }
   for (int i = 0; i < players_; i++) {
     Hero& hero = heroes_[i];
     if (hero.hp <= 0 || (hero.action != kAttack && hero.action != kSkill)) continue;
-    std::string who = kClassNames[hero.cls];
+    const std::string& who = hero.name;
     int damage = strike(hero, hero.action);
     if (hero.action == kSkill) hero.skills--;
     if (damage == 0) {
@@ -257,7 +315,7 @@ void Dungeon::resolveRound(GameContext& ctx) {
     std::string who = kKindList[enemy.kind].name;
     if (meal_ == kTrailMix && !dodged_) {
       dodged_ = true;
-      say(who + " misses " + kClassNames[hero.cls] + ".");
+      say(who + " misses " + hero.name + ".");
       continue;
     }
     int damage = enemy.damage - (meal_ == kStew);
@@ -267,9 +325,9 @@ void Dungeon::resolveRound(GameContext& ctx) {
     if (hero.hp == 0 && secondWind_) {
       secondWind_ = false;
       hero.hp = maxHp(hero) / 2;
-      say(who + " knocks down " + kClassNames[hero.cls] + ", who gets a second wind.");
+      say(who + " knocks down " + hero.name + ", who gets a second wind.");
     } else {
-      say(who + " hits " + kClassNames[hero.cls] + " for " + std::to_string(damage) +
+      say(who + " hits " + hero.name + " for " + std::to_string(damage) +
           (hero.hp ? "." : ", who goes down."));
     }
   }
@@ -322,7 +380,7 @@ void Dungeon::resolveVote(GameContext& ctx) {
     int high = 0;
     for (int side : sides) {
       int roll = die6(ctx);
-      say("Side " + std::to_string(side + 1) + " rolls " + std::to_string(roll) + ".");
+      say(std::string("\"") + option(side) + "\" rolls " + std::to_string(roll) + ".");
       if (roll > high) best.clear();
       if (roll >= high) {
         high = roll;
@@ -373,7 +431,7 @@ void Dungeon::settle(int pick, GameContext& ctx) {
         for (int i = 0; i < players_; i++) {
           int roll = die6(ctx);
           bool safe = roll + luck >= 4;
-          say(std::string(kClassNames[heroes_[i].cls]) + " rolls " + std::to_string(roll) +
+          say(heroes_[i].name + " rolls " + std::to_string(roll) +
               (safe ? " and jumps clear." : " and is caught."));
           if (!safe) hurt(heroes_[i], 25);
         }
@@ -386,7 +444,7 @@ void Dungeon::settle(int pick, GameContext& ctx) {
         for (int i = 0; i < players_ && !open; i++) {
           int roll = die6(ctx);
           open = roll + luck >= 6;
-          say(std::string(kClassNames[heroes_[i].cls]) + " heaves and rolls " + std::to_string(roll) + ".");
+          say(heroes_[i].name + " heaves and rolls " + std::to_string(roll) + ".");
         }
       }
       if (open) {
@@ -559,6 +617,7 @@ void Dungeon::view(int viewer, JsonObject out) const {
     scoutSpeaks |= hero.hired && hero.cls == kScout;
     mageSpeaks |= hero.hired && hero.cls == kMage;
     JsonObject info = party.add<JsonObject>();
+    info["name"] = hero.name;
     info["cls"] = static_cast<int>(hero.cls);
     info["level"] = hero.level;
     info["hired"] = hero.hired;
@@ -582,6 +641,7 @@ void Dungeon::view(int viewer, JsonObject out) const {
   for (const Enemy& enemy : enemies_) {
     const Kind& kind = kKindList[enemy.kind];
     JsonObject info = enemies.add<JsonObject>();
+    info["kind"] = enemy.kind;
     info["name"] = kind.name;
     info["hp"] = enemy.hp;
     info["max"] = enemy.max;
@@ -591,20 +651,8 @@ void Dungeon::view(int viewer, JsonObject out) const {
   }
 
   JsonArray choices = out["options"].to<JsonArray>();
-  if (phase_ == kPath) {
-    for (int code : map_[roomAt(stage_)]) {
-      if (code < kKinds) {
-        choices.add(kKindList[code].hint);
-      } else if (code == kTrapRoom) {
-        choices.add("A narrow passage");
-      } else if (code == kDoorRoom) {
-        choices.add("A carved door");
-      } else {
-        choices.add("Something odd");
-      }
-    }
-  } else if (phase_ == kTrap || phase_ == kDoor) {
-    for (int i = 0; i < kWays; i++) choices.add(phase_ == kTrap ? kWayNames[i] : kWordNames[i]);
+  for (int pick = 0; pick < options(); pick++) choices.add(option(pick));
+  if (phase_ == kTrap || phase_ == kDoor) {
     Class reader = phase_ == kTrap ? kScout : kMage;
     bool sees = viewer >= 0 && viewer < players_ && heroes_[viewer].cls == reader;
     // Only the scout sees a trap and only the mage reads a door. A hired one
@@ -613,10 +661,6 @@ void Dungeon::view(int viewer, JsonObject out) const {
     if (phase_ == kTrap ? scoutSpeaks : mageSpeaks) out["said"] = answer_;
   } else if (phase_ == kEvent) {
     out["text"] = kEventList[event_].text;
-    for (const char* choice : kEventList[event_].choices) choices.add(choice);
-  } else if (phase_ == kCamp) {
-    choices.add("Go home");
-    choices.add("Go deeper");
   }
 
   out["pot"] = pot_;
@@ -658,6 +702,7 @@ void Dungeon::save(JsonObject out) const {
                       h.at, h.vote}) {
       row.add(value);
     }
+    row.add(h.name);
   }
   JsonArray enemies = out["enemies"].to<JsonArray>();
   for (const Enemy& e : enemies_) {
@@ -716,7 +761,7 @@ bool Dungeon::restore(JsonObjectConst in) {
   next.heroes_ = {};
   for (int i = 0; i < next.players_; i++) {
     JsonArrayConst row = heroes[i];
-    if (row.size() != 12) return false;
+    if (row.size() != 13) return false;
     Hero& h = next.heroes_[i];
     h.cls = static_cast<Class>(number(row[0], 0, kClasses - 1));
     h.level = number(row[1], 1, kMaxLevel);
@@ -731,6 +776,7 @@ bool Dungeon::restore(JsonObjectConst in) {
     h.action = static_cast<Action>(number(row[9], 0, kStep));
     h.at = number(row[10], -1, kMaxSeats - 1);
     h.vote = number(row[11], -1, kWays - 1);
+    h.name = row[12] | "";
   }
 
   JsonArrayConst enemies = in["enemies"];
