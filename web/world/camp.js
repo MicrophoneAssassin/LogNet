@@ -76,7 +76,8 @@ function camperRow(camper, who) {
     row.append(el("small", {}, `Back with ${found}.`));
   } else {
     const left = Math.max(1, Math.ceil(end - tripMinute()));
-    const price = Math.ceil(Math.max(0, end - Math.floor(state.world.ms / 60000)) / 10);
+    // The server charges by the time now, not when it last sent a message.
+    const price = Math.ceil(Math.max(0, end - Math.floor(tripMinute())) / 10);
     row.append(el("small", {}, `${doing(camper)}, ${duration(left)} to go.`));
     const fast = button(`Finish now $${price}`, () => hurry(who, end, price, mine ? "your" : `${camper.name}'s`), { disabled: off() || state.world.money < price });
     row.append(fast);
