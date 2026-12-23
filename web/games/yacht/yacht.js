@@ -124,8 +124,10 @@ function draw() {
 
   const [roll, info] = root.querySelector(".yacht-roll").children;
   const everything = selected === (1 << DICE) - 1;
-  roll.textContent = view.rolls === 3 ? "Roll dice" : `Roll ${DICE - keepCount(selected)}`;
-  roll.setAttribute("aria-label", view.rolls === 3 ? "Roll all five dice" : `Roll the ${DICE - keepCount(selected)} dice not kept`);
+  // Someone else's turn shows how many they rolled, to match the dice they kept.
+  const rolling = DICE - keepCount(shownKeep);
+  roll.textContent = view.rolls === 3 ? "Roll dice" : `Roll ${rolling}`;
+  roll.setAttribute("aria-label", view.rolls === 3 ? "Roll all five dice" : `Roll the ${rolling} dice not kept`);
   roll.disabled = !connected || !legal.some((move) => "roll" in move) || everything;
   roll.onclick = () => play({ roll: view.rolls === 3 ? 0 : selected });
   info.textContent = view.turn === null ? "" : `Rolls left: ${view.rolls}`;
