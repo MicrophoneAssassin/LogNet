@@ -8,7 +8,7 @@ So far: the game core, a PC simulator, Tic-Tac-Toe, the hub with Arcade, Notes, 
 
 [Bobtown](docs/bobtown.md) is three larger games that share one world for a weekend trip. All three are built: a tackle shop, a camp and a dungeon. Four [camp utilities](docs/utilities.md) are designed.
 
-![LogNet hardware to scale: a quarter, an ESP32-S3-DevKitC-1 board and a 16 inch campfire log](docs/hardware-scale.svg)
+![LogNet hardware to scale: a quarter, an ESP32-S3-DevKitC-1 board and a 16 inch campfire log](docs/hardware-scale.webp)
 
 ## Gallery
 
