@@ -20,6 +20,12 @@ int Room::seatOf(const std::string& token) const {
   return kSpectator;
 }
 
+std::vector<std::string> Room::tokens() const {
+  std::vector<std::string> tokens;
+  for (const Seat& seat : seats_) tokens.push_back(seat.token);
+  return tokens;
+}
+
 int Room::takenSeats() const {
   return static_cast<int>(
       std::count_if(seats_.begin(), seats_.end(), [](const Seat& seat) { return seat.taken(); }));

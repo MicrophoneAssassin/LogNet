@@ -342,7 +342,13 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
 
   if (result == Room::Result::Ok) {
     announceRoom(*room);
-    if (room == dungeon_) settleDungeon();
+    if (room == dungeon_) {
+      settleDungeon();
+      // The page says which hero is in which seat.
+      everyone([this](uint32_t to, const Client& other) {
+        if (other.page == "dungeon") sendPage(to, other);
+      });
+    }
     announceHub();
   } else {
     // Send the current state too, so a client that was behind catches up.
@@ -440,7 +446,7 @@ void Hub::sendPage(uint32_t id, const Client& client) {
   JsonDocument doc;
   if (client.page == "shop") world_.describeShop(client.token, doc.to<JsonObject>());
   if (client.page == "camp") world_.describeCamp(client.token, doc.to<JsonObject>());
-  if (client.page == "dungeon") world_.describeDungeon(client.token, doc.to<JsonObject>());
+  if (client.page == "dungeon") world_.describeDungeon(client.token, dungeon_ ? dungeon_->tokens() : std::vector<std::string>(), doc.to<JsonObject>());
   if (client.page == "journal") world_.describeJournal(client.before, client.past, doc.to<JsonObject>());
   if (!doc.isNull()) send(id, doc);
 }

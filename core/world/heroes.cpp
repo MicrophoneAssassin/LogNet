@@ -150,13 +150,16 @@ int Heroes::packed(const Stores& stores) const {
   return packed_ > 0 && stores.meals[packed_ - 1] > 0 ? packed_ : 0;
 }
 
-void Heroes::describe(const std::string& token, const Stores& stores, JsonObject out) const {
+void Heroes::describe(const std::string& token, const std::vector<std::string>& seated, const Stores& stores,
+                      JsonObject out) const {
   out["t"] = "dungeon";
   JsonArray heroes = out["heroes"].to<JsonArray>();
   for (const Hero& hero : heroes_) {
     JsonObject entry = heroes.add<JsonObject>();
     entry["name"] = hero.name;
     entry["mine"] = hero.token == token;
+    auto seat = std::find(seated.begin(), seated.end(), hero.token);
+    if (!hero.token.empty() && seat != seated.end()) entry["seat"] = static_cast<int>(seat - seated.begin());
     entry["cls"] = hero.cls;
     entry["level"] = hero.level;
     entry["gear"] = hero.gear;

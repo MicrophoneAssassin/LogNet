@@ -113,7 +113,7 @@ function seatRow(seat, index, { you, connected }, heroes) {
     else add("Hire a hand", `Hire a bot for place ${index + 1}`, () => table({ t: "bot", seat: index }));
     return row;
   }
-  const hero = !seat.bot && heroes.find(({ name }) => name === seat.name);
+  const hero = !seat.bot && heroes.find((one) => one.seat === index);
   const about = seat.bot ? "hired hand" : hero ? `level ${hero.level} ${CLASSES[hero.cls].toLowerCase()}` : "no class picked yet";
   if (hero) row.append(face(hero.cls));
   row.append(el("span", {}, el("b", {}, you === index ? `${seat.name} (you)` : seat.name), el("small", {}, `${about}${seat.online ? "" : ", offline"}`)));

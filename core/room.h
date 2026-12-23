@@ -36,6 +36,8 @@ class Room {
   const char* id() const { return game_->id(); }
   uint32_t version() const { return version_; }
   int seatOf(const std::string& token) const;  // kSpectator if not seated
+  // Each seat's player, or an empty string for a bot or an empty seat.
+  std::vector<std::string> tokens() const;
 
   void load();
 

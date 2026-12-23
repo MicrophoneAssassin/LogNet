@@ -37,7 +37,10 @@ class Heroes {
   int packed(const Stores& stores) const;  // 1 + the meal to bring, or 0
   void unpack() { packed_ = 0; }
 
-  void describe(const std::string& token, const Stores& stores, JsonObject out) const;
+  // `seated` is who has each seat at the table, so the page can tell which hero
+  // sits where even if two share a name.
+  void describe(const std::string& token, const std::vector<std::string>& seated, const Stores& stores,
+                JsonObject out) const;
   void save(JsonObject out) const;
   void restore(JsonObjectConst in);
 

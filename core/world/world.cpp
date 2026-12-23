@@ -296,8 +296,8 @@ void World::describeCamp(const std::string& token, JsonObject out) const {
   history_.describeShelf(out["shelf"].to<JsonArray>());
 }
 
-void World::describeDungeon(const std::string& token, JsonObject out) const {
-  heroes_.describe(token, stores_, out);
+void World::describeDungeon(const std::string& token, const std::vector<std::string>& seated, JsonObject out) const {
+  heroes_.describe(token, seated, stores_, out);
 }
 
 void World::describeJournal(uint32_t before, int past, JsonObject out) {

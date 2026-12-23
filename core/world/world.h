@@ -68,7 +68,7 @@ class World {
 
   void describe(JsonObject out) const;
   void describeShop(const std::string& token, JsonObject out) const;
-  void describeDungeon(const std::string& token, JsonObject out) const;
+  void describeDungeon(const std::string& token, const std::vector<std::string>& seated, JsonObject out) const;
   void describeCamp(const std::string& token, JsonObject out) const;
   // `past` is 1 + the number of an earlier trip to read, or 0 for this one.
   void describeJournal(uint32_t before, int past, JsonObject out);

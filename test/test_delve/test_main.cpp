@@ -325,6 +325,21 @@ void test_a_reward_waits_for_the_table_to_be_saved() {
   TEST_ASSERT_EQUAL(0, f.saved("room_dungeon")["owed"].size());
 }
 
+// The party list can't go by name, as two people may share one.
+void test_each_hero_says_which_seat_it_is_in() {
+  Fixture f;
+  f.hub->message(2, "{\"t\":\"hello\",\"token\":\"Bob-token-0123456789\",\"name\":\"Ann\"}");
+  f.act(1, "\"do\":\"hero\",\"cls\":0");
+  f.act(2, "\"do\":\"hero\",\"cls\":2");
+  TEST_ASSERT_TRUE(f.town()["heroes"][0]["seat"].isNull());
+  f.table(2, "sit", ",\"seat\":0");
+  f.table(1, "sit", ",\"seat\":1");
+  TEST_ASSERT_EQUAL(1, f.town()["heroes"][0]["seat"].as<int>());
+  TEST_ASSERT_EQUAL(0, f.town()["heroes"][1]["seat"].as<int>());
+  f.table(2, "leave");
+  TEST_ASSERT_TRUE(f.town()["heroes"][1]["seat"].isNull());
+}
+
 void test_heroes() {
   Fixture f;
   TEST_ASSERT_EQUAL_STRING("bad_message", f.act(1, "\"do\":\"hero\",\"cls\":3").c_str());
@@ -403,6 +418,7 @@ int main() {
   RUN_TEST(test_a_new_trip_ends_the_delve_even_if_the_power_goes);
   RUN_TEST(test_an_unpaid_reward_is_tried_again);
   RUN_TEST(test_a_reward_waits_for_the_table_to_be_saved);
+  RUN_TEST(test_each_hero_says_which_seat_it_is_in);
   RUN_TEST(test_heroes);
   RUN_TEST(test_a_trip_from_before_the_dungeon_still_loads);
   RUN_TEST(test_the_world_stays_small_with_many_heroes);
