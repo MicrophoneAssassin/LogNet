@@ -125,7 +125,9 @@ function buildingRow({ name: id, does, wood, work, progress, paid }, build) {
   }
   const bar = el("i");
   bar.style.width = `${(100 * progress) / work}%`;
-  row.append(el("div", { className: "camp-progress" }, bar), el("small", {}, paid ? `${work - progress} work left.` : `Takes ${wood} wood and ${work} work.`));
+  // The workshop needs more wood than there is room for without the woodshed.
+  const short = wood > camp.woodMax ? " Build the woodshed first, to hold that much wood." : "";
+  row.append(el("div", { className: "camp-progress" }, bar), el("small", {}, paid ? `${work - progress} work left.` : `Takes ${wood} wood and ${work} work.${short}`));
   const mine = camp.campers.find((camper) => camper.mine);
   if (mine && mine.job !== undefined && !mine.done) return row;
   // The wood your camper is holding counts, as it is put away first.
