@@ -4,6 +4,7 @@
 #include "games/farkle.h"
 #include "games/forty_fives.h"
 #include "games/four_in_a_row.h"
+#include "games/mancala.h"
 #include "games/tictactoe.h"
 #include "games/yacht.h"
 #include "hub.h"
@@ -16,4 +17,5 @@ inline void addAllGames(Hub& hub) {
   hub.addGame(std::make_unique<Yacht>());
   hub.addGame(std::make_unique<Farkle>());
   hub.addGame(std::make_unique<Cribbage>());
+  hub.addGame(std::make_unique<Mancala>());
 }

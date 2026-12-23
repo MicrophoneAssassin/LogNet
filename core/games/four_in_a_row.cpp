@@ -1,5 +1,7 @@
 #include "games/four_in_a_row.h"
 
+#include "games/search.h"
+
 namespace {
 constexpr int kColumns = FourInARow::kColumns;
 constexpr int kRows = FourInARow::kRows;
@@ -88,11 +90,10 @@ bool winsThrough(const int* board, int cell) {
 // That sees every immediate win and threat, but not traps set further back, so
 // it can be beaten.
 constexpr int kDepth = 4;
-constexpr int kWin = 1000000;
 constexpr int kOrder[kColumns] = {3, 2, 4, 1, 5, 0, 6};  // centre first prunes more
 
 // How good the board looks for `seat`, from open lines and the centre column.
-int evaluate(const int* board, int seat) {
+int lineScore(const int* board, int seat) {
   int score = 0;
   for (int row = 0; row < kRows; row++) {
     int disc = board[row * kColumns + kColumns / 2];
@@ -114,44 +115,43 @@ int evaluate(const int* board, int seat) {
   return score;
 }
 
-// The value of the board for `seat`, who moves next: negamax with alpha-beta.
-// Quicker wins score higher, so the bot doesn't dawdle.
-int search(int* board, int seat, int depth, int alpha, int beta) {
-  if (depth == 0) return evaluate(board, seat);
-  bool moved = false;
-  for (int column : kOrder) {
-    int cell = landing(board, column);
-    if (cell == kEmpty) continue;
-    moved = true;
-    board[cell] = seat;
-    int value = winsThrough(board, cell) ? kWin + depth : -search(board, 1 - seat, depth - 1, -beta, -alpha);
-    board[cell] = kEmpty;
-    if (value > alpha) alpha = value;
-    if (alpha >= beta) break;
-  }
-  return moved ? alpha : 0;  // a full board is a draw
-}
+// The board as the shared search sees it.
+struct Position {
+  static constexpr int kMaxMoves = kColumns;
 
-// Picks the best column, choosing at random between equally good ones.
-size_t chooseColumn(int seat, JsonObjectConst view, JsonArrayConst legal, GameContext& ctx) {
-  int board[kCells];
-  for (int i = 0; i < kCells; i++) board[i] = view["cells"][i] | kEmpty;
+  int cells[kCells];
+  int seat;           // to move
+  int filled = 0;
+  int won = kEmpty;
 
-  int best = -2 * kWin;
-  size_t picks[kColumns];
-  size_t count = 0;
-  for (size_t i = 0; i < legal.size(); i++) {
-    int cell = landing(board, legal[i].as<int>());
-    board[cell] = seat;
-    int value = winsThrough(board, cell) ? kWin + kDepth : -search(board, 1 - seat, kDepth - 1, -2 * kWin, 2 * kWin);
-    board[cell] = kEmpty;
-    if (value > best) {
-      best = value;
-      count = 0;
+  int turn() const { return seat; }
+  int moves(int* out) const {
+    int count = 0;
+    for (int column : kOrder) {
+      if (cells[column] == kEmpty) out[count++] = column;
     }
-    if (value == best) picks[count++] = i;
+    return count;
   }
-  return picks[ctx.next() % count];
+  void play(int column) {
+    int cell = landing(cells, column);
+    cells[cell] = seat;
+    filled++;
+    if (winsThrough(cells, cell)) won = seat;
+    seat = 1 - seat;
+  }
+  bool over() const { return won != kEmpty || filled == kCells; }
+  int winner() const { return won; }
+  int evaluate(int viewer) const { return lineScore(cells, viewer); }
+};
+
+size_t chooseColumn(int seat, JsonObjectConst view, JsonArrayConst legal, GameContext& ctx) {
+  Position position;
+  position.seat = seat;
+  for (int i = 0; i < kCells; i++) {
+    position.cells[i] = view["cells"][i] | kEmpty;
+    position.filled += position.cells[i] != kEmpty;
+  }
+  return search::choose(position, legal, kDepth, ctx);
 }
 
 }  // namespace

@@ -24,6 +24,7 @@ The ranked list is sorted by effort, lowest first, then by fun, highest first. G
 | ☑ | Yacht | 3c |
 | ☑ | Farkle | 3c |
 | ☑ | Cribbage | 3c |
+| ☑ | Mancala (Kalah) | 3c |
 
 ## Engine games
 
@@ -31,7 +32,6 @@ Built first where possible, because each one leaves behind shared code that late
 
 | | Game | Engine | Seats | Effort | Fun | Bot | Notes |
 |---|---|---|---|:-:|:-:|---|---|
-| ☐ | Mancala (Kalah) | Board search | 2 | 1 | 3 | search | |
 | ☐ | Crazy Eights | Draw and discard | 2-4 | 1 | 3 | heuristic | |
 | ☐ | Liar's Dice | Bluffing | 2-4 ⚑ | 2 | 5 | odds | Best with 3 or more |
 | ☐ | Nine Men's Morris | Board search | 2 | 2 | 4 | search | |
@@ -42,7 +42,7 @@ Built first where possible, because each one leaves behind shared code that late
 
 What each engine should leave behind, and which games reuse it:
 
-- **Board search:** the alpha-beta search now private to Four in a Row, made general. Mancala's extra turns mean it can't assume the players alternate. Nine Men's Morris adds moving pieces between points and turns with two choices. *Reused by* Gomoku, Reversi, Dots and Boxes, Fox and Geese, and Checkers.
+- **Board search:** built, in `core/games/search.h`, and used by Four in a Row and Mancala. It doesn't assume the players alternate. Nine Men's Morris adds moving pieces between points and turns with two choices. *Reused by* Gomoku, Reversi, Dots and Boxes, Fox and Geese, and Checkers.
 - **Trick-taking:** following suit, who takes a trick, bidding, and a table for 3 or 4 hands. Oh Hell covers plain tricks, changing trumps and exact bids. Euchre adds partners and a reordered trump suit. The 45s rules are too particular to share as they are. *Reused by* Spades, Hearts and Sixty-six.
 - **Bluffing:** making a claim, challenging it, revealing, and knocking players out. Liar's Dice covers claims and challenges, on the existing dice. Love Letter-style adds secret roles and choosing a target. *Reused by* Cheat / BS, Skull-style and Coup-style.
 - **Draw and discard:** a draw pile, a discard pile, and picking cards from a hand. Crazy Eights covers the piles and 2 to 4 hands. Gin Rummy adds finding sets and runs. *Reused by* Golf, President, Durak, Go Fish and Old Maid.

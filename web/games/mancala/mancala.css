@@ -1,0 +1,39 @@
+/* A carved wooden tray of glass stones on an indigo cloth. */
+.mancala {
+  --bg: #13233d; --text: #fff; --accent: #ffd479;
+  --wood: linear-gradient(95deg, #d9a662, #c28b48 45%, #d49e5a 60%, #ad7638); --edge: #6b431c;
+  --bowl: radial-gradient(ellipse at 50% 35%, #5a3515, #7d5026 70%, #93622f); --lip: #f0c88c;
+  --plate: #1d1006; --count: #fff; --mark: #fff;
+  display: grid;
+  gap: 4px;
+  margin: 0 -10px;
+  padding: 6px 10px;
+  background: repeating-linear-gradient(45deg, #ffffff0d 0 2px, transparent 2px 7px), repeating-linear-gradient(-45deg, #0000001f 0 2px, transparent 2px 7px), #1d3357;
+}
+.night-mode .mancala {
+  --bg: #000; --text: #ff3b3b; --accent: #ff6b6b;
+  --wood: #000; --edge: #6b1616; --bowl: #000; --lip: #6b1616;
+  --plate: #000; --count: #ff3b3b; --mark: #ff8a8a;
+  background: #000;
+}
+.mancala .board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 14px; width: 100%; max-width: 420px; margin: 0 auto; padding: 7px; border: 3px solid var(--edge); border-radius: 36px; box-shadow: inset 0 2px 0 var(--lip), 0 5px 10px #0008; background: var(--wood); }
+.mancala .pit, .mancala .store { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; padding: 3px 6px; border: 2px solid var(--edge); border-radius: 27px; box-shadow: inset 0 5px 7px #0009, 0 1px 0 var(--lip); background: var(--bowl); }
+.mancala .pit { height: 46px; }
+.mancala .store { grid-column: 1 / -1; height: 48px; padding: 2px 10px; }
+/* The number sits on the outer end of each pit, and on the left of a store. */
+.mancala .pit.far { flex-direction: row-reverse; }
+.mancala b { flex: none; min-width: 30px; padding: 0 2px; border-radius: 12px; font: bold 17px/26px var(--mono); text-align: center; color: var(--count); background: var(--plate); }
+.mancala .seeds { display: flex; flex: 1; flex-wrap: wrap; align-content: center; justify-content: center; gap: 1px; min-width: 0; height: 100%; overflow: hidden; }
+.mancala .seeds i { width: 10px; height: 10px; border-radius: 50%; box-shadow: 0 1px 2px #000a; }
+.mancala .seeds .c0 { background: radial-gradient(circle at 35% 30%, #fff, #4fb8c9 35%, #176273); }
+.mancala .seeds .c1 { background: radial-gradient(circle at 35% 30%, #fff, #79c15a 35%, #2f6420); }
+.mancala .seeds .c2 { background: radial-gradient(circle at 35% 30%, #fff, #e8a33d 35%, #8a530c); }
+.mancala .seeds .c3 { background: radial-gradient(circle at 35% 30%, #fff, #c96a9c 35%, #742a52); }
+.night-mode .mancala .seeds i { border: 1px solid #ff3b3b; box-shadow: none; background: none; }
+.night-mode .mancala .board, .night-mode .mancala .pit, .night-mode .mancala .store { box-shadow: none; }
+/* A pit that can be played has a bright rim. */
+.mancala button.pit { color: inherit; }
+.mancala button.pit:not(:disabled) { border-color: var(--accent); box-shadow: inset 0 5px 7px #0009, 0 0 0 2px var(--accent); }
+.mancala button.pit:active:not(:disabled) { transform: scale(0.97); }
+.mancala .from { outline: 2px dashed var(--mark); outline-offset: 2px; }
+.mancala .to { outline: 3px solid var(--mark); outline-offset: 2px; }

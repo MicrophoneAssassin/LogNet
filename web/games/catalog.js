@@ -10,7 +10,8 @@ import * as cribbage from "./cribbage/cribbage.js";
 import * as farkle from "./farkle/farkle.js";
 import * as forty_fives from "./forty_fives/forty_fives.js";
 import * as four_in_a_row from "./four_in_a_row/four_in_a_row.js";
+import * as mancala from "./mancala/mancala.js";
 import * as tictactoe from "./tictactoe/tictactoe.js";
 import * as yacht from "./yacht/yacht.js";
 
-export const games = { cribbage, farkle, forty_fives, four_in_a_row, tictactoe, yacht };
+export const games = { cribbage, farkle, forty_fives, four_in_a_row, mancala, tictactoe, yacht };

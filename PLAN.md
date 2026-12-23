@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, and the hub was ported and boots on it the same day. Playing on it from phones is next. Bobtown is under way: the shared world and the tackle shop are built, and playing them comes before the camp. Four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle, Cribbage and Mancala are done, Nine Men's Morris is next in the queue below. All seven games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, and the hub was ported and boots on it the same day. Playing on it from phones is next. Bobtown is under way: the shared world and the tackle shop are built, and playing them comes before the camp. Four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -34,7 +34,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
   - [x] Four in a Row
   - [x] Yacht: the first dice game and the first real table of 3-4. Builds `web/games/dice.js`.
   - [x] Farkle: reuses the dice (`web/games/dice.js`).
-  - [ ] Mancala (Kalah): engine game. Makes the search bot from Four in a Row shared, and allows extra turns.
+  - [x] Mancala (Kalah): engine game. Makes the search bot from Four in a Row shared, and allows extra turns.
   - [ ] Nine Men's Morris: engine game, on the shared search. A mill removes a piece, so a turn can need two choices.
   - [ ] Crazy Eights: engine game. Builds the draw and discard piles, for 2 to 4 hands.
   - [ ] Hex: the bot needs a shortest-path measure, since plain search is weak on Hex.
