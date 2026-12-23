@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has its bare hardware test ready for when the boards arrive. Bobtown and four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, except for pulling the plug. Bobtown and four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -50,7 +50,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
   - [ ] Oh Hell: engine game. Builds shared trick-taking, with bids and changing trumps.
   - [ ] Euchre: engine game, on the shared tricks. Adds partners and a reordered trump suit.
   - [ ] Hanabi-style and the rest of the trick-taking games.
-- [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. It is written and compiles, but hasn't run on a board yet; see "Bare hardware test" in [docs/hardware.md](docs/hardware.md). Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
+- [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. The first board passed on 2026-12-22, but pulling the plug is still to try; see "Bare hardware test" in [docs/hardware.md](docs/hardware.md). Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
   Done when: an iPhone and an Android phone finish an Auction 45s match, and it resumes after the plug is pulled.
 - [ ] **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
   Done when: it runs a full night unattended and both handhelds complete a netplay session.
@@ -68,7 +68,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 The boards and the Wi-Fi password are needed for phase 4.
 
 - [ ] Wi-Fi password: Casey picks one before phase 4.
-- [ ] Which board LED pin is correct: check in phase 4.
+- [x] Which board LED pin is correct: GPIO 48, checked on the first board.
 - [ ] Case design: needs the board measured in hand. Leave access to the ports and reset button, and don't cover the antenna end with metal.
 - [ ] Bobtown: how many people usually play, and who Bob is. See "Still open" in [docs/bobtown.md](docs/bobtown.md).
 - [ ] Real Ref content: Casey can edit `web/ref.html` any time.

@@ -6,7 +6,7 @@ Part of the [roadmap](../PLAN.md).
 
 - 3x Hosyond ESP32-S3 N16R8 (16 MB flash, 8 MB octal PSRAM), expected around Christmas 2026. Use one for development, one for camp, one as a flashed spare.
 - Ports: `COM` (UART) for flashing and serial, `USB` (native). Either can take power.
-- Onboard WS2812 LED on GPIO 48, on some boards GPIO 38. Pin is one constant. **Off at boot.**
+- Onboard WS2812 LED on GPIO 48, checked on the first board. Pin is one constant. **Off at boot.**
 - GPIO 35, 36 and 37 belong to the octal PSRAM. Don't use them.
 - Web clients: iPhone and Android phones. The web games don't need to support the handhelds' browsers.
 - Handhelds: Anbernic RG405M (Android) and Anbernic RG40XXH (MuOS). They only join the Wi-Fi for RetroArch netplay.
@@ -57,6 +57,14 @@ Press the board's reset button to see the results again. `Ctrl+C` leaves the mon
 | Bot | one line for each of the six games, none with FAIL |
 | Stack never used | well above 0; note the number |
 | Wi-Fi | `LogNet, http://192.168.4.1` |
+
+Results from the first board, 2026-12-22:
+
+- Chip, flash, PSRAM and saves were all OK. The start number went up after each reset. Pulling the plug hasn't been tried yet.
+- The web page, WebSocket and LED buttons worked from a phone, on an open network. The LED is on pin 48.
+- The slowest bot choice was 82 ms, in Four in a Row. The others stayed under 20 ms.
+- With Wi-Fi compiled in, 4,784 bytes of the stack were never used, and about 309 KB of RAM was free before Wi-Fi started.
+- The USB chip is a CH343, and Windows already had a driver for it.
 
 If it goes wrong:
 
