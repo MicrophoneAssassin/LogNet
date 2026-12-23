@@ -11,6 +11,24 @@ export function picture(className, box, inside) {
   return span;
 }
 
+// --- What the scenes are made of --------------------------------------------------
+
+const n = (x) => Math.round(x * 10) / 10;
+
+// A fade between colors of town.css. Each drawing needs ids of its own, as one
+// that is on a hidden page may not work.
+const fade = (id, ...stops) => `<linearGradient id="${id}" x2="0" y2="1">${stops.map(([at, color, opacity = 1]) => `<stop offset="${at}" style="stop-color:var(--${color});stop-opacity:${opacity}"/>`).join("")}</linearGradient>`;
+
+// Pines, lit from the left. Each is [x, y of its foot, height].
+const HALF = [[0, -1], [0.13, -0.7], [0.07, -0.72], [0.2, -0.42], [0.11, -0.45], [0.27, -0.1]];
+export function pines(list) {
+  const points = (side, [x, y, h]) => HALF.map(([dx, dy]) => `${n(x + side * dx * h)} ${n(y + dy * h)}`);
+  const all = (draw) => list.map(draw).join("");
+  return `<path class="c-wood" d="${all(([x, y, h]) => `M${n(x - h * 0.03)} ${y}v${n(-h * 0.14)}h${n(h * 0.06)}V${y}z`)}"/>
+  <path class="c-pine" d="${all((one) => `M${points(-1, one).join("L")}L${points(1, one).reverse().join("L")}z`)}"/>
+  <path class="c-light" d="${all((one) => `M${points(-1, one).join("L")}L${n(one[0] - one[2] * 0.04)} ${n(one[1] - one[2] * 0.14)}z`)}"/>`;
+}
+
 // --- Fish ------------------------------------------------------------------------
 
 // Body length and height, tail, back fin, back color, belly color and markings.
@@ -62,34 +80,55 @@ export function fishDrawing(index) {
   const under = `C${l + length * 0.62} ${25 + h} ${l + length * 0.12} ${25 + h} ${l} 25Z`;
   const tails = [`M${r - 3} 25l15-12q-5 12 0 24z`, `M${r - 3} 24q9-9 14-6 4 7 0 14-5 3-14-6z`, `M${r - 3} 25l18-15-9 15 5 8z`];
   const eye = l + length * 0.15;
+  const eyeY = 25 - height * 0.1;
+  const finAt = `${46 - 50} ${n(25 - height * 0.42)}`;
+  // Rows of scales, and light on the back and shade below that follow the outline.
+  const scales = [0.36, 0.44, 0.52, 0.6, 0.68, 0.76, 0.84].flatMap((u) => [0.7, 0.45, 0.2].map((row, j) => { const [x, y] = edge(l, length, height, u + (j % 2) * 0.04); return `M${n(x)} ${n(25 - y * row)}q${n(y * 0.18)} ${n(y * 0.1)} 0 ${n(y * 0.2)}`; })).join("");
+  const line = (from, to, at) => [from, 0.3, 0.42, 0.54, 0.66, to].map((u) => { const [x, y] = edge(l, length, height, u); return `${n(x)} ${n(25 + y * at)}`; });
+  const band = (from, to, a, b) => `M${line(from, to, a).join("L")}L${line(from, to, b).reverse().join("L")}z`;
   return `<g class="art" style="--a:${back};--b:${belly};--f:${fins}">
-    <path class="fin" transform="translate(${46 - 50} ${25 - height * 0.42})" d="${FINS[fin]}z"/><path class="fin" d="${tails[tail]}M${l + length * 0.55} ${24 + height * 0.36}l9 6 1-8z"/>
+    <path class="fin" transform="translate(${finAt})" d="${FINS[fin]}z"/><path class="fin" d="${tails[tail]}M${l + length * 0.55} ${24 + height * 0.36}l9 6 1-8z"/>
+    <path class="ray" d="M${r} 25l9-5M${r + 1} 25h8M${r} 25l9 5M${n(l + length * 0.57)} ${n(25 + height * 0.36)}l6 3"/>
     <path class="back" d="M${l} 25${over}V28${under}"/><path class="belly" d="M${l} 25Q${l + length * 0.4} ${26 + height * 0.16} ${r} 26V28${under}"/>
-    ${markings(kinds, left, length, height)}
-    <path class="gill" d="M${l + length * 0.27} ${25 - height * 0.2}q4 ${height * 0.2} 0 ${height * 0.42}"/><path class="fin" d="M${l + length * 0.32} 27l9 1-6 5z"/>
-    <circle class="white" cx="${eye}" cy="${25 - height * 0.1}" r="3"/><circle class="eye" cx="${eye - 0.4}" cy="${25 - height * 0.1}" r="1.7"/></g>`;
+    <path class="shine" d="${band(0.16, 0.8, -0.86, -0.62)}"/><path class="dim" d="${band(0.12, 0.86, 0.94, 0.66)}"/>
+    <path class="scales" d="${scales}"/>${markings(kinds, left, length, height)}
+    <path class="gill" d="M${l + length * 0.27} ${25 - height * 0.2}q4 ${height * 0.2} 0 ${height * 0.42}M${l + 1} 26q${n(length * 0.05)} 2 ${n(length * 0.09)} 1"/><path class="fin" d="M${l + length * 0.32} 27l11 0q0 5-8 7z"/><path class="ray" d="M${n(l + length * 0.32 + 2)} 28l7 1M${n(l + length * 0.32 + 2)} 28.5l4 3"/>
+    <circle class="iris" cx="${eye}" cy="${eyeY}" r="3.2"/><circle class="eye" cx="${eye - 0.3}" cy="${eyeY}" r="2"/><circle class="white" cx="${eye - 1}" cy="${eyeY - 0.9}" r=".8"/></g>`;
 }
 
 export const fishPicture = (index, className = "") => picture(`fish ${className}`, "0 0 100 50", fishDrawing(index));
 
 // --- The sky over every page ---------------------------------------------------------
 
-export const SKY = svg("0 0 360 144", `
-  <g class="bob-stars"><path d="M24 22h2v2h-2zM70 64h2v2h-2zM118 70h2v2h-2zM150 58h1v1h-1zM196 74h2v2h-2zM238 60h2v2h-2zM284 70h2v2h-2zM334 62h2v2h-2zM12 74h1v1h-1zM310 80h1v1h-1z"/></g>
-  <g class="bob-orb"><g class="bob-sun"><circle r="21" opacity=".25"/><circle r="14"/></g><g class="bob-moon"><circle r="19" opacity=".14"/><path d="M4-13a13 13 0 1 0 8 19A11 11 0 0 1 4-13z"/></g></g>
-  <g class="bob-clouds"><path d="M20 84h74a11 11 0 0 0-8-19 18 18 0 0 0-33-5 14 14 0 0 0-22 7 9 9 0 0 0-11 17z"/><path d="M226 76h64a9 9 0 0 0-6-15 16 16 0 0 0-30-4 12 12 0 0 0-19 5 8 8 0 0 0-9 14z"/><path d="M134 90h50a8 8 0 0 0-5-14 13 13 0 0 0-24-3 9 9 0 0 0-15 4 7 7 0 0 0-6 13z"/></g>
-  <path class="c-far" d="M0 104L30 84 52 98 92 66 128 98 168 78 206 102 250 70 292 100 324 82 360 102V132H0Z"/>
-  <path class="c-snow" d="M92 66l-11 9 7-1 4 4 5-4 7 2zM250 70l-10 8 6-1 4 4 5-4 7 2z"/>
-  <path class="c-hill" d="M0 112Q40 98 88 112T190 110 290 112 360 104V134H0Z"/>
-  <path class="c-pine" d="M0 130l8-24 8 24zM12 132l9-31 9 31zM100 130l6-18 6 18zM110 130l8-25 8 25zM214 130l6-17 6 17zM292 131l8-26 8 26zM304 132l10-34 10 34zM322 131l8-24 8 24zM338 133l10-32 10 32z"/>
+let skies = 0;
+export function sky() {
+  const id = `bob-sky${skies++}`;
+  return svg("0 0 360 144", `<defs>${fade(id, [0, "cloud", 0], [1, "cloud", 0.6])}${fade(`${id}w`, [0, "glint", 0.45], [0.5, "lake"], [1, "lake"])}</defs>
+  <g class="bob-stars"><path d="M24 22h2v2h-2zM70 64h2v2h-2zM118 70h2v2h-2zM150 58h1v1h-1zM196 74h2v2h-2zM238 60h2v2h-2zM284 70h2v2h-2zM334 62h2v2h-2zM12 74h1v1h-1zM310 80h1v1h-1zM52 58h1v1h-1zM98 56h1v1h-1zM172 66h1v1h-1zM218 66h1v1h-1zM264 58h1v1h-1zM352 74h1v1h-1z"/></g>
+  <g class="bob-orb"><g class="bob-sun"><circle r="34" opacity=".12"/><circle r="22" opacity=".25"/><circle r="14"/><circle class="c-light" cx="-3" cy="-3" r="9"/></g><g class="bob-moon"><circle r="30" opacity=".07"/><circle r="19" opacity=".14"/><path d="M4-13a13 13 0 1 0 8 19A11 11 0 0 1 4-13z"/></g></g>
+  <path class="bob-birds" d="M206 66q4-4 6 0 3-4 6 0M222 60q3-3 5 0 2-3 5 0M196 58q3-3 4 0 2-3 4 0"/>
+  <path class="c-far" opacity=".45" d="M0 92L22 76 46 88 64 74 122 90 142 68 170 86 206 64 236 88 288 66 318 84 346 70 360 78V120H0Z"/>
+  <g class="bob-clouds"><path d="M20 84h74a11 11 0 0 0-8-19 18 18 0 0 0-33-5 14 14 0 0 0-22 7 9 9 0 0 0-11 17z"/><path d="M226 76h64a9 9 0 0 0-6-15 16 16 0 0 0-30-4 12 12 0 0 0-19 5 8 8 0 0 0-9 14z"/><path d="M134 90h50a8 8 0 0 0-5-14 13 13 0 0 0-24-3 9 9 0 0 0-15 4 7 7 0 0 0-6 13z"/><path class="c-shade" d="M20 84h74a11 11 0 0 0 2-11q-8 6-20 3-14 5-26 0-16 6-32 0-3 4 2 8zM226 76h64a9 9 0 0 0 1-9q-8 5-18 2-10 4-22 0-14 4-26 0-2 4 1 7zM134 90h50a8 8 0 0 0 1-8q-10 4-20 1-16 4-32 0-1 4 1 7z"/></g>
+  <path class="c-far" d="M0 104L14 92 30 84 42 92 52 98 70 82 80 78 92 66 104 78 112 84 128 98 146 86 168 78 184 90 206 102 226 84 238 80 250 70 264 82 274 86 292 100 308 90 324 82 340 92 360 102V132H0Z"/>
+  <path class="c-shade" d="M30 84L42 92 52 98 44 112 34 100 37 93zM92 66L104 78 112 84 128 98 118 116 104 102 107 92 95 82zM168 78L184 90 206 102 196 114 180 104 182 96 170 90zM250 70L264 82 274 86 292 100 280 114 264 102 266 92 253 84zM324 82L340 92 360 102V114L338 104 340 98 327 92z"/>
+  <path class="c-snow" d="M92 66L80 78 83 80 87 77 90 83 95 79 100 85 103 80 108 82 104 78zM250 70L238 80 242 82 246 79 250 86 254 80 259 85 264 82zM168 78l-9 4 3 2 4-2 3 4 3-4 4 1zM324 82l-7 4 4 1 3-1 3 4 3-4z"/>
+  <path fill="url(#${id})" d="M0 84H360V122H0Z"/>
+  <path class="c-hill" opacity=".7" d="M0 106Q30 100 60 108T140 102 220 108 300 101 360 108V134H0Z"/>
+  ${pines([[136, 112, 14], [146, 113, 17], [156, 112, 13], [176, 113, 16], [186, 114, 12], [246, 112, 15], [256, 113, 18], [268, 112, 13]])}
+  <path class="c-hill" d="M0 116Q40 102 88 114T190 113 290 114 360 108V134H0Z"/><path class="c-light" d="M0 116Q40 102 88 114T190 113 290 114 360 108v5Q330 112 290 118T190 117 88 118 0 121Z"/>
+  ${pines([[8, 131, 30], [104, 130, 24], [118, 131, 32], [91, 131, 18], [222, 130, 22], [234, 131, 16], [288, 131, 28], [302, 132, 36], [318, 131, 26], [334, 132, 33], [350, 133, 40], [24, 133, 38]])}
+  <circle class="bob-glow" cx="56" cy="122" r="26"/>
   <path class="bob-smoke" d="M69 98q-5-6 0-11t1-11"/>
-  <path class="c-shadow" d="M65 98h7v10h-7z"/><path class="c-red" d="M36 114l20-15 20 15z"/><path class="c-wood" d="M40 114h32v18H40z"/><path class="c-lit" d="M45 118h8v7h-8zM59 118h8v14h-8z"/>
-  <path class="c-lake" d="M0 130H360V145H0Z"/><path class="bob-glint" d="M110 135h30M176 139h44M250 134h26M60 140h24M300 139h34"/>
+  <path class="c-stone" d="M65 97h7v13h-7z"/><path class="c-shade" d="M69 97h3v13h-3z"/><path class="c-wood" d="M40 113h32v19H40z"/><path class="c-seam" d="M40 118h32M40 123h32M40 128h32"/><path class="c-red" d="M35 114l21-16 21 16z"/><path class="c-shade" d="M56 98l21 16H56zM40 114h32v3H40z"/><path class="c-lit" d="M44 119h9v7h-9zM60 119h7v13h-7z"/><path class="c-seam" d="M48.5 119v7M44 122.5h9"/>
+  <path fill="url(#${id}w)" d="M0 131H360V145H0Z"/><path class="c-sand" d="M0 130H360v1.5Q300 134 240 132T120 133 0 132z"/>
+  <path class="c-shade" d="M36 133h40l-6 8H42zM110 133h16l-5 9zM294 133h16l-6 10zM342 133h16l-6 11zM16 133h16l-7 10zM328 133h12l-6 8z"/><path class="c-plank" d="M78 131h26v2.5H78z"/><path class="c-wood" d="M82 133h2v6h-2zM98 133h2v6h-2z"/>
+  <path class="bob-glint" d="M130 136h30M176 140h44M250 136h26M60 141h24M306 140h28M8 139h14M226 137h10"/>
   <path class="bob-rain" d="M20 60l-7 20M56 66l-7 20M94 60l-7 20M132 68l-7 20M168 60l-7 20M206 66l-7 20M244 60l-7 20M282 68l-7 20M320 60l-7 20M352 66l-7 20M38 96l-7 20M112 98l-7 20M186 96l-7 20M262 98l-7 20M338 96l-7 20"/>
   <path class="bob-wind" d="M10 74h100q14 0 12-10t-13-5M150 90h120q14 0 12-10t-13-5M280 66h50"/>
   <path class="bob-fog" d="M-20 96H200M90 108H380M-10 122H280M150 84H370"/>`, 'preserveAspectRatio="xMidYMax slice"');
+}
 
-// --- The camp: four plots around the fire ----------------------------------------------
+// --- The camp: a clearing by the lake, with four plots around the fire ----------------------------------------------
 
 // What materials from the woods add to each building.
 const TRIMS = [
@@ -99,8 +138,10 @@ const TRIMS = [
   `<path class="camp-edging" d="M-33-25L0-47 33-25"/><path class="c-lit" d="M0-41l2 4.5 5 .5-4 3 1 5-4-2.5-4 2.5 1-5-4-3 5-.5z"/><path class="c-dark" d="M21 -24h6v2h-6zM21 -15h6v2h-6z"/><path class="c-lit" d="M21.5 -22h5v7h-5z"/>`,
 ];
 // A building's plot, its frame while going up, and itself, with its feet at x, y.
-const building = (index, x, y, inside) => `<g data-b="${index}" transform="translate(${x} ${y})">
-  <path class="camp-plot" d="M-30 0V-22H30V0Z"/><path class="camp-frame" d="M-26 0V-30M26 0V-30M-30-30H30M-30-30L0-48 30-30"/><g class="camp-built">${inside}<g class="camp-trim">${TRIMS[index]}</g></g></g>`;
+const building = (index, x, y, inside) => `<g data-b="${index}" transform="translate(${x} ${y}) scale(1.25)">
+  <path class="camp-plot" d="M-30 0V-22H30V0Z"/><path class="camp-frame" d="M-26 0V-30M26 0V-30M-30-30H30M-30-30L0-48 30-30"/><g class="camp-built"><ellipse class="c-shade" cx="3" rx="38" ry="5"/>${inside}<g class="camp-trim">${TRIMS[index]}</g></g></g>`;
+// How far each prize is moved from where it was drawn.
+const PRIZE_AT = ["6 6", "10 62", "-20 62", "0 0", "-1 10", "-14 -128", "16 -2", "31 70"];
 // What arcade tokens buy, in the order of core/world/prizes.cpp.
 const PRIZES = [
   `<path class="c-wood" d="M118 58h3v46h-3z"/><path class="c-red" d="M121 59q9-4 16 0t10 0v14q-3 3-10 0t-16 0z"/><circle class="c-lit" cx="119.5" cy="57" r="2.5"/>`,
@@ -111,42 +152,98 @@ const PRIZES = [
   `<path class="c-red" d="M206 158q34 9 72-4-4 12-16 12h-44q-10 0-12-8z"/><path class="c-plank" d="M206 157q34 9 72-4l1 3q-38 13-73 4z"/>`,
   `<path class="c-wood" d="M84 128q-3-20 9-20t9 20z"/><circle class="c-wood" cx="93" cy="104" r="7"/><circle class="c-wood" cx="87.5" cy="98.5" r="2.8"/><circle class="c-wood" cx="98.5" cy="98.5" r="2.8"/><path class="c-plank" d="M89 127q-2-13 4-13t4 13zM90 105h6v4h-6z"/><path class="c-dark" d="M90 101h2v2h-2zM95 101h2v2h-2zM92 105h2.5v2H92z"/>`,
   `<path class="c-wood" d="M136 142h3v24h-3zM159 142h3v24h-3z"/><path class="c-dark" d="M126 142h46v17h-46z"/><path class="camp-neon" d="M126 142h46v17h-46z"/><text class="c-lit" x="149" y="154" text-anchor="middle" font-size="9.5" font-weight="bold">ARCADE</text>`,
-].map((inside, i) => `<g class="camp-prize" data-p="${i}">${inside}</g>`);
-const HUT = `<path class="c-wood" d="M-28-28h56V0h-56z"/><path class="c-red" d="M-34-26L0-48 34-26z"/>`;
+].map((inside, i) => `<g class="camp-prize" data-p="${i}" transform="translate(${PRIZE_AT[i]})">${inside}</g>`);
+const HUT = `<path class="c-wood" d="M-28-28h56V0h-56z"/><path class="c-seam" d="M-28-21h56M-28-14h56M-28-7h56"/><path class="c-light" d="M-28-28h4V0h-4z"/><path class="c-shade" d="M24-28h4V0h-4zM-28-28h56v5h-56z"/><path class="c-red" d="M-34-26L0-48 34-26z"/><path class="c-shade" d="M0-48L34-26H0z"/><path class="c-seam" d="M-10-41.5h20M-19-36h38M-27-31h54"/><path class="c-light" d="M-34-26L0-48v3l-29 19z"/>`;
+const PANE = `<path class="c-lit" d="M-21-20h13v10h-13z"/><path class="c-seam" d="M-14.5-20v10M-21-15h13"/><path class="c-plank" d="M-23-10h17v2h-17z"/>`;
+const tufts = [[20, 134], [104, 74], [136, 140], [238, 130], [246, 86], [98, 206], [264, 232], [20, 232], [146, 226], [344, 126], [92, 166], [268, 176]];
+const flowers = [[26, 130], [110, 150], [252, 142], [134, 228], [340, 232], [230, 226], [92, 90], [270, 128]];
 
-export const CAMP = svg("0 0 360 170", `
-  <path class="c-far" d="M0 46L50 18 100 40 170 10 230 40 300 16 360 40V80H0Z"/>
-  <path class="c-pine" d="M0 74l14-44 14 44zM22 76l18-58 18 58zM60 72l12-38 12 38zM140 70l12-36 12 36zM196 70l14-42 14 42zM276 72l13-40 13 40zM308 76l18-60 18 60zM336 74l12-42 12 42z"/>
-  <path class="c-hill" d="M0 66Q90 56 180 64T360 62V170H0Z"/>
-  <path class="c-sand" d="M112 138q68-26 136 0 4 22-68 24t-68-24z" opacity=".7"/>
-  <path class="c-straw" d="M146 100l34-42 34 42z"/><path class="c-dark" d="M170 100l10-26 10 26z"/>
-  ${building(0, 48, 104, `<path class="c-wood" d="M-28-30h6V0h-6zM22-30h6V0h-6z"/><path class="c-plank" d="M-34-36L34-28v7l-68-8z"/><g class="c-straw c-edge"><circle cx="-14" cy="-6" r="6"/><circle cx="0" cy="-6" r="6"/><circle cx="14" cy="-6" r="6"/><circle cx="-7" cy="-16" r="6"/><circle cx="7" cy="-16" r="6"/></g>`)}
-  ${building(1, 312, 104, `${HUT}<path class="c-lit" d="M-20-20h14v10h-14z"/><path class="c-dark" d="M6-20h14V0H6z"/><path class="c-stone" d="M14-48h9v14h-9z"/><path class="bob-smoke" d="M19-50q-6-6 0-12t0-12"/>`)}
-  ${building(2, 52, 158, `<path class="c-plank" d="M-22-34h44V0h-44z"/><path class="c-wood" d="M-28-32L0-46 28-32z"/><path class="c-shadow" d="M-12-34V0h3v-34zM8-34V0h3v-34z"/><path class="c-dark" d="M-7-22h14V0H-7z"/><path class="bob-smoke" d="M0-46q-7-6 0-12t0-10"/>`)}
-  ${building(3, 308, 158, `${HUT}<path class="c-dark" d="M-22-20h30V0h-30z"/><path class="c-plank" d="M-22-8h30v3h-30z"/><path class="c-metal" d="M12-20l10 2-2 8-6-4-4 12-3-1 5-12z"/>`)}
-  ${PRIZES.join("")}
-  <path class="c-stone" d="M164 134q16 10 32 0l-2 6q-14 8-28 0z"/><path class="c-wood" d="M166 132l28 6v4l-28-6zM194 132l-28 6v4l28-6z"/>
-  <g class="camp-flame"><path class="c-red" d="M180 108q16 16 8 24h-16q-10-10 8-24z"/><path class="c-lit" d="M180 118q8 10 3 14h-7q-4-6 4-14z"/></g>`);
+export const CAMP = svg("0 0 360 242", `
+  <defs>${fade("camp-grass", [0, "light"], [0.35, "light", 0], [1, "shade"])}<radialGradient id="camp-fire"><stop offset="0" style="stop-color:var(--lit);stop-opacity:.55"/><stop offset="1" style="stop-color:var(--lit);stop-opacity:0"/></radialGradient></defs>
+  <path class="c-lake" d="M0 0H360V40H0Z"/><path class="bob-glint" d="M40 8h30M150 6h36M286 9h26"/>
+  <path class="c-sand" d="M0 16Q50 8 110 18T230 20 360 12V60H0Z"/><path class="c-light" d="M0 16Q50 8 110 18T230 20 360 12v3Q300 20 230 23T110 21 0 19z"/>
+  <path class="c-hill" d="M0 26Q60 16 120 28T240 30 360 20V242H0Z"/><path fill="url(#camp-grass)" d="M0 26Q60 16 120 28T240 30 360 20V242H0Z"/>
+  <path class="c-sand" opacity=".75" d="M160 116h40q0 24 26 34 34 12 30 34-4 20-46 26 0 16 14 32h-88q14-16 14-32-42-6-46-26-4-22 30-34 26-10 26-34z"/><path class="c-sand" opacity=".45" d="M84 114q26 2 46 42l-10 8Q104 126 78 122zM276 114q-26 2-46 42l10 8q16-38 42-42zM84 216q20 0 36-12l-6-10q-14 12-32 14zM276 216q-20 0-36-12l6-10q14 12 32 14z"/>
+  ${pines([[14, 66, 50], [34, 58, 40], [74, 56, 36], [98, 60, 42], [262, 58, 40], [288, 54, 34], [326, 58, 42], [348, 66, 52]])}
+  <path class="shop-blades" d="${tufts.map(([x, y]) => `M${x} ${y}l-3-6M${x} ${y}v-8M${x} ${y}l3-6`).join("")}"/>${flowers.map(([x, y], i) => `<circle class="${i % 2 ? "c-snow" : "c-lit"}" cx="${x}" cy="${y}" r="1.8"/>`).join("")}
+  <ellipse class="c-shade" cx="184" cy="118" rx="50" ry="6"/><path class="c-seam" d="M144 116l-12 6M222 116l12 6"/><path class="c-straw" d="M138 118l40-56 44 56z"/><path class="c-shade" d="M178 62l44 56h-20z"/><path class="c-light" d="M138 118l40-56 1 3-33 53z"/><path class="c-dark" d="M156 118l22-46 16 46z"/><path class="c-straw" d="M156 118l22-46-8 46zM194 118l-16-46 9 46z"/><path class="c-wood" d="M177 56h2.5v8H177z"/><path class="c-red" d="M179.5 56l9 3-9 3z"/>
+  ${PRIZES[3]}${PRIZES[5]}
+  ${building(0, 48, 114, `<path class="c-shade" d="M-24-28h48V0h-48z"/><path class="c-wood" d="M-28-30h6V0h-6zM22-30h6V0h-6z"/><path class="c-light" d="M-28-30h2V0h-2zM22-30h2V0h-2z"/><path class="c-plank" d="M-34-36L34-28v7l-68-8z"/><path class="c-light" d="M-34-36L34-28v2l-68-8z"/><path class="c-seam" d="M-18-34v7M-1-32v7M16-30v7"/><g class="c-straw c-edge"><circle cx="-14" cy="-6" r="6"/><circle cx="0" cy="-6" r="6"/><circle cx="14" cy="-6" r="6"/><circle cx="-7" cy="-16" r="6"/><circle cx="7" cy="-16" r="6"/></g><g class="c-seam"><circle cx="-14" cy="-6" r="3"/><circle cx="0" cy="-6" r="3"/><circle cx="14" cy="-6" r="3"/><circle cx="-7" cy="-16" r="3"/><circle cx="7" cy="-16" r="3"/></g>`)}
+  ${building(1, 312, 114, `<path class="c-stone" d="M14-50h9v18h-9z"/><path class="c-shade" d="M19-50h4v18h-4z"/>${HUT}<circle class="bob-glow" cx="-14" cy="-14" r="17"/>${PANE}<path class="c-dark" d="M6-20h14V0H6z"/><path class="c-plank" d="M8-18h10V0H8z"/><circle class="c-lit" cx="16" cy="-9" r="1.2"/><path class="bob-smoke" d="M19-52q-6-6 0-12t0-12"/>`)}
+  ${building(2, 48, 220, `<path class="c-plank" d="M-22-34h44V0h-44z"/><path class="c-seam" d="M-16-32V0M-10-32V0M10-32V0M16-32V0"/><path class="c-light" d="M-22-34h4V0h-4z"/><path class="c-wood" d="M-28-32L0-46 28-32z"/><path class="c-shade" d="M0-46L28-32H0zM-22-32h44v4h-44zM17-32h5V0h-5z"/><path class="c-dark" d="M-7-22h14V0H-7z"/><path class="shop-line" d="M-5-20H5M-3-20v4M3-20v4"/><path class="c-metal" d="M-4.5-16h3l-.5 8h-2zM1.5-16h3l-.5 8h-2z"/><path class="bob-smoke" d="M0-46q-7-6 0-12t0-10M-9-42q-5-6 0-11"/>`)}
+  ${building(3, 312, 220, `${HUT}<path class="c-dark" d="M-22-20h30V0h-30z"/><path class="c-lit" opacity=".25" d="M-22-20h30V0h-30z"/><path class="c-plank" d="M-24-9h34v3h-34zM-20-6h3v6h-3zM3-6h3v6H3z"/><path class="c-metal" d="M-14-13h9v4h-9zM12-20l10 2-2 8-6-4-4 12-3-1 5-12z"/><path class="c-wood" d="M-11-17h3v4h-3z"/>`)}
+  ${PRIZES.filter((_, i) => i !== 3 && i !== 5).join("")}
+  <ellipse class="camp-light" cx="180" cy="178" rx="84" ry="42" fill="url(#camp-fire)"/>
+  <path class="c-wood" d="M118 170l24-6 2 6-24 7zM242 170l-24-6-2 6 24 7z"/><path class="c-light" d="M118 170l24-6 .5 2-24 6zM242 170l-24-6-.5 2 24 6z"/><ellipse class="c-plank" cx="119" cy="173.5" rx="2.5" ry="3.5"/><ellipse class="c-plank" cx="241" cy="173.5" rx="2.5" ry="3.5"/>
+  <ellipse class="c-dark" cx="180" cy="181" rx="19" ry="7" opacity=".6"/><g class="camp-crew-here"></g>
+  <path class="c-wood" d="M164 177l30 6v4l-30-6zM196 177l-30 6v4l30-6z"/>
+  <g class="camp-flame"><path class="c-red" d="M180 148q20 20 10 34h-20q-13-13 10-34zM167 166q-2 8 3 12l4-4z"/><path class="c-straw" d="M181 158q12 14 5 24h-13q-7-9 8-24z"/><path class="c-lit" d="M180 168q7 8 3 14h-7q-4-6 4-14z"/></g>
+  <g class="c-stone c-edge">${[[161, 183], [168, 187], [176, 189], [185, 189], [193, 187], [199, 183]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="4.5" ry="3.5"/>`).join("")}</g>`);
+
+// Everyone's campers, where their jobs take them. Told apart by the list below
+// the drawing; only this phone's own has a mark over it.
+const SHIRTS = ["red", "denim", "straw", "paper", "stone", "plank"];
+const TOOLS = [
+  `<g class="camp-swing"><path class="c-wood" d="M7-30h2v17H7z"/><path class="c-metal" d="M8-31h7l-1 7-6-2z"/></g><path class="c-wood" d="M12-7h9v7h-9z"/><ellipse class="c-plank" cx="16.5" cy="-7" rx="4.5" ry="1.8"/>`,
+  `<path class="c-plank" d="M5-13h12l-2 8H7z"/><path class="c-seam" d="M6-13q5-9 10 0M6-10h10"/><circle class="c-red" cx="9" cy="-14" r="1.8"/><circle class="c-red" cx="13" cy="-14" r="1.8"/>`,
+  `<g class="camp-swing"><path class="c-wood" d="M7-26h2v13H7z"/><path class="c-metal" d="M4-29h9v4H4z"/></g>`,
+  `<path class="c-straw" d="M6-2q-3-9 4-12 8 3 5 12z"/><path class="c-seam" d="M7-13h6"/>`,
+];
+const SPOTS = [
+  [[90, 128], [108, 136], [92, 146]],
+  [[124, 46], [146, 42], [232, 46], [108, 50]],
+  null,
+  [[140, 190], [220, 190], [126, 200], [234, 200], [154, 206], [206, 206]],
+];
+const SITES = [[102, 122], [258, 122], [102, 228], [258, 228]];
+const person = ({ mine }, i, tool, [x, y], left) => `<g transform="translate(${x} ${y}) scale(${left ? "-" : ""}.95 .95)"><ellipse class="c-shade" rx="9" ry="2.5"/>
+  <path class="c-denim" d="M-5-1v-10H5v10H1v-6h-2v6z"/><path class="c-dark" d="M-6-2h5v2h-5zM1-2h6v2H1z"/><path class="c-${SHIRTS[i % SHIRTS.length]} c-edge" d="M-7-9q-1-12 7-12t7 12z"/>${tool}<path class="c-${SHIRTS[i % SHIRTS.length]} c-edge" d="M0-19l8 4-1 3.5-8-2z"/><circle class="c-skin" cx="8.5" cy="-13" r="2"/>
+  <circle class="c-skin" cx="1" cy="-25" r="5"/><path class="c-${i % 2 ? "wood" : "dark"}" d="M-5-25q0-6 6-6 5 0 5 4-5-1-7 0l-1 4z"/><circle class="c-dark" cx="3.5" cy="-25" r=".7"/>${mine ? '<path class="camp-mine" d="M-4-41h10l-5 7z"/>' : ""}</g>`;
+export function crew(campers) {
+  const taken = {};
+  return campers.map((camper, i) => {
+    const { job, done, build } = camper;
+    const at = job === undefined || done ? 3 : job;
+    const key = at === 2 ? `b${build}` : at;
+    const turn = (taken[key] = (taken[key] ?? -1) + 1);
+    const spots = SPOTS[at];
+    // More campers than spots stand a little to the side.
+    const [x, y] = spots ? spots[turn % spots.length] : SITES[build];
+    const right = at === 2 ? build % 2 : at === 3 && x < 180;
+    const more = spots ? Math.floor(turn / spots.length) * 9 : turn * 15;
+    return [y, person(camper, i, at === 3 && !done ? "" : TOOLS[at], [x + (x < 180 ? more : -more), y], at === 0 || at === 2 ? !right : !right && at === 3)];
+  }).sort(([a], [b]) => a - b).map(([, drawing]) => drawing).join("");
+}
 
 // --- Someone fishing, with their feet at 0 0 ---------------------------------------------
 
-const ANGLER = `<path class="c-denim" d="M-6 0v-13H6V0H1v-7h-2v7z"/><path class="c-red" d="M-8-11q-1-14 8-14t8 14z"/><path class="c-dark" d="M-8-17h16v2H-8zM-1-25h2v14h-2z"/><path class="c-red c-edge" d="M1-21l12 4-1 4-12-3z"/><circle class="c-skin" cx="13" cy="-15" r="2.4"/><circle class="c-skin" cx="1" cy="-29" r="5.5"/><path class="c-straw" d="M-10-31h22q-2-3-5-3 0-7-6-7t-6 7q-3 0-5 3z"/>`;
-const ROWBOAT = `<path class="c-wood" d="M-26-9h62q-4 15-14 15h-34q-10 0-14-15z"/><path class="c-plank" d="M-28-11h66v4h-66z"/>`;
+const ANGLER = `<path class="c-denim" d="M-6-2v-12H6v12H1v-6h-2v6z"/><path class="c-dark" d="M-7-3h6v3h-7q0-2 1-3zM1-3h6q2 1 2 3H1z"/><path class="c-red" d="M-8-11q-1-14 8-14t8 14z"/><path class="c-shade" d="M-8-11q-1-14 8-14-5 5-4 14z"/><path class="c-denim" d="M-6-13h12v3H-6zM-5-24h2.5l1 12H-5zM3-24h2l1 12H2z"/><path class="c-red c-edge" d="M1-21l12 4-1 4-12-3z"/><circle class="c-skin" cx="13" cy="-15" r="2.4"/><circle class="c-skin" cx="1" cy="-29" r="5.5"/><path class="c-wood" d="M-4-29q3 2 5 1 3-1 5 0 0 6-4 7-6-1-6-8z"/><circle class="c-skin" cx="6.5" cy="-29.5" r="1.5"/><circle class="c-dark" cx="4" cy="-30.5" r=".8"/><path class="c-straw" d="M-10-31h22q-2-3-5-3 0-7-6-7t-6 7q-3 0-5 3z"/><path class="c-red" d="M-5-35H7v2H-5z"/><path class="c-light" d="M-4-35q0-5 4-5-2 2-2 5z"/>`;
+const ROWBOAT = `<path class="c-wood" d="M-26-9h62q-4 15-14 15h-34q-10 0-14-15z"/><path class="c-seam" d="M-24-4h58M-21 1h52"/><path class="c-shade" d="M-18 2h46q-3 4-6 4h-34q-4 0-6-4z"/><path class="c-plank" d="M-28-11h66v4h-66z"/><path class="c-light" d="M-28-11h66v1.5h-66z"/>`;
 
 // --- The lake, cut open: 4 spots across and 3 depths down, 90 by 60 each --------------------
 
 const BUBBLES = [[52, 226, 2], [128, 180, 1.6], [214, 236, 2.2], [306, 170, 1.6]];
+const REEDS = [[141, 44], [148, 34], [155, 24], [162, 38], [168, 28], [174, 42], [134, 50]];
+// Round stones on the lake's bed, each with light on top: [x, y, size].
+const stones = (list) => list.map(([x, y, r]) => `<ellipse class="c-stone2" cx="${x}" cy="${y}" rx="${r}" ry="${r * 0.6}"/><ellipse class="c-light" cx="${x - r * 0.2}" cy="${y - r * 0.2}" rx="${r * 0.6}" ry="${r * 0.25}"/>`).join("");
+// Water that darkens on the way down, and light that fades with it.
+const water = (id) => `${fade(id, [0, "w1"], [0.45, "w2"], [1, "w3"])}${fade(`${id}r`, [0, "glint", 0.28], [1, "glint", 0])}`;
 export const LAKE = svg("0 0 360 272", `
-  <defs><clipPath id="bob-line"><path d="M0 19H360V272H0Z"/></clipPath></defs>
-  <path class="c-lake" d="M0 0H360V62H0Z"/><path class="bob-glint" d="M96 14h26M196 10h30M150 34h22M300 12h34M190 48h18"/>
-  <path class="c-w1" d="M0 60H360V121H0Z"/><path class="c-w2" d="M0 120H360V181H0Z"/><path class="c-w3" d="M0 180H360V272H0Z"/>
-  <path class="shop-rays" d="M40 60l-30 180h40l20-180zM150 60l-14 180h50l-6-180zM262 60l26 180h40l-36-180z"/>
-  <path class="c-stone" d="M200 74l8-20 12-4 6-14 16-4 10 12 2 10 12 4 6 22-4 20-16 14-20-4-18 6-12-18z"/><path class="c-stone2" d="M226 36l16-4-6 18 6 20-16 10 0-24zM254 54l12 4 6 22-4 20-12-14zM208 54l4 22-10 22-2-24z"/>
-  <path class="c-sand" d="M282 62q8-16 40-17t38 6V272H346q-6-90-28-130t-36-80z"/><path class="c-leaf" d="M284 58q12-14 40-14t36 6v6q-40-8-76 2z"/><path class="c-wood" d="M330 47l3-26h4l-1 26z"/><path class="c-pine" d="M334 2l17 24h-10l12 14h-38l12-14h-10z"/>
-  <path class="c-wood" d="M10 40h7v220h-7zM56 40h7v212h-7z"/><path class="c-plank" d="M0 38H74V46H0Z"/><path class="c-shadow" d="M0 46H72V49H0ZM18 38v8M36 38v8M54 38v8"/>
-  <path class="c-sand" d="M90 62q14-9 44-9t44 9q-10 20-14 40-30 10-60 0-4-20-14-40z" opacity=".45"/><path class="shop-reeds" d="M148 100V34M155 104V24M162 102V38M168 98V28M174 92V42M141 104V44"/><path class="c-wood" d="M153 20h4v13h-4zM166 24h4v13h-4zM146 30h4v12h-4z"/>
-  <path class="c-bed" d="M0 252Q40 238 84 250T176 246 268 252 360 240V273H0Z"/><path class="shop-weed" d="M84 252q-6-14 0-26t-2-22M94 252q6-12 1-22M196 250q-6-12 0-24t-2-20M204 250q5-10 1-18M274 252q5-12 0-24"/>
-  <path class="c-dark" d="M118 254v-13h7v7q8 0 9 6z"/><path class="c-stone2" d="M228 256q4-9 13-8t11 8z"/>
+  <defs>${water("bob-lake")}${fade("bob-top", [0, "lake"], [1, "glint", 0.8])}<clipPath id="bob-line"><path d="M0 19H360V272H0Z"/></clipPath></defs>
+  <path class="c-lake" d="M0 0H360V62H0Z"/><path fill="url(#bob-top)" opacity=".5" d="M0 0H360V62H0Z"/><path class="bob-glint" d="M96 14h26M196 10h30M150 34h22M300 12h34M190 48h18M84 28h12M250 26h16M108 50h16M268 40h10"/>
+  <path fill="url(#bob-lake)" d="M0 60H360V272H0Z"/>
+  <path fill="url(#bob-laker)" d="M40 60l-30 180h40l20-180zM96 60l-16 180h26l6-180zM150 60l-14 180h50l-6-180zM262 60l26 180h40l-36-180z"/>
+  <path class="c-stone2" opacity=".6" d="M206 100l-6 60 6 40-12 56h84l-8-52 4-44-12-60z"/><path class="c-shade" d="M206 118l58-8 6 50-14 40 10 56h-26l-8-60 6-40z"/>
+  <path class="c-stone" d="M200 74l8-20 12-4 6-14 16-4 10 12 2 10 12 4 6 22-4 20-16 14-20-4-18 6-12-18z"/><path class="c-stone2" d="M226 36l16-4-6 18 6 20-16 10 0-24zM254 54l12 4 6 22-4 20-12-14zM208 54l4 22-10 22-2-24z"/><path class="c-light" d="M220 50l6-14 16-4-6 6-8 4-2 10zM200 74l8-20 5-2-4 16zM254 54l12 4 2 8-8-5z"/><path class="c-shade" d="M202 98l12 18 18-6 20 4 16-14 2-10-14 8-18-4-18 6-14-8z"/><path class="c-seam" d="M232 62l6 10-4 12M214 82l8 6M256 84l6-6"/><path class="shop-moss" d="M203 66q3 6 6-6 3 5 6-7M243 34q3 8 5 3M262 58q2 7 5 2"/>
+  <path class="c-sand" d="M282 62q8-16 40-17t38 6V272H346q-6-90-28-130t-36-80z"/><path class="c-shade" d="M282 62q18 34 36 80t28 130h8q-6-100-28-140T300 62z"/><path class="shop-roots" d="M334 60q-2 20-12 32M340 62q4 18-2 40 0 10 6 18M352 64q0 14 6 22"/>${stones([[334, 160, 6], [350, 190, 7], [344, 132, 4], [354, 236, 6]])}<path class="c-leaf" d="M284 58q12-14 40-14t36 6v6q-40-8-76 2z"/><path class="c-light" d="M290 53q12-9 34-9t36 6v2q-36-9-70 1z"/>${pines([[356, 48, 34], [336, 48, 46], [318, 47, 26]])}
+  <path class="c-wood" d="M10 40h7v220h-7zM56 40h7v212h-7z"/><path class="c-light" d="M10 46h2v210h-2zM56 46h2v204h-2z"/><path class="c-shade" d="M14 46h3v214h-3zM60 46h3v206h-3z"/><path class="shop-moss" d="M11 66v14M14 64v22M58 64v18M61 66v10"/><path class="c-wood" d="M17 56l39 34v5L17 61z"/>
+  <path class="c-plank" d="M0 38H76V46H0Z"/><path class="c-light" d="M0 38H76v2H0z"/><path class="c-shade" d="M0 46H72V50H0Z"/><path class="c-seam" d="M18 38v8M36 38v8M54 38v8M4 43h8M24 42h8M42 44h8M60 42h9"/>
+  <path class="c-bed" opacity=".55" d="M84 256q22-40 32-104 6-48 22-54 24-6 40 4 12 50 28 154z"/><path class="c-light" opacity=".5" d="M116 152q6-48 22-54 24-6 40 4l1 5q-20-8-38-3-14 10-20 48z"/><path class="shop-reeds" d="${REEDS.map(([x, y]) => `M${x} 104Q${x + 2} 70 ${x} ${y}`).join("")}"/><path class="shop-blades" d="M144 102q-2-30-14-44M158 104q4-30 16-46M151 102q0-24-10-34M170 100q4-20 12-28"/><path class="c-wood" d="M153 18h4v14h-4zM166 22h4v14h-4zM146 28h4v13h-4zM172 36h4v11h-4z"/><path class="c-seam" d="M155 18v-5M168 22v-5M148 28v-4"/>
+  <path class="c-leaf" d="M100 60a10 3 0 0 1 20-1l-9 1 8 1.5a10 3 0 0 1-19-1.5zM122 57a7 2 0 0 1 14 0 7 2 0 0 1-14 0z"/><path class="c-snow" d="M126 56l-2-4 4 2 1-4 2 4 4-2-3 4z"/>
+  <path class="c-bed" d="M0 252Q40 238 84 250T176 246 268 252 360 240V273H0Z"/><path class="c-light" d="M0 252Q40 238 84 250T176 246 268 252 360 240v3Q310 252 268 255T176 249 84 253 0 256z"/><path class="c-shade" d="M0 264Q60 256 120 263T240 262 360 256V273H0Z"/>${stones([[36, 254, 6], [48, 256, 4], [168, 254, 5], [262, 258, 7], [276, 259, 4], [148, 257, 3], [98, 260, 4]])}
+  <g class="shop-minnows"><path d="M108 212l8-3 6 3 4-3v6l-4-3-6 3zM122 222l8-3 6 3 4-3v6l-4-3-6 3zM100 224l7-2 5 2 3-2v5l-3-3-5 3z"/></g>
+  <path class="shop-weed" d="M84 252q-6-14 0-26t-2-22M94 252q6-12 1-22M196 250q-6-12 0-24t-2-20M204 250q5-10 1-18M274 252q5-12 0-24M30 250q-4-10 0-18M188 250q-5-8-3-16M282 252q5-8 3-14"/><path class="shop-leaves" d="M83 238l-7-5M84 226l7-5M83 216l-6-5M96 242l6-4M195 238l-7-5M197 226l7-5M194 214l-6-4M206 242l6-4M276 242l6-4"/>
+  <path class="c-dark" d="M118 254v-13h7v7q8 0 9 6z"/><path class="c-light" d="M118 241h7v2h-7z"/><path class="c-wood" d="M216 256l34-9 3 6-32 8z"/><ellipse class="c-plank" cx="251" cy="250" rx="2.5" ry="3.5"/><path class="c-seam" d="M224 256l18-5"/>
   ${BUBBLES.map(([x, y, r]) => `<circle class="shop-bubble" cx="${x}" cy="${y}" r="${r}"/>`).join("")}
   <path class="shop-surface" d="M0 61q15-4 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0"/>
   <g class="shop-angler"><g class="boat">${ROWBOAT}</g>${ANGLER}<path class="shop-rod" d="M11-13L36-27"/></g>
@@ -158,11 +255,14 @@ export const hookAt = (spot, depth) => [STAND[spot][0] + 36, 80 + depth * 60];
 
 // --- The fight, seen from the side ------------------------------------------------------------
 
-export const FIGHT = svg("0 -24 360 234", `
-  <path class="c-far" d="M0 14L50-6 90 8 150-14 210 10 270-10 320 6 360-4V30H0Z"/><path class="c-hill" d="M0 20Q60 4 130 18T270 16 360 12V34H0Z"/><path class="c-lake" d="M0 32H360V66H0Z"/><path class="c-pine" d="M210 30l6-18 6 18zM222 30l8-24 8 24zM318 30l8-26 8 26zM332 30l7-19 7 19z"/><path class="bob-glint" d="M130 44h30M210 50h40M300 42h30"/>
-  <path class="c-w1" d="M0 64H360V120H0Z"/><path class="c-w2" d="M0 118H360V170H0Z"/><path class="c-w3" d="M0 166H360V210H0Z"/><path class="shop-rays" d="M130 64l-30 146h50l20-146zM270 64l20 146h44l-30-146z"/>
-  <path class="c-wood" d="M8 66h9v144H8zM52 66h9v144h-9z"/><path class="c-plank" d="M0 62H72V72H0Z"/><path class="c-shadow" d="M0 72H70V76H0Z"/>
-  <path class="c-bed" d="M0 198Q60 186 130 198T270 196 360 190V211H0Z"/><path class="shop-weed" d="M108 198q-6-14 0-26M116 198q6-10 1-20M296 196q-6-14 0-28M304 196q6-10 1-20"/>
+export const FIGHT = svg("0 -24 360 234", `<defs>${water("bob-fight")}</defs>
+  <path class="c-far" d="M0 14L50-6 90 8 150-14 210 10 270-10 320 6 360-4V30H0Z"/><path class="c-shade" d="M50-6L90 8 78 24 56 8zM150-14L210 10 190 26 158 6zM270-10L320 6 300 24 276 6z"/><path class="c-snow" d="M150-14l-14 5 6 3 6-4 5 6 5-5 6 1zM270-10l-12 4 6 3 5-3 5 5 4-5 4 1z"/>
+  <path class="c-hill" d="M0 20Q60 4 130 18T270 16 360 12V34H0Z"/><path class="c-light" d="M0 20Q60 4 130 18T270 16 360 12v4Q310 18 270 20T130 22 0 24z"/>${pines([[108, 32, 20], [122, 32, 26], [204, 31, 18], [216, 32, 26], [230, 32, 34], [316, 32, 30], [330, 32, 24], [346, 33, 38]])}
+  <path class="c-lake" d="M0 32H360V66H0Z"/><path class="c-shade" d="M116 33h12l-6 10zM222 33h16l-8 14zM308 33h16l-8 11zM336 33h20l-10 15z"/><path class="bob-glint" d="M130 44h30M210 52h40M286 42h20M160 56h16M330 56h20"/>
+  <path fill="url(#bob-fight)" d="M0 64H360V210H0Z"/><path fill="url(#bob-fightr)" d="M130 64l-30 146h50l20-146zM200 64l-6 146h22l2-146zM270 64l20 146h44l-30-146z"/>
+  <path class="c-wood" d="M8 66h9v144H8zM52 66h9v144h-9z"/><path class="c-light" d="M8 72h3v138H8zM52 72h3v138h-3z"/><path class="c-shade" d="M13 72h4v138h-4zM57 72h4v138h-4z"/><path class="shop-moss" d="M10 90v14M15 88v22M54 88v18M59 90v10"/>
+  <path class="c-plank" d="M0 62H72V72H0Z"/><path class="c-light" d="M0 62H72v2H0z"/><path class="c-shade" d="M0 72H70V77H0Z"/><path class="c-seam" d="M20 62v10M40 62v10M58 62v10"/>
+  <path class="c-bed" d="M0 198Q60 186 130 198T270 196 360 190V211H0Z"/><path class="c-light" d="M0 198Q60 186 130 198T270 196 360 190v3Q310 198 270 199T130 201 0 201z"/>${stones([[86, 200, 6], [150, 203, 5], [238, 203, 8], [252, 205, 4], [340, 200, 6]])}<path class="shop-weed" d="M108 198q-6-14 0-26M116 198q6-10 1-20M296 196q-6-14 0-28M304 196q6-10 1-20"/><path class="shop-leaves" d="M107 186l-7-5M108 176l6-5M119 188l6-4M295 184l-7-5M296 172l6-5"/>
   <path class="shop-surface" d="M0 65q15-4 30 0t30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0 30 0"/>
   <g transform="translate(34 62) scale(1.25)">${ANGLER}</g>
   <path class="shop-line"/><path class="shop-rod"/>

@@ -3,7 +3,7 @@
 
 import { loadJson, saveJson } from "../store.js";
 import { button, el } from "../ui.js";
-import { picture, SIGNS, SKY } from "./art.js";
+import { picture, SIGNS, sky as skyDrawing } from "./art.js";
 
 const MINUTE = 60000;
 // How long each part of a Bobtown day lasts, as in core/world/weather.h.
@@ -76,7 +76,7 @@ function awayLines(list) {
 // Builds the top of a page and returns a function that updates it.
 export function townTop(root) {
   const sky = el("div", { className: "bob-sky" });
-  sky.innerHTML = `<i class="bob-dusk"></i>${SKY}`;
+  sky.innerHTML = `<i class="bob-dusk"></i>${skyDrawing()}`;
   const orb = sky.querySelector(".bob-orb");
   const when = el("strong");
   const next = el("span");

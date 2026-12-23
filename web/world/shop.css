@@ -10,9 +10,11 @@
 /* The lake. Everything over it is placed in the drawing's own units, 360 by 272. */
 .shop-map { position: relative; margin-top: -1px; }
 .shop-map > div { position: absolute; left: 0; right: 0; display: grid; }
-.shop-rays { fill: var(--glint); opacity: 0.07; }
+.shop-minnows { fill: var(--glint); opacity: 0.35; }
 .shop-reeds, .shop-weed { fill: none; stroke: var(--leaf); stroke-width: 3.5; stroke-linecap: round; }
-.shop-weed { stroke: var(--weed); }
+.shop-blades, .shop-leaves, .shop-moss, .shop-roots { fill: none; stroke: var(--leaf); stroke-width: 2; stroke-linecap: round; }
+.shop-weed, .shop-leaves, .shop-moss { stroke: var(--weed); }
+.shop-roots { stroke: var(--wood); }
 .shop-surface { fill: none; stroke: var(--glint); stroke-width: 2.5; stroke-opacity: 0.8; }
 .shop-bubble { fill: none; stroke: var(--glint); stroke-width: 1; }
 .shop-rod { fill: none; stroke: var(--dark); stroke-width: 2.4; stroke-linecap: round; }

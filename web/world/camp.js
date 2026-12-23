@@ -2,7 +2,7 @@
 // the kitchen, and the shelf of trophies from earlier trips.
 
 import { ask, button, el } from "../ui.js";
-import { CAMP, fishPicture, picture, SIGNS } from "./art.js";
+import { CAMP, crew, fishPicture, picture, SIGNS } from "./art.js";
 import { duration, follow as askFor, style, townTop, tripDate, tripMinute } from "./town.js";
 
 await style("camp.css");
@@ -20,6 +20,7 @@ let app, state, top, scene, event, visitor, quest, fair, campers, stores, buildi
 // Taps wait for the server's answer, so doing something twice takes two decisions.
 let waiting = false;
 let drawn = "";
+let shownCrew = "";
 
 export const follow = () => askFor("camp");
 
@@ -264,6 +265,8 @@ function draw() {
     plot.classList.toggle("trimmed", trimmed);
   }
   for (const [i, { have }] of camp.prizes.entries()) scene.querySelector(`[data-p="${i}"]`).classList.toggle("have", have);
+  const people = crew(camp.campers);
+  if (people !== shownCrew) scene.querySelector(".camp-crew-here").innerHTML = shownCrew = people;
   scene.setAttribute("role", "img");
   const up = camp.buildings.filter(({ progress, work }) => progress >= work).map((one) => (one.trimmed ? `trimmed ${one.name}` : one.name));
   scene.setAttribute("aria-label", up.length ? `The camp, with a ${up.join(", a ")}` : "The camp: a tent and a fire");

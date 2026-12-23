@@ -127,7 +127,8 @@ Bobtown has its own UI, like every game, and should feel like a place rather tha
 - **Lake:** cut open like an aquarium. Tapping the water picks the spot and depth together. A fish swims there once both are known, so what people learn shows up where they need it.
 - **Reeling** takes over the page. The reel must stay in the same place when the fish bites, and in reach on a short phone.
 - **Shop:** orders pinned to a board, fish on ice and upgrades on a pegboard. **Book:** a card for each fish. **Journal:** a diary.
-- **Drawings** are in `web/world/art.js`, and their colors at the top of `web/world/town.css`, set for day, night and Night Mode. Movement stops for people who ask their phone for less of it.
+- **Camp:** a clearing on the lake's near shore. Everyone's campers are in it, at the woodshed, by the water, beside the building they work on or around the fire. Yours has a mark over it.
+- **Drawings** are in `web/world/art.js`, and the woods' in `beasts.js`. Their colors are at the top of `web/world/town.css`, set for day, night and Night Mode. Depth comes from see-through shade and light laid over flat colors (`c-shade` and `c-light`), so new drawings need no colors of their own. Fades need an id that no other drawing uses. Movement stops for people who ask their phone for less of it.
 
 ## Trip clock
 
@@ -296,7 +297,7 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 - **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
 - **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop camp dungeon journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish, no camper finishes a job or building, or no delve ends.
-- **Page size:** `tools/try_games.py` allows more for all of `web/world` than the 32 KB per game. All of it is allowed 160 KB (128 KB before the dungeon), much of that drawings; the web partition has about 9 MB.
+- **Page size:** `tools/try_games.py` allows more for all of `web/world` than the 32 KB per game. All of it is allowed 224 KB (128 KB before the dungeon, 160 KB before the drawings got their shading), much of that drawings; the web partition has about 9 MB.
 
 ## Still open
 

@@ -9,7 +9,14 @@
 .camp-frame, .camp-built { display: none; }
 .started .camp-frame, .built .camp-built { display: inline; }
 .started .camp-plot, .built .camp-plot { display: none; }
-.camp-flame { transform-origin: 180px 128px; }
+.camp-flame { transform-origin: 180px 184px; }
+.camp-scene .shop-blades { fill: none; stroke: var(--leaf); stroke-width: 1.5; stroke-linecap: round; }
+.camp-scene .shop-line { fill: none; stroke: var(--metal); stroke-width: 1; }
+.camp-light { opacity: 0.35; }
+.bob-night .camp-light { opacity: 1; }
+.night-mode .camp-light { opacity: 0.25; }
+.camp-mine { fill: var(--lamp); stroke: var(--dark); stroke-width: 1; }
+.camp-swing { transform-origin: 8px -13px; }
 .night-mode .camp-plot { stroke: var(--text); }
 
 /* What materials from the woods add to a building. */
@@ -82,5 +89,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .camp-flame { animation: camp-flicker 0.5s ease-in-out infinite alternate; }
+  .camp-swing { animation: camp-swing 0.8s ease-in infinite alternate; }
 }
+@keyframes camp-swing { from { rotate: -35deg; } to { rotate: 45deg; } }
 @keyframes camp-flicker { to { transform: scale(0.88, 1.12); } }

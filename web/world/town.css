@@ -11,7 +11,7 @@
   --wood: #a5683a; --plank: #c68a52; --shadow: #0003; --stone: #8b9094; --stone2: #6b7075;
   --far: #8fb9b5; --snow: #ffffff; --hill: #6fa36a; --pine: #2f6644; --lake: #3f93b5; --glint: #d3f0f5;
   --w1: #2a7896; --w2: #1f5d7d; --w3: #153f5e; --sand: #dfc58c; --bed: #8d7347; --leaf: #5f9440; --weed: #2f7a58;
-  --red: #c4401f; --denim: #35567f; --skin: #e5ae80; --straw: #efc75e; --metal: #aeb9bf; --dark: #2b2320; --lit: #ffd866; --paper: #fffaea; --cloud: #ffffffe0;
+  --red: #c4401f; --denim: #35567f; --skin: #e5ae80; --straw: #efc75e; --metal: #aeb9bf; --dark: #2b2320; --lit: #ffd866; --paper: #fffaea; --cloud: #ffffffe0; --shade: #1a24382e; --light: #ffffff38;
   margin: -10px;
   font-variant-numeric: lining-nums;
   padding-bottom: 12px;
@@ -29,7 +29,7 @@
   --wood: #5f3f28; --plank: #7a5436; --stone: #58616c; --stone2: #434b56;
   --far: #2b3d61; --snow: #a9b8d6; --hill: #1d3843; --pine: #0f2530; --lake: #1c3f61; --glint: #7f9fc8;
   --w1: #1b4a69; --w2: #143753; --w3: #0c2339; --sand: #6d6549; --bed: #3f3a2e; --leaf: #35592f; --weed: #1f5747;
-  --red: #a13a26; --denim: #2b4166; --skin: #c08d68; --straw: #c79f49; --metal: #7f8d99; --dark: #110e0d; --lit: #ffd866; --paper: #ecdfc0; --cloud: #51628ad0;
+  --red: #a13a26; --denim: #2b4166; --skin: #c08d68; --straw: #c79f49; --metal: #7f8d99; --dark: #110e0d; --lit: #ffd866; --paper: #ecdfc0; --cloud: #51628ad0; --shade: #0003; --light: #b9d2ff1c;
 }
 .night-mode .bob {
   --bg: #000; --surface: #140404;
@@ -41,7 +41,7 @@
   --wood: #2c0909; --plank: #3a0c0c; --shadow: #0006; --stone: #2c0909; --stone2: #1c0505;
   --far: #0c0202; --snow: #2c0909; --hill: #160404; --pine: #220707; --lake: #100303; --glint: #5a1313;
   --w1: #140404; --w2: #0c0202; --w3: #000; --sand: #1c0505; --bed: #220707; --leaf: #2c0909; --weed: #4a0e0e;
-  --red: #5a1313; --denim: #2c0909; --skin: #7a1a1a; --straw: #6b1616; --metal: #7a1a1a; --dark: #000; --lit: #a32525; --paper: #6b1616; --cloud: #1c0505;
+  --red: #5a1313; --denim: #2c0909; --skin: #7a1a1a; --straw: #6b1616; --metal: #7a1a1a; --dark: #000; --lit: #a32525; --paper: #6b1616; --cloud: #1c0505; --shade: #0006; --light: #ff3b3b14;
 }
 
 .bob svg { display: block; width: 100%; overflow: hidden; }
@@ -51,8 +51,8 @@
 .c-wood { fill: var(--wood); } .c-plank { fill: var(--plank); } .c-shadow { fill: var(--shadow); } .c-stone { fill: var(--stone); } .c-stone2 { fill: var(--stone2); }
 .c-red { fill: var(--red); } .c-denim { fill: var(--denim); } .c-skin { fill: var(--skin); } .c-straw { fill: var(--straw); }
 .c-metal { fill: var(--metal); } .c-dark { fill: var(--dark); } .c-lit { fill: var(--lit); } .c-paper { fill: var(--paper); }
+.c-shade { fill: var(--shade); } .c-light { fill: var(--light); }
 .c-edge { stroke: var(--dark); stroke-width: 0.6; stroke-opacity: 0.5; }
-.c-shadow[d*="v8"] { stroke: var(--shadow); stroke-width: 1.5; }
 .c-seam { fill: none; stroke: var(--dark); stroke-width: 1; stroke-opacity: 0.45; }
 
 /* Fish. Each brings its own colors, except in Night Mode. */
@@ -66,11 +66,17 @@
 .fish .pink { stroke: #e0677e; stroke-width: 3.5; stroke-opacity: 0.85; }
 .fish .dot { fill: #1c1a14; fill-opacity: 0.6; }
 .fish .white { fill: #fff; }
+.fish .iris { fill: #f6d36b; }
+.fish .shine { fill: #fff; fill-opacity: 0.2; }
+.fish .dim { fill: #10233a; fill-opacity: 0.16; }
+.fish :is(.scales, .ray) { fill: none; stroke: #1c1a14; stroke-width: 0.6; stroke-opacity: 0.3; stroke-linecap: round; }
 .fish .eye { fill: #14110d; }
 .night-mode .fish :is(.back, .fin) { fill: #2c0909; stroke: #a32525; stroke-width: 1; }
 .night-mode .fish .belly { fill: #4a0e0e; }
 .night-mode .fish :is(.mark, .scale, .gill, .whisker, .pink) { stroke: #a32525; }
-.night-mode .fish .white { fill: #ff3b3b; }
+.night-mode .fish :is(.white, .iris) { fill: #ff3b3b; }
+.night-mode .fish :is(.shine, .dim) { fill: none; }
+.night-mode .fish :is(.scales, .ray) { stroke: #a32525; }
 .fish.ghost { opacity: 0.3; }
 
 /* Painted signs instead of the hub's grey bevels. */
@@ -98,6 +104,10 @@
 .bob-sun { fill: #ffdc52; }
 .bob-moon { fill: #f7efcf; }
 .bob-stars { fill: #fff; }
+.bob-birds { fill: none; stroke: var(--stone2); stroke-width: 1.2; stroke-linecap: round; }
+.bob-glow { display: none; fill: var(--lit); opacity: 0.16; }
+.bob-night .bob-glow { display: inline; }
+.night-mode .bob-glow, .bob-night .bob-birds, [data-weather="Rain"] .bob-birds, [data-weather="Fog"] .bob-birds { display: none; }
 .bob-clouds { fill: var(--cloud); }
 .bob-glint, .bob-rain, .bob-wind, .bob-fog, .bob-smoke { fill: none; stroke: var(--glint); stroke-width: 2; stroke-linecap: round; }
 .bob-smoke { stroke: var(--cloud); stroke-width: 3; }
