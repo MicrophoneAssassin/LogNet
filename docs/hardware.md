@@ -30,13 +30,13 @@ WebSocket care: call `cleanupClients()` about once a second and `Hub::tick()` ab
 
 `Host::status()` fills the Task Manager: heap and PSRAM from `ESP.getHeapSize()`, `getFreeHeap()`, `getPsramSize()` and `getFreePsram()`, storage from the saves partition, the chip temperature from `temperatureRead()`, and the restart reason from `esp_reset_reason()` in plain words. "Brownout" there points at the power bank. Leave out any reading that fails.
 
-The Wi-Fi password lives in `firmware/secrets.h`, which Git ignores. Copy `firmware/secrets.example.h` to make it. Without a password the Wi-Fi stays off.
+The Wi-Fi password lives in `firmware/secrets.h`, which Git ignores. Copy `firmware/secrets.example.h` to make it. Without a password the hardware test runs an open network.
 
 ## Bare hardware test
 
 `firmware/main.cpp` is the test that starts phase 4. It checks flash, PSRAM and saves, times every bot on the chip, then serves a page with a WebSocket ping and a button for each possible LED pin.
 
-1. Put a password in `firmware/secrets.h`.
+1. Optional: put a password in `firmware/secrets.h`. Without one, the network is open.
 2. Plug a cable into the port marked `COM`, then upload and watch the results:
 
 ```powershell

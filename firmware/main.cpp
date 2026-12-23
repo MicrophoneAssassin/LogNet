@@ -176,10 +176,10 @@ void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, 
 
 void startWifi() {
   size_t length = strlen(kWifiPassword);
-  if (length == 0) return say("Wi-Fi: off, set a password in firmware/secrets.h");
-  if (length < 8 || length > 63) return say("Wi-Fi: FAIL, the password must have 8 to 63 characters");
+  // No password means an open network, which is fine for this test page.
+  if (length != 0 && (length < 8 || length > 63)) return say("Wi-Fi: FAIL, the password must have 8 to 63 characters");
   if (!WiFi.softAP("LogNet", kWifiPassword, 1, false, kMaxClients)) return say("Wi-Fi: FAIL, could not start");
-  say("Wi-Fi: LogNet, http://%s", WiFi.softAPIP().toString().c_str());
+  say("Wi-Fi: LogNet%s, http://%s", length ? "" : " (open)", WiFi.softAPIP().toString().c_str());
 
   ws.onEvent(onSocket);
   server.addHandler(&ws);
