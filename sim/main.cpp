@@ -6,7 +6,8 @@
 //   out: {"c":1,"d":"<text>"}
 // "d" is the WebSocket text as a string, so the core sees exactly what a
 // browser sent. Saves go to the folder given as the first argument. An optional
-// second one makes time run that many times faster, for tools/try_games.py.
+// second one makes time run that many times faster, for tools/try_games.py. A
+// third is the version of the web files.
 
 #include <ArduinoJson.h>
 
@@ -25,7 +26,7 @@ namespace fs = std::filesystem;
 
 class SimHost : public Host {
  public:
-  SimHost(fs::path dir, int speed) : dir_(std::move(dir)), speed_(speed) { fs::create_directories(dir_); }
+  SimHost(fs::path dir, int speed, std::string web) : dir_(std::move(dir)), speed_(speed), web_(std::move(web)) { fs::create_directories(dir_); }
 
   void send(uint32_t client, const std::string& message) override {
     JsonDocument doc;
@@ -73,6 +74,7 @@ class SimHost : public Host {
     return status;
   }
 
+  std::string webVersion() override { return web_; }
   uint32_t random() override { return device_(); }
 
   uint32_t nowMs() override {
@@ -87,18 +89,19 @@ class SimHost : public Host {
  private:
   fs::path dir_;
   int speed_;
+  std::string web_;
   long long skipped_ = 0;
   std::random_device device_;
   std::chrono::steady_clock::time_point start_ = std::chrono::steady_clock::now();
 };
 
 int main(int argc, char** argv) {
-  int speed = argc == 3 ? std::atoi(argv[2]) : 1;
-  if (argc < 2 || argc > 3 || speed < 1) {
-    std::cerr << "usage: program <save folder> [speed]\n";
+  int speed = argc >= 3 ? std::atoi(argv[2]) : 1;
+  if (argc < 2 || argc > 4 || speed < 1) {
+    std::cerr << "usage: program <save folder> [speed] [web version]\n";
     return 2;
   }
-  SimHost host(fs::path(argv[1]), speed);
+  SimHost host(fs::path(argv[1]), speed, argc == 4 ? argv[3] : "");
   Hub hub(host);
   addAllGames(hub);
 

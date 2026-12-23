@@ -12,6 +12,7 @@ To see what a night away does to Bobtown, jump ahead by some hours:
 import argparse
 import asyncio
 import contextlib
+import hashlib
 import itertools
 import json
 import subprocess
@@ -134,11 +135,21 @@ async def no_cache(_request, response):
     response.headers["Cache-Control"] = "no-store"
 
 
+def web_version():
+    """Changes when any web file does, as on the board."""
+    digest = hashlib.sha1()
+    for path in sorted(WEB.rglob("*")):
+        if path.is_file():
+            digest.update(path.relative_to(WEB).as_posix().encode() + path.read_bytes())
+    return digest.hexdigest()[:8]
+
+
 async def run_core(app):
     process = await asyncio.create_subprocess_exec(
         str(PROGRAM),
         str(app[DATA]),
         str(app[SPEED]),
+        web_version(),
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         limit=MAX_LINE,

@@ -47,7 +47,7 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 **Identity:** a player picks a name once. The phone keeps a random token in local storage and sends it on every connect.
 
-**Protocol:** JSON over `/ws`. Clients send small actions; the server replies with the full view for that player plus a version number. Actions carry the version they were based on, so duplicate or stale taps are rejected. When players choose at once, one player's move doesn't make the other's stale, as long as their own choice is still the same. Sending full views makes reconnecting the same as a normal update. Clients reconnect automatically and whenever the page becomes visible.
+**Protocol:** JSON over `/ws`. Clients send small actions; the server replies with the full view for that player plus a version number. Actions carry the version they were based on, so duplicate or stale taps are rejected. When players choose at once, one player's move doesn't make the other's stale, as long as their own choice is still the same. Sending full views makes reconnecting the same as a normal update. Clients reconnect automatically and whenever the page becomes visible. The first reply names the version of the web files, so a page left open during an update reloads itself.
 
 ## Hub and style
 

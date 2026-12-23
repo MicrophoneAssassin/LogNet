@@ -126,6 +126,7 @@ class BoardHost : public Host {
     return status;
   }
 
+  std::string webVersion() override { return ::webVersion.c_str(); }
   uint32_t random() override { return esp_random(); }
   uint32_t nowMs() override { return millis(); }
   void log(const std::string& text) override { say("[core] " + text); }

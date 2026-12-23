@@ -60,7 +60,8 @@
 //   "cast", "catch"   for one player: the line is out, and how it ended
 //   "news"      one line to show for a moment, such as a new record
 //   "away"      what happened since "since", if that was a while ago
-// and "welcome", "error" (code), "pong".
+// and "welcome", "error" (code), "pong". "welcome" has the version of the web files
+// as "web", and a page that sees it change reloads itself.
 class Hub {
  public:
   explicit Hub(Host& host);

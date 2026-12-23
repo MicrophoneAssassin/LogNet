@@ -171,6 +171,8 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
   JsonDocument doc;
   doc["t"] = "welcome";
   doc["name"] = name;
+  std::string web = host_.webVersion();
+  if (!web.empty()) doc["web"] = web;
   send(id, doc);
   sendPad(id);
   sendChecklist(id, client);

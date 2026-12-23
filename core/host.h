@@ -41,6 +41,10 @@ class Host {
 
   virtual BoardStatus status() = 0;
 
+  // Changes whenever the web files do, so a page left open knows that it is out
+  // of date. Empty if unknown.
+  virtual std::string webVersion() { return ""; }
+
   virtual uint32_t random() = 0;
   virtual uint32_t nowMs() = 0;
   virtual void log(const std::string& text) = 0;

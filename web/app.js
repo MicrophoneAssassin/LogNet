@@ -69,6 +69,7 @@ const ERRORS = {
 const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, camp: null, dungeon: null, trip: null, cast: null, catch: null };
 const roots = new Map();
 let connection = null;
+let webVersion = null; // of the box's web files when this page first connected
 let current = null;
 let tries = 0;
 let shut = false; // Bobtown can't be opened, and the loading screen says why
@@ -176,6 +177,10 @@ function onMessage(message) {
       show(loading);
     } else if (ERRORS[message.code]) toast(ERRORS[message.code]);
     current?.refused?.(message.code);
+  } else if (message.t === "welcome") {
+    // The box was updated while this page was open, so its code is out of date.
+    if (webVersion && message.web && message.web !== webVersion) location.reload();
+    webVersion = message.web;
   } else if (message.t === "news") {
     toast(message.text);
   } else if (message.t in state) {

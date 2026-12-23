@@ -230,6 +230,15 @@ void test_failed_save_does_not_stop_play() {
   TEST_ASSERT_EQUAL(1, f.host.logs.size());
 }
 
+void test_welcome_says_which_web_files_there_are() {
+  Fixture f;
+  f.join(1, ANN, "Ann");
+  TEST_ASSERT_TRUE(f.host.last(1, "welcome")["web"].isNull());
+  f.host.web = "a1";
+  f.join(2, BOB, "Bob");
+  TEST_ASSERT_EQUAL_STRING("a1", f.host.last(2, "welcome")["web"]);
+}
+
 void test_bad_messages() {
   Fixture f;
   f.hub->connected(1);
@@ -441,6 +450,7 @@ int main() {
   RUN_TEST(test_everyone_leaving_clears_the_table);
   RUN_TEST(test_damaged_save_is_set_aside);
   RUN_TEST(test_failed_save_does_not_stop_play);
+  RUN_TEST(test_welcome_says_which_web_files_there_are);
   RUN_TEST(test_bad_messages);
   RUN_TEST(test_names);
   RUN_TEST(test_names_are_valid_utf8);

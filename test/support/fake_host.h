@@ -28,6 +28,7 @@ class FakeHost : public Host {
     return Load::Found;
   }
   BoardStatus status() override { return board; }
+  std::string webVersion() override { return web; }
   uint32_t random() override { return nextRandom; }
   uint32_t nowMs() override { return now; }
   void setLed(bool on) override { led = on; }
@@ -54,6 +55,7 @@ class FakeHost : public Host {
   bool led = true;  // so a test notices if nobody turns it off
   TxPower tx = TxPower::Low;
   BoardStatus board;
+  std::string web;
   bool failSaves = false;
   int savesLeft = -1;  // then the power goes; -1 is never
   std::string failKey;  // only this one can't be saved
