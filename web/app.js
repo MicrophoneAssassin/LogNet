@@ -5,6 +5,7 @@
 //   render(state)    called when it opens and when anything it uses changes
 // Those of Bobtown are only fetched when first opened, and also export:
 //   follow()         the message that asks the server for the page
+//   refused(code)    optional: called with every error
 
 import { Connection } from "./net.js";
 import { forget, load, save } from "./store.js";
@@ -28,6 +29,7 @@ const SCREENS = {
   tasks: { screen: tasks, label: "Task Manager", title: "TASKS.EXE" },
   game: { screen: table }, // #game/tictactoe
   // `again` is new for each try, as browsers remember a file that failed.
+  shop: { load: (again) => import(`./world/shop.js${again}`), label: "Tackle Shop", title: "TACKLE.EXE", folder: "Bobtown" },
   journal: { load: (again) => import(`./world/journal.js${again}`), label: "Journal", title: "JOURNAL.LOG", folder: "Bobtown" },
 };
 
@@ -37,10 +39,15 @@ const ERRORS = {
   in_progress: "That game has already started.",
   illegal: "That move isn't allowed.",
   list_full: "The checklist is full. Remove some ticked items first.",
+  no_money: "There isn't enough money in the till.",
+  no_bait: "That bait has run out.",
+  no_fish: "Someone just used one of those fish.",
+  order_gone: "That order is gone. Someone may have just filled it.",
+  enough: "The bait box is full.",
 };
 
 // The latest message of each kind, plus whether we are connected.
-const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null };
+const state = { connected: false, hub: null, pad: null, checklist: null, room: null, status: null, world: null, journal: null, away: null, shop: null, cast: null, catch: null };
 const roots = new Map();
 let connection = null;
 let current = null;
@@ -138,6 +145,9 @@ function onMessage(message) {
   if (message.t === "error") {
     if (message.code === "bad_hello") askName();
     else if (ERRORS[message.code]) toast(ERRORS[message.code]);
+    current?.refused?.(message.code);
+  } else if (message.t === "news") {
+    toast(message.text);
   } else if (message.t in state) {
     // A late view of a table we have already left for another.
     if (message.t === "room" && state.room && message.game !== state.room.game) return;

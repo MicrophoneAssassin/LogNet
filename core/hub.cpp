@@ -105,6 +105,7 @@ void Hub::message(uint32_t id, const std::string& text) {
   }
   if (is("status")) return sendStatus(id);
   if (is("follow")) return follow(id, client, in);
+  if (is("do")) return actInWorld(id, client, in);
   if (is("set")) {
     if (!settings_.change(in)) return sendError(id, "bad_message");
     return announceHub();
@@ -170,7 +171,7 @@ void Hub::hello(uint32_t id, Client& client, JsonObjectConst in) {
 
 void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
   std::string page = in["page"] | "";
-  if (!page.empty() && page != "journal") return sendError(id, "bad_message");
+  if (!page.empty() && page != "journal" && page != "shop") return sendError(id, "bad_message");
   client.page = page;
   client.before = in["before"] | 0u;
   if (page.empty()) return;
@@ -188,6 +189,21 @@ void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
   sendPage(id, client);
   JsonDocument away;
   if (world_.describeAway(in["since"], away.to<JsonObject>())) send(id, away);
+}
+
+void Hub::actInWorld(uint32_t id, const Client& client, JsonObjectConst in) {
+  if (client.page.empty()) return sendError(id, "bad_message");
+  bool wasSaved = world_.saved();
+  JsonDocument reply;
+  if (const char* refused = world_.act({client.token, client.name}, in, reply.to<JsonObject>())) {
+    // Send the current state too, so a phone that was behind catches up.
+    sendError(id, refused);
+    sendWorld(id);
+    return sendPage(id, client);
+  }
+  if (reply.size()) send(id, reply);
+  announceWorld(client.token);
+  if (world_.saved() != wasSaved) announceHub();
 }
 
 bool Hub::notesMessage(uint32_t id, const Client& client, const char* type,
@@ -356,6 +372,7 @@ void Hub::sendWorld(uint32_t id) {
 
 void Hub::sendPage(uint32_t id, const Client& client) {
   JsonDocument doc;
+  if (client.page == "shop") world_.describeShop(client.token, doc.to<JsonObject>());
   if (client.page == "journal") world_.journal().describe(client.before, doc.to<JsonObject>());
   if (!doc.isNull()) send(id, doc);
 }
@@ -377,9 +394,17 @@ void Hub::announceRoom(const Room& room) {
   });
 }
 
-void Hub::announceWorld() {
-  everyone([this](uint32_t id, const Client& client) {
+void Hub::announceWorld(const std::string& actor) {
+  std::vector<std::string> news = world_.takeNews();
+  everyone([&](uint32_t id, const Client& client) {
     if (client.page.empty()) return;
+    for (const std::string& line : news) {
+      if (client.token == actor) break;
+      JsonDocument doc;
+      doc["t"] = "news";
+      doc["text"] = line;
+      send(id, doc);
+    }
     sendWorld(id);
     sendPage(id, client);
   });

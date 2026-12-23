@@ -1,6 +1,6 @@
 # Bobtown
 
-Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world is built; the rest is still a design. Numbers are starting guesses to tune by playing.
+Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world and the tackle shop are built; the rest is still a design. Numbers are starting guesses to tune by playing.
 
 ## A day in Bobtown
 
@@ -49,7 +49,7 @@ Designed for a weekend, Friday evening to Sunday midday: about 40 hours of trip 
 - **Sunday morning:** the last building and one more delve. Upgrades come in small steps, so a lighter weekend still ends with something finished.
 - **A longer trip** carries on with records, bigger orders, and paint and signs for show, so money is never useless.
 
-A test plays scripted trips of light, normal and heavy play in a second or two and prints when each upgrade arrives. Tune prices against that instead of by feel.
+A test, `test_pacing_of_a_weekend` in `test/test_shop`, plays scripted trips of light, normal and heavy play in under a second and prints when each upgrade arrives. Tune prices against that instead of by feel. To see the table: `.pio/tests/shop/test/program.exe`, after running the suite.
 
 ## Shared world
 
@@ -228,7 +228,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
 
 - [x] **1. Shared world (10-15 min).** Save, trip clock, steps, stores, day and night, weather, a plain journal, and the Start menu folder.
   Done when: the clock tests pass, and one 12-hour catch-up gives the same world as 72 single steps.
-- [ ] **2. Tackle shop (15-25 min).** Fish and customer rules, reeling, orders, upgrades, record board.
+- [x] **2. Tackle shop (15-25 min).** Fish and customer rules, reeling, orders, upgrades, record board.
   Done when: two tabs fish and sell in one shop, a restart loses nothing but a cast, and the scripted trips reach each upgrade about when "Pacing" says.
 - [ ] **Stop and play.** Is landing a fish fun ten times in a row? Fix that before going on, since nothing later will.
 - [ ] **3. Camp and kitchen (15-20 min).** Jobs, buildings, meals, events, and new trip in Config with the trophy shelf.
@@ -249,7 +249,6 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 `Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. These still need to change:
 
-- **Help (step 2):** the HELP box belongs to the table screen. The shop and camp need one too.
 - **Picking at once (step 4b):** tables already accept two people choosing at the same moment, as Cribbage needs. The dungeon must put the round number in its combat picks, so that a late tap can't count for the next round.
 - **Characters (step 4b):** a `Game` knows only how many players there are, not who they are. The room needs to hand it something for each seat when a delve starts.
 - **Rewards (step 4b):** a table can't tell the hub that something was earned. The dungeon and the arcade tokens both need that.
@@ -258,8 +257,8 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 ## Checking it
 
 - **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
-- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. Give those a run of random presses for a fixed number of trip hours, with the same checks for errors, width, names, help and size.
-- **Page size:** these won't fit the 32 KB limit per game, which `tools/try_games.py` enforces. Allow 64 KB each as a first guess; the web partition has about 9 MB.
+- **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish. Add the camp to `TOWN` there.
+- **Page size:** `tools/try_games.py` allows 64 KB for all of `web/world`, instead of the 32 KB per game. With the shop it holds about 43 KB, so the camp will need a limit of its own; the web partition has about 9 MB.
 
 ## Still open
 

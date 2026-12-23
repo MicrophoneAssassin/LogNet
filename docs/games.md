@@ -122,7 +122,7 @@ Not scheduled yet. Scores are rough guesses, and effort goes past 5 because thes
 
 | | Game | Seats | Effort | Fun | Notes |
 |---|---|---|:-:|:-:|---|
-| ☐ | Tackle shop | 1+ | 6 | 4 | Part of Bobtown. Fish the lake and run one shared shop |
+| ☑ | Tackle shop | 1+ | 6 | 4 | Part of Bobtown. Fish the lake and run one shared shop |
 | ☐ | Camp | 1+ | 6 | 4 | Part of Bobtown. A builder that carries on while everyone is away |
 | ☐ | Dungeon | 2-4 | 8 | 5 | Part of Bobtown. A co-op party RPG with dice and lasting characters. Replaces the co-op expedition |
 | ☐ | Campfire whodunit | 2-4 | 5 | 4 | A generated mystery. Each phone gets different clues and witnesses, so players solve it by talking |

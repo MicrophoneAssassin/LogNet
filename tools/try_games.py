@@ -1,13 +1,14 @@
 """Play games in a hidden browser and look for trouble.
 
     uv run python tools/try_games.py              every game
-    uv run python tools/try_games.py cribbage     only these
+    uv run python tools/try_games.py cribbage     only these; Bobtown's are "shop" and "journal"
 
 Each game is played to the end twice, against a bot and between two tabs, by
 pressing random buttons at phone size. Two random players can take forever, so
 in a long game the first one leaves, watches, and a bot takes the seat. It fails on a script error, sideways
-scrolling, a button with no name, missing help, or a game that never ends. It
-also tries other screen widths, and checks each page is small enough for the board.
+scrolling, a button with no name, missing help, or a game that never ends.
+Bobtown's pages never end, so two tabs use them at random for a day and a half
+of trip time instead. It also tries other screen widths, and checks each page is small enough for the board.
 .pio/try/<game>.png then shows the game in three themes, its end and its help,
 so the look can be checked at a glance.
 
@@ -33,12 +34,19 @@ WIDTH, HEIGHT = 375, 812
 SPEED = 20
 WIDTHS = [320, 430, 560]  # other screens each game has to fit: small phone, big phone, the widest the hub gets
 SIZE_LIMIT = 32 * 1024  # bytes for one game's page, as the board stores and serves them all
+TOWN = ["shop", "journal"]  # Bobtown's pages, in web/world
+TOWN_SIZE_LIMIT = 64 * 1024  # for each, with what they share
+TOWN_SPEED = 5  # slower, as a cast is lost after a while
+TOWN_ROUNDS = {"shop": 24, "journal": 8}  # of presses, a second each
+TOWN_SKIP = 4  # rounds between skips. More often, and no cast would last
+TOWN_HOURS = 6  # for each skip
 TIME_LIMIT = 60  # seconds for one playthrough
 LEAVE_AFTER = 8  # seconds before a bot takes over from the first of two players
 AT_ONCE = max(1, min(6, (os.cpu_count() or 4) // 4))  # playthroughs
 
 # Runs before the page's own scripts, so its double-tap guard keeps the same pace.
-FASTER = f"const now = performance.now.bind(performance); performance.now = () => now() * {SPEED};"
+def faster(speed):
+    return f"const now = performance.now.bind(performance); performance.now = () => now() * {speed};"
 
 HELPERS = """
   const wait = (ms) => new Promise((done) => setTimeout(done, ms));
@@ -88,6 +96,47 @@ PLAY = """
   return { pressed, over, trouble: [...trouble], status: document.querySelector("#status").textContent };
 """
 
+VISIT = HELPERS + """
+  const form = await until(() => document.querySelector("#join:not([hidden])"));
+  form.querySelector("input").value = NAME;
+  form.querySelector("button").click();
+  await until(() => document.querySelector(".game-card"));
+  location.hash = "#" + PAGE;
+  await until(() => document.querySelector(".bob:not([hidden]) .bob-board strong")?.textContent);
+  await wait(200);
+"""
+
+# Random presses for a second. Holds the reel while the fish rests, as a person
+# would, and answers the question before a big purchase.
+USE = """
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+  const main = document.querySelector("main");
+  const trouble = new Set();
+  let pressed = 0;
+  const end = Date.now() + 1000;
+  const shown = (b) => !b.disabled && b.offsetParent;
+  while (Date.now() < end) {
+    if (main.scrollWidth > main.clientWidth) trouble.add("scrolls sideways");
+    const sheet = document.querySelector(".shop-sheet");
+    if (["asked", "waiting", "reeling", "sent"].includes(sheet?.dataset.phase) && sheet.offsetParent) {
+      const down = !sheet.matches(".running, .red");
+      sheet.querySelector(".shop-hold").dispatchEvent(new PointerEvent(down ? "pointerdown" : "pointerup", { bubbles: true, cancelable: true }));
+      await wait(5);
+      continue;
+    }
+    const asking = document.querySelector("#ask[open]");
+    const buttons = [...(asking ?? document.querySelector(".bob:not([hidden])")).querySelectorAll("button")];
+    for (const b of buttons) if (!(b.getAttribute("aria-label") || b.textContent).trim()) trouble.add("a button has no name");
+    const free = buttons.filter(shown);
+    const cast = free.filter((b) => b.matches(".shop-cast"));
+    const from = cast.length && Math.random() < 0.3 ? cast : free;
+    const choice = from[Math.floor(Math.random() * from.length)];
+    if (choice) { choice.click(); pressed++; }
+    await wait(20);
+  }
+  return { pressed, trouble: [...trouble], text: document.querySelector(".bob:not([hidden])").innerText };
+"""
+
 HELP = """
   const help = document.querySelector(".help");
   help.open = true;
@@ -118,7 +167,7 @@ def free_port():
 class Tab:
     """One browser tab, driven over the DevTools protocol."""
 
-    async def open(self, http, browser, url, width=WIDTH, height=HEIGHT):
+    async def open(self, http, browser, url, width=WIDTH, height=HEIGHT, speed=SPEED):
         async with http.put(f"{browser}/json/new?about:blank") as reply:
             self.info = await reply.json()
         self.ws = await http.ws_connect(self.info["webSocketDebuggerUrl"], max_msg_size=0)
@@ -126,7 +175,7 @@ class Tab:
         await self.call("Runtime.enable")
         await self.call("Log.enable")
         await self.call("Page.enable")
-        await self.call("Page.addScriptToEvaluateOnNewDocument", source=FASTER)
+        await self.call("Page.addScriptToEvaluateOnNewDocument", source=faster(speed))
         await self.resize(width, height)
         await self.call("Page.navigate", url=url)
         return self
@@ -189,29 +238,90 @@ async def other_widths(tab):
 
 def page_trouble(game):
     """Whether the page's files suit the board: small, and drawn rather than pictures."""
-    files = [path for path in (ROOT / "web" / "games" / game).rglob("*") if path.is_file()]
+    if game in TOWN:
+        folder, limit = ROOT / "web" / "world", TOWN_SIZE_LIMIT
+    else:
+        folder, limit = ROOT / "web" / "games" / game, SIZE_LIMIT
+    files = [path for path in folder.rglob("*") if path.is_file()]
     size = sum(path.stat().st_size for path in files)
     trouble = {f"{path.name}: only .js and .css files, so draw it with CSS or SVG" for path in files if path.suffix not in (".js", ".css")}
-    if size > SIZE_LIMIT:
-        trouble.add(f"the page is {size} bytes, over the limit of {SIZE_LIMIT}")
+    if size > limit:
+        trouble.add(f"the page is {size} bytes, over the limit of {limit}")
     return trouble
+
+
+async def start_sim(http, folder, speed):
+    port = free_port()
+    sim = await asyncio.create_subprocess_exec(
+        sys.executable, str(ROOT / "sim" / "host.py"), "--no-build", "--port", str(port),
+        "--data", str(folder), "--speed", str(speed),
+        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+    for _ in range(200):
+        try:
+            async with http.get(f"http://localhost:{port}/"):
+                break
+        except aiohttp.ClientError:
+            await asyncio.sleep(0.05)
+    return sim, port
+
+
+async def visit(http, browser, page, folder):
+    """Two people use a page of Bobtown. Returns what went wrong, and pictures."""
+    sim, port = await start_sim(http, folder / page, TOWN_SPEED)
+    tabs, trouble, pictures, pressed = [], page_trouble(page), [], 0
+    try:
+        for number, name in enumerate(["Ann", "Bobby"], 1):
+            tab = await Tab().open(http, browser, f"http://localhost:{port}/?player={number}", speed=TOWN_SPEED)
+            tabs.append(tab)
+            await tab.run(f"const NAME = '{name}', PAGE = '{page}';{VISIT}")
+            # Only the tab in front is drawn, so the others get no frames.
+            await tab.run("window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
+        for round in range(TOWN_ROUNDS[page]):
+            for report in await asyncio.gather(*(tab.run(USE) for tab in tabs)):
+                pressed += report["pressed"]
+                trouble.update(report["trouble"])
+                trouble.update(f'shows "{word}"' for word in ("undefined", "NaN", "null") if word in report["text"])
+            trouble.update(await other_widths(tabs[0]))
+            if round % TOWN_SKIP:
+                continue
+            async with http.post(f"http://localhost:{port}/skip?hours={TOWN_HOURS}") as reply:
+                if reply.status != 200:
+                    trouble.add("could not skip ahead")
+        if page == "shop":
+            # Random use should get somewhere, or the checks above saw nothing.
+            await tabs[0].run("location.hash = '#journal'; await new Promise((done) => setTimeout(done, 800))")
+            lines = await tabs[0].run("return document.querySelector('.bob-log').innerText")
+            trouble.update(f'the journal never says "{word}"' for word in (" landed a ", "The shop sold ") if word not in lines)
+            await tabs[0].run("location.hash = '#shop'; await new Promise((done) => setTimeout(done, 300))")
+        await tabs[0].run("document.querySelector('#ask').close(); document.querySelector('.bob-away button')?.click()")
+        # Each part of the page by day or night, whichever it is, then in Night Mode.
+        parts = await tabs[0].run("return document.querySelectorAll('.shop-tabs button').length") or 1
+        for night in (False, True):
+            for part in range(parts):
+                await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); document.querySelectorAll('.shop-tabs button')[{part}]?.click(); document.querySelector('main').scrollTop = {0 if part == 0 else 200}")
+                pictures.append(await tabs[0].picture())
+        if page != "journal":
+            help_box = await tabs[0].run(HELP)
+            if help_box["words"] < 200:
+                trouble.add("the help is missing or very short")
+            if help_box["wide"]:
+                trouble.add("the help scrolls sideways")
+    except (RuntimeError, TypeError, aiohttp.ClientError) as error:
+        trouble.add(str(error))
+    finally:
+        for tab in tabs:
+            trouble.update(tab.errors)
+            await tab.close()
+        sim.terminate()
+        await sim.wait()
+    return trouble, pictures, pressed
 
 
 async def play(http, browser, game, bot, folder):
     """Plays one game to the end. Returns what went wrong, and pictures."""
-    port = free_port()
-    sim = await asyncio.create_subprocess_exec(
-        sys.executable, str(ROOT / "sim" / "host.py"), "--no-build", "--port", str(port),
-        "--data", str(folder / f"{game}-{bot}"), "--speed", str(SPEED),
-        stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+    sim, port = await start_sim(http, folder / f"{game}-{bot}", SPEED)
     tabs, trouble, pictures, pressed = [], set(), [], 0
     try:
-        for _ in range(200):
-            try:
-                async with http.get(f"http://localhost:{port}/"):
-                    break
-            except aiohttp.ClientError:
-                await asyncio.sleep(0.05)
         for number, name in enumerate(["Ann"] if bot else ["Ann", "Bobby"], 1):
             tab = await Tab().open(http, browser, f"http://localhost:{port}/?player={number}")
             tabs.append(tab)
@@ -276,7 +386,7 @@ async def save_sheet(http, browser, game, pictures):
 
 async def main():
     catalog = (ROOT / "web" / "games" / "catalog.js").read_text(encoding="utf-8")
-    known = re.findall(r"import \* as (\w+)", catalog)
+    known = re.findall(r"import \* as (\w+)", catalog) + TOWN
     games = sys.argv[1:] or known
     if unknown := set(games) - set(known):
         sys.exit(f"No such game: {', '.join(sorted(unknown))}. There are: {', '.join(known)}")
@@ -312,7 +422,10 @@ async def main():
                     nonlocal failed
                     async with turn:
                         start = time.monotonic()
-                        trouble, pictures, pressed = await play(http, browser, game, bot, folder)
+                        if game in TOWN:
+                            trouble, pictures, pressed = await visit(http, browser, game, folder)
+                        else:
+                            trouble, pictures, pressed = await play(http, browser, game, bot, folder)
                         if pictures:
                             await save_sheet(http, browser, game, pictures)
                     failed = failed or bool(trouble)
@@ -321,7 +434,7 @@ async def main():
                     for line in sorted(trouble):
                         print(f"       - {line}", flush=True)
 
-                await asyncio.gather(*(one(game, bot) for game in games for bot in (True, False)))
+                await asyncio.gather(*(one(game, bot) for game in games for bot in ((False,) if game in TOWN else (True, False))))
         finally:
             chrome.terminate()
             await chrome.wait()

@@ -35,9 +35,11 @@
 //   {"t":"remove","ids":[7,9]}                   remove these, if still ticked
 //   {"t":"set","led":true,"tx":"low"}            either or both
 //   {"t":"status"}                               ask how the board is doing
-//   {"t":"follow","page":"journal"}              show a page of Bobtown and follow
+//   {"t":"follow","page":"shop"}                 show a page of Bobtown and follow
 //        it; "" stops. "since":{"trip":..,"minute":..} is what this phone saw
 //        last, and "before":120 asks the journal for older entries
+//   {"t":"do","do":"cast",...}                   act in Bobtown; see act() in
+//        world/shop.cpp
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad
@@ -45,7 +47,10 @@
 //   "room"      the full view of the open room for this player
 //   "status"    memory, storage and so on; only sent when asked for
 //   "world"     Bobtown's time and weather, for phones on any of its pages
+//   "shop"      the whole tackle shop, for phones on that page
 //   "journal"   one page of its journal, for phones on that page
+//   "cast", "catch"   for one player: the line is out, and how it ended
+//   "news"      one line to show for a moment, such as a new record
 //   "away"      what happened since "since", if that was a while ago
 // and "welcome", "error" (code), "pong".
 class Hub {
@@ -80,6 +85,7 @@ class Hub {
   // These two return false if the message is not theirs or makes no sense.
   bool notesMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
   void follow(uint32_t id, Client& client, JsonObjectConst in);
+  void actInWorld(uint32_t id, const Client& client, JsonObjectConst in);
   bool roomMessage(uint32_t id, const Client& client, const char* type, JsonObjectConst in);
 
   void send(uint32_t id, const JsonDocument& doc);
@@ -96,7 +102,8 @@ class Hub {
   void everyone(Send send);
   void announceHub();
   void announceRoom(const Room& room);
-  void announceWorld();
+  // News doesn't go to `actor`, who can see what they did.
+  void announceWorld(const std::string& actor = "");
   void announcePresence(const std::string& token);
 
   Host& host_;

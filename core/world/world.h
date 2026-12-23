@@ -4,10 +4,12 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "host.h"
 #include "saved.h"
 #include "world/journal.h"
+#include "world/shop.h"
 #include "world/trip_clock.h"
 #include "world/weather.h"
 
@@ -39,7 +41,15 @@ class World {
   const Journal& journal() const { return journal_; }
   bool saved() const { return file_.ok() && journal_.saved(); }
 
+  // Handles {"do":...}. Returns null, or the reason it was refused. `reply` is
+  // for this player alone and may stay empty.
+  const char* act(const Shop::Player& player, JsonObjectConst in, JsonObject reply);
+
+  // Lines to show once to everyone with a page open.
+  std::vector<std::string> takeNews();
+
   void describe(JsonObject out) const;
+  void describeShop(const std::string& token, JsonObject out) const;
   // "While you were away", for a phone that last looked at `since`:
   // {"trip":...,"minute":...}. Returns false if there is nothing to tell.
   bool describeAway(JsonObjectConst since, JsonObject out) const;
@@ -47,12 +57,16 @@ class World {
  private:
   bool catchUp(bool present);
   void step(uint32_t number, bool present);
+  void write(uint32_t minute, Report& report);  // into the journal and the news
   void save();
 
   Host& host_;
   Saved file_;
   Journal journal_;
   TripClock clock_;
+  Stores stores_;
+  Shop shop_;
+  std::vector<std::string> news_;
   uint32_t seed_ = 0;  // also tells one trip from another
   uint32_t steps_ = 0;  // how many have been worked out
   uint32_t shownTurn_ = 0;  // the next nightfall or dawn, as last shown

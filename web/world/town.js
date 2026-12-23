@@ -7,7 +7,7 @@ import { button, el } from "../ui.js";
 const MINUTE = 60000;
 
 // The pages that exist so far.
-const PAGES = [["#journal", "Journal"]];
+const PAGES = [["#shop", "Tackle Shop"], ["#journal", "Journal"]];
 
 const SKY = `
 <svg viewBox="0 0 360 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
