@@ -143,7 +143,7 @@ function draw() {
   const name = (seat) => (seat === you ? "you" : seats[seat]?.name ?? seatLabels[seat]);
   const note = root.querySelector(".farkle-note");
   if (view.turn !== null && view.final !== null) note.textContent = `Last round: ${name(view.final)} reached ${view.target}. Everyone else gets one more turn.`;
-  else if (view.turn !== null && view.farkled !== null) note.textContent = `${name(view.farkled)} farkled and lost the turn's points.`;
+  else if (view.turn !== null && view.farkled !== null) note.textContent = `${view.farkled === you ? "You" : name(view.farkled)} farkled and lost the turn's points.`;
   else if (mine && !view.rolled && !view.points && !view.scores[you]) note.textContent = `You need ${view.entry} in one turn to get on the board.`;
   else note.textContent = view.turn === null ? "" : `First to ${view.target} starts the last round.`;
 }
