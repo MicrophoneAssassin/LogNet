@@ -166,6 +166,15 @@ a { color: var(--accent); }
   padding: 3px calc(3px + min(env(safe-area-inset-bottom), 8px))
     calc(3px + min(env(safe-area-inset-bottom), 16px));
 }
+/* From an iPhone's Home Screen, the buttons fill that space instead, and the
+   outer two follow the screen's corners. The home indicator is drawn over their
+   lower part, so the labels stay above it. taskbar.js sets --corner. */
+@media (orientation: portrait) {
+  #taskbar.curved { padding: 3px; border-radius: 0 0 var(--corner) var(--corner); }
+  .curved :is(#start, .task, #clock) { min-height: 60px; padding-bottom: 16px; }
+  .curved #start { border-bottom-left-radius: calc(var(--corner) - 5px); }
+  .curved #clock { border-bottom-right-radius: calc(var(--corner) - 5px); }
+}
 #start { display: flex; align-items: center; gap: 6px; flex: none; padding: 0 7px; font-weight: bold; }
 #start svg { width: 32px; height: 27px; }
 #start .accent { stroke: var(--accent); }

@@ -4,6 +4,18 @@ import { $, el, isNight } from "./ui.js";
 
 const MAX_TASKS = 2; // what fits on a phone
 
+// How rounded each iPhone screen is, as no browser says. Keyed by its size in
+// CSS pixels, so phones that share a size share a radius.
+const CORNERS = {
+  "375x812": 42, "414x896": 41, "390x844": 47, "428x926": 53, "393x852": 55,
+  "430x932": 55, "402x874": 62, "420x912": 62, "440x956": 62,
+};
+
+// 0 for a screen with square corners. Only the long iPhones have round ones.
+export function screenCorner(width, height) {
+  return height < width * 2 ? 0 : (CORNERS[`${width}x${height}`] ?? 47);
+}
+
 let shownTasks = "";
 let nightLabel;
 
@@ -40,6 +52,12 @@ function folderItems(name, entries) {
 // `entries` are the screens to list: { href, label, file, folder }. Those with a
 // folder come after Arcade.
 export function createTaskbar(entries, toggleNight) {
+  // Only iPhones and iPads set this, when opened from the Home Screen. Safari's
+  // own bar covers the corners otherwise.
+  const corner = navigator.standalone ? screenCorner(screen.width, screen.height) : 0;
+  $("taskbar").classList.toggle("curved", corner > 0);
+  $("taskbar").style.setProperty("--corner", `${corner}px`);
+
   const night = item("button", "Night Mode", "", { type: "button", onclick: toggleNight });
   nightLabel = night.lastElementChild;
   const links = (list) => list.map(({ href, label, file }) => item("a", label, file, { href }));

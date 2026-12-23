@@ -51,7 +51,7 @@ Folder names may shift to suit PlatformIO. The rule that matters is that `core/`
 
 ## Hub and style
 
-Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is.
+Bottom taskbar, as on a 90s desktop: a Start button, a button for the window on show, and the phone's own time. A game this player is sitting in gets a button too, marked "Your turn" when it is. From an iPhone's Home Screen, the bar's bottom corners follow the screen's; the radius comes from a list of screen sizes in `web/taskbar.js`, so a new size needs adding there.
 
 The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then Night Mode and Shut Down. Shut Down only blacks out that phone's screen until the next tap. A folder opens in place, below its own line: [Bobtown](bobtown.md) has one, and the [camp utilities](utilities.md) will. Its pages load when first opened, unlike the games.
 
@@ -62,7 +62,7 @@ The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then
 - **Task Manager:** every game in progress, with a button to end it, and how the board is doing: uptime, memory, storage, chip temperature and why it last restarted. Ending a game is confirmed, empties the table for everyone and can't be undone. Anyone can do it, as with freeing a seat, so an abandoned table never gets stuck. The page asks for the readings every few seconds while it is on show. Whatever the machine can't measure says so, which on the simulator is nearly everything.
 - **Netplay card:** host address, client count, and RetroArch steps for NES and SNES. Both devices should use the same core, version and ROM. Notes: netplay is not link-cable emulation; same-game GB/GBC works through TGB Dual or SameBoy, and gpSP emulates the GBA wireless adapter. The host's address is the hosting handheld's, not `192.168.4.1`.
 
-Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
+Retro-modern 90s look: no external fonts or images, square corners (except the taskbar's on an iPhone), 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
 
 Every game has its own UI inside the table window, rather than following the theme: Tic-Tac-Toe is sticks and pebbles in the dirt, Four in a Row an upright plastic board, Yacht a ship's log on deck, Farkle a leather dice tray, 45s a plaid blanket and Cribbage a wooden board on felt. [Bobtown](bobtown.md) is a lakeside town. Night Mode still applies to them. They are drawn with CSS and SVG only, at most 32 KB each, so they scale to any phone and stay small on the board. See "The page" in [adding-a-game.md](adding-a-game.md).
 
