@@ -1,8 +1,8 @@
 /* The haunted woods: paper and wood while getting ready, then dark trees with
    the enemies on the path. Colors are in town.css, except the woods' own. */
-.bob { --w-sky: #27483f; --w-far: #1c352f; --w-near: #0f1f1b; --w-ground: #2b4a34; --w-path: #6d6a48; --w-text: #f4f2df; --hp: #c23b1c; }
-.dun-scene.night { --w-sky: #131a3a; --w-far: #0d1229; --w-near: #070a18; --w-ground: #1a2740; --w-path: #3b4663; }
-.night-mode .bob, .night-mode .dun-scene { --w-sky: #0c0202; --w-far: #140404; --w-near: #000; --w-ground: #140404; --w-path: #1c0505; --w-text: #ff6b6b; --hp: #a32525; }
+.bob { --w-sky: #27483f; --w-far: #1c352f; --w-near: #0f1f1b; --w-ground: #2b4a34; --w-path: #6d6a48; --w-text: #f4f2df; --w-haze: #8fb58c; --w-stone: #6c776c; --hp: #c23b1c; }
+.dun-scene.night { --w-sky: #131a3a; --w-far: #0d1229; --w-near: #070a18; --w-ground: #1a2740; --w-path: #3b4663; --w-haze: #5a74b8; --w-stone: #46506c; }
+.night-mode .bob, .night-mode .dun-scene { --w-sky: #0c0202; --w-far: #140404; --w-near: #000; --w-ground: #140404; --w-path: #1c0505; --w-text: #ff6b6b; --w-haze: #2c0909; --w-stone: #2c0909; --hp: #a32525; }
 .in-woods .bob-sky { display: none; }
 
 .dun-card { margin: 14px 10px 0; padding: 12px; border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: 0 3px 8px #0006; }
@@ -19,12 +19,17 @@
 /* Drawings. */
 .beast { display: block; }
 .beast .a { fill: var(--a); } .beast .b { fill: var(--b); } .beast .c { fill: var(--c); }
+.beast .steel { fill: #cdd6db; } .beast .shield { fill: #8a3b26; } .beast .straw { fill: #c9a24e; } .beast .fletch { fill: #c4401f; }
+:is(.beast, .dun-scene > svg) .dim { fill: #0a0c1c; fill-opacity: 0.22; } :is(.beast, .dun-scene > svg) .shine { fill: #fff; fill-opacity: 0.16; }
 .beast .hole { fill: #17110d; } .beast .glow { fill: #ffd84a; } .beast .hair { fill: #b9b3a6; }
 .beast :is(.line, .leg, .twig) { fill: none; stroke: #17110d; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.beast .bone { fill: none; stroke: var(--a); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; } .beast .thin { stroke-width: 1; }
 .beast .leg { stroke: var(--a); stroke-width: 3.5; } .beast .twig { stroke: #7b5a3c; stroke-width: 3; }
 .night-mode .beast :is(.a, .hair) { fill: #3a0c0c; stroke: #a32525; stroke-width: 1; }
+.night-mode .beast :is(.dim, .shine) { fill: none; } .night-mode .dun-scene > svg :is(.shine, .dim) { fill: none; }
+.night-mode .beast :is(.steel, .shield, .straw, .fletch) { fill: #2c0909; stroke: #a32525; stroke-width: 1; }
 .night-mode .beast .b { fill: #5a1313; } .night-mode .beast :is(.c, .hole) { fill: #140000; } .night-mode .beast .glow { fill: #ff6b6b; }
-.night-mode .beast :is(.line, .leg, .twig) { stroke: #a32525; }
+.night-mode .beast :is(.line, .leg, .twig, .bone) { stroke: #a32525; }
 .face { width: 44px; flex: none; }
 
 /* Getting ready. */
@@ -45,6 +50,9 @@
 .dun-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
 .dun-scene > div { position: relative; }
 .w-far { fill: var(--w-far); } .w-near { fill: var(--w-near); } .w-ground { fill: var(--w-ground); } .w-path { fill: var(--w-path); }
+.w-stone { fill: var(--w-stone); } .w-cap { fill: var(--red); } .w-stalk { fill: var(--paper); }
+.w-moon { display: none; fill: #f7efcf; } .night .w-moon { display: inline; } .night-mode .w-moon { fill: #5a1313; }
+.w-eyes { fill: #ffd84a; } .night-mode .w-eyes { fill: #a32525; }
 .dun-trail { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 -8px; padding: 8px 12px; color: var(--beam-text); background: var(--beam-dark); }
 .dun-trail b { font-family: var(--sign); white-space: nowrap; }
 .dun-steps { display: flex; align-items: center; gap: 4px; }
@@ -85,3 +93,8 @@
 .dun-members li:first-child { border-top: 0; }
 .dun-members .down { opacity: 0.6; }
 .dun-log { margin: 0; padding-left: 20px; font: 15px/1.45 var(--sign); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .w-eyes { animation: w-blink 7s linear infinite; }
+}
+@keyframes w-blink { 0%, 46%, 50%, 100% { opacity: 1; } 48% { opacity: 0; } }
