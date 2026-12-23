@@ -1,67 +1,126 @@
-/* Bobtown: a lake below pine hills. The pages set these for day, for night in
-   Bobtown, and for Night Mode, which covers both. */
+/* Bobtown: a lakeside town of painted wood and paper. The colors are set three
+   times: by day, at night in Bobtown, and in Night Mode, which covers both. */
 .bob {
-  --bg: #fff8e6; --surface: #ecd9b0;
-  --border-hi: #fff6da; --border-lo: #8d6b3c;
-  --text: #33220f; --accent: #8a2f14;
-  --page: var(--surface); --bar: #2f5d50; --bar-text: #fff8e6;
-  --sky: linear-gradient(#7fc4e8, #d9eef0 70%); --hills: #5d8f6c; --pines: #2f5d3f;
-  --lake: #3f8aa8; --glint: #bfe6ee; --cloud: #ffffffd0; --shack: #7a4a26; --window: #33220f;
+  --sign: Rockwell, "Roboto Slab", "Iowan Old Style", Georgia, ui-serif, serif;
+  --bg: #fffaea; --surface: #f6e7c1;
+  --border-hi: #c79a5b; --border-lo: #7a4d26;
+  --text: #33210f; --accent: #9a2c12;
+  --beam: #6b4122; --beam-dark: #4a2b14; --beam-text: #fff2d2; --lamp: #ffd25e; --lamp-text: #3a2107;
+  --go: #c23b1c; --go-edge: #7e210c; --go-text: #ffffff;
+  --sky: linear-gradient(#58b4e6, #bfe6f2 60%, #f4f3dc);
+  --wood: #a5683a; --plank: #c68a52; --shadow: #0003; --stone: #8b9094; --stone2: #6b7075;
+  --far: #8fb9b5; --snow: #ffffff; --hill: #6fa36a; --pine: #2f6644; --lake: #3f93b5; --glint: #d3f0f5;
+  --w1: #2a7896; --w2: #1f5d7d; --w3: #153f5e; --sand: #dfc58c; --bed: #8d7347; --leaf: #5f9440; --weed: #2f7a58;
+  --red: #c4401f; --denim: #35567f; --skin: #e5ae80; --straw: #efc75e; --metal: #aeb9bf; --dark: #2b2320; --lit: #ffd866; --paper: #fffaea; --cloud: #ffffffe0;
   margin: -10px;
-  padding: 10px;
+  font-variant-numeric: lining-nums;
+  padding-bottom: 12px;
   min-height: calc(100% + 20px);
   color: var(--text);
-  background: #c9b283;
+  background: repeating-linear-gradient(#0000 0 46px, #0003 46px 48px), var(--beam);
 }
 .bob-night {
-  --bg: #101a2c; --surface: #1f2f48;
-  --border-hi: #46608a; --border-lo: #0a111e;
-  --text: #e6ecf5; --accent: #ffc766;
-  --bar: #35507a; --bar-text: #ffffff;
-  --sky: linear-gradient(#0b1430, #2a3d68); --hills: #1d3347; --pines: #10222c;
-  --lake: #16324f; --glint: #6f8fb5; --cloud: #4a5b7ad0; --shack: #2b1d14; --window: #ffc766;
-  background: #131e30;
+  --bg: #131d31; --surface: #22314c;
+  --border-hi: #54709c; --border-lo: #0d1524;
+  --text: #ecf0f8; --accent: #ffc966;
+  --beam: #38271d; --beam-dark: #21160f; --beam-text: #f8e3bd; --lamp: #ffcf62;
+  --go: #ffc04a; --go-edge: #9a6510; --go-text: #33210a;
+  --sky: linear-gradient(#070e26, #1b2c57 65%, #3d4b7c);
+  --wood: #5f3f28; --plank: #7a5436; --stone: #58616c; --stone2: #434b56;
+  --far: #2b3d61; --snow: #a9b8d6; --hill: #1d3843; --pine: #0f2530; --lake: #1c3f61; --glint: #7f9fc8;
+  --w1: #1b4a69; --w2: #143753; --w3: #0c2339; --sand: #6d6549; --bed: #3f3a2e; --leaf: #35592f; --weed: #1f5747;
+  --red: #a13a26; --denim: #2b4166; --skin: #c08d68; --straw: #c79f49; --metal: #7f8d99; --dark: #110e0d; --lit: #ffd866; --paper: #ecdfc0; --cloud: #51628ad0;
 }
 .night-mode .bob {
   --bg: #000; --surface: #140404;
-  --border-hi: #6b1616; --border-lo: #2c0909;
+  --border-hi: #6b1616; --border-lo: #4a0e0e;
   --text: #ff3b3b; --accent: #ff6b6b;
-  --bar: #2c0909; --bar-text: #ff6b6b;
-  --sky: #000; --hills: #1c0505; --pines: #2c0909;
-  --lake: #140404; --glint: #6b1616; --cloud: #2c0909; --shack: #2c0909; --window: #6b1616;
-  background: #000;
+  --beam: #0a0101; --beam-dark: #000; --beam-text: #ff3b3b; --lamp: #ff6b6b; --lamp-text: #140000;
+  --go: #ff6b6b; --go-edge: #6b1616; --go-text: #140000;
+  --sky: #000;
+  --wood: #2c0909; --plank: #3a0c0c; --shadow: #0006; --stone: #2c0909; --stone2: #1c0505;
+  --far: #0c0202; --snow: #2c0909; --hill: #160404; --pine: #220707; --lake: #100303; --glint: #5a1313;
+  --w1: #140404; --w2: #0c0202; --w3: #000; --sand: #1c0505; --bed: #220707; --leaf: #2c0909; --weed: #4a0e0e;
+  --red: #5a1313; --denim: #2c0909; --skin: #7a1a1a; --straw: #6b1616; --metal: #7a1a1a; --dark: #000; --lit: #a32525; --paper: #6b1616; --cloud: #1c0505;
 }
 
-.bob-top { margin-bottom: 10px; border: 2px solid var(--border-lo); }
-.bob-sky { height: 104px; overflow: hidden; background: var(--sky); }
-.bob-sky svg { display: block; width: 100%; height: 100%; }
-.bob-sun { fill: #ffd34d; }
-.bob-moon { fill: #f3ecd0; }
-.bob-stars { fill: #ffffff; }
-.bob-hills { fill: var(--hills); }
-.bob-pines { fill: var(--pines); }
-.bob-lake { fill: var(--lake); }
-.bob-shack { fill: var(--shack); }
-.bob-window { fill: var(--window); }
+.bob svg { display: block; width: 100%; overflow: hidden; }
+.c-far { fill: var(--far); } .c-snow { fill: var(--snow); } .c-hill { fill: var(--hill); } .c-pine { fill: var(--pine); }
+.c-lake { fill: var(--lake); } .c-w1 { fill: var(--w1); } .c-w2 { fill: var(--w2); } .c-w3 { fill: var(--w3); }
+.c-sand { fill: var(--sand); } .c-bed { fill: var(--bed); } .c-leaf { fill: var(--leaf); }
+.c-wood { fill: var(--wood); } .c-plank { fill: var(--plank); } .c-shadow { fill: var(--shadow); } .c-stone { fill: var(--stone); } .c-stone2 { fill: var(--stone2); }
+.c-red { fill: var(--red); } .c-denim { fill: var(--denim); } .c-skin { fill: var(--skin); } .c-straw { fill: var(--straw); }
+.c-metal { fill: var(--metal); } .c-dark { fill: var(--dark); } .c-lit { fill: var(--lit); } .c-paper { fill: var(--paper); }
+.c-edge { stroke: var(--dark); stroke-width: 0.6; stroke-opacity: 0.5; }
+.c-shadow[d*="v8"] { stroke: var(--shadow); stroke-width: 1.5; }
+.c-seam { fill: none; stroke: var(--dark); stroke-width: 1; stroke-opacity: 0.45; }
+
+/* Painted signs instead of the hub's grey bevels. */
+.bob h2 { font: bold 22px/1.2 var(--sign); }
+.bob h3 { font-family: var(--sign); font-size: 17px; }
+.bob small { display: block; font-size: 13px; line-height: 1.35; }
+.bob button { border: 2px solid var(--border-lo); border-radius: 10px; font: bold 15px/1.2 var(--sign); color: var(--text); background: var(--bg); box-shadow: 0 3px 0 var(--border-lo); }
+.bob button:active:not(:disabled) { transform: translateY(3px); box-shadow: none; }
+.bob button:disabled { color: color-mix(in srgb, var(--text) 62%, var(--surface)); background: var(--surface); box-shadow: none; }
+.bob :focus-visible { outline: 3px solid var(--lamp); outline-offset: 1px; }
+
+/* The way around town: signs on a beam that stays at the top. */
+.bob-signs { position: sticky; top: -10px; z-index: 3; display: flex; gap: 5px; padding: 6px 8px 8px; background: linear-gradient(var(--beam), var(--beam) 75%, var(--beam-dark)); box-shadow: 0 2px 5px #0007; }
+.bob-signs a { position: relative; display: grid; flex: 1 1 0; place-items: center; align-content: center; min-width: 0; min-height: 50px; border: 2px solid var(--beam-dark); border-radius: 9px; font: bold 14px/1.1 var(--sign); color: var(--beam-text); background: var(--beam-dark); text-decoration: none; }
+.bob-signs [aria-current] { border-color: var(--lamp); color: var(--lamp-text); background: var(--lamp); }
+.bob-signs small { position: absolute; top: -4px; right: -3px; min-width: 24px; border: 1px solid var(--beam-dark); border-radius: 12px; font: bold 13px/22px var(--sign); text-align: center; color: var(--go-text); background: var(--go); }
+.bob-icon svg { width: 24px; height: 24px; fill: currentColor; }
+.bob-icon .wave { fill: none; stroke: currentColor; stroke-width: 2; }
+
+/* The sky, with the time, weather and money on boards that hang from the beam. */
+.bob-sky { position: relative; overflow: hidden; aspect-ratio: 360 / 144; background: var(--sky); }
+.bob-sky > svg { position: relative; height: 100%; }
+.bob-dusk { position: absolute; inset: 0; opacity: var(--dusk, 0); background: linear-gradient(#7a4a9a66, #ff9a4d 85%); }
+.night-mode .bob-dusk { display: none; }
+.bob-sun { fill: #ffdc52; }
+.bob-moon { fill: #f7efcf; }
+.bob-stars { fill: #fff; }
 .bob-clouds { fill: var(--cloud); }
-.bob-glint, .bob-rain, .bob-wind, .bob-fog { fill: none; stroke: var(--glint); stroke-width: 2; stroke-linecap: round; }
-.bob-fog { stroke: var(--cloud); stroke-width: 9; }
+.bob-glint, .bob-rain, .bob-wind, .bob-fog, .bob-smoke { fill: none; stroke: var(--glint); stroke-width: 2; stroke-linecap: round; }
+.bob-smoke { stroke: var(--cloud); stroke-width: 3; }
+.bob-fog { stroke: var(--cloud); stroke-width: 11; }
 .night-mode .bob-moon, .night-mode .bob-stars { fill: #ff3b3b; }
 .bob-moon, .bob-stars, .bob-clouds, .bob-rain, .bob-wind, .bob-fog { display: none; }
-.bob-night .bob-sun, .night-mode .bob-sun, [data-weather="Rain"] .bob-sun { display: none; }
+.bob-night .bob-sun, .night-mode .bob-sun { display: none; }
+[data-weather="Rain"] .bob-orb, [data-weather="Fog"] .bob-orb { opacity: 0.35; }
 .bob-night .bob-moon, .bob-night [data-weather="Clear"] .bob-stars, .bob-night [data-weather="Wind"] .bob-stars,
 [data-weather="Cloudy"] .bob-clouds, [data-weather="Rain"] .bob-clouds, [data-weather="Rain"] .bob-rain,
 [data-weather="Wind"] .bob-wind, [data-weather="Fog"] .bob-fog { display: inline; }
+.bob-board { position: absolute; inset: 0 8px auto; display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
+.bob-board > * { position: relative; margin: 9px 0 0; padding: 4px min(8px, 1.8vw) 5px; border: 2px solid var(--beam-dark); border-radius: 7px; font: clamp(11px, 3.2vw, 12px)/1.3 var(--sign); white-space: nowrap; color: var(--beam-text); background: var(--beam); box-shadow: 0 2px 4px #0005; }
+.bob-board > *::before { content: ""; position: absolute; top: -12px; left: 14px; right: 14px; height: 10px; border: solid var(--beam-dark); border-width: 0 2px; }
+.bob-board p { display: grid; }
+.bob-board p strong { font-size: clamp(12px, 3.7vw, 14px); }
+.bob-board .bob-money { padding: 7px 10px; font-size: 20px; color: var(--lamp); }
 
-.bob-board { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 10px; background: var(--surface); }
-.bob-board p { display: grid; margin: 0; font: 13px/1.4 var(--mono); }
-.bob-board p strong { font-size: 14px; }
-.bob-money { font: bold 20px var(--mono); color: var(--accent); }
-.bob-pages { display: flex; gap: 6px; margin-bottom: 10px; }
-.bob-pages .button { flex: 1; align-content: center; padding: 0 6px; font-weight: bold; color: inherit; text-align: center; text-decoration: none; }
-.bob-pages [aria-current] { color: var(--bar-text); background: var(--bar); border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo); }
-.bob-away { border-color: var(--accent); }
+/* Paper: a letter about the time away, the diary and the help. */
+.bob-away, .bob-diary, .bob .help { margin: 14px 10px 0; padding: 14px; border-radius: 6px; color: var(--text); background: var(--bg); box-shadow: 0 3px 8px #0006; }
+.night-mode .bob :is(.bob-away, .bob-diary, .help) { border: 1px solid var(--border-hi); }
+.bob-away { position: relative; border-top: 8px solid; border-image: repeating-linear-gradient(115deg, var(--red) 0 14px, var(--bg) 14px 24px, var(--denim) 24px 38px, var(--bg) 38px 48px) 8; }
+.bob-away h2 { color: var(--accent); }
 .bob-away ul { margin: 0; padding-left: 20px; }
+.bob-diary { position: relative; padding-left: 46px; }
+.bob-diary::before { content: ""; position: absolute; top: 0; bottom: 0; left: 38px; border-left: 1px solid var(--accent); }
+.bob-diary h2 { padding-bottom: 6px; }
 .bob-log { margin: 0; padding: 0; list-style: none; }
-.bob-log li { padding: 8px 0; border-bottom: 1px dashed var(--border-lo); }
-.bob-log time { display: block; font: 12px var(--mono); color: var(--accent); }
+.bob-log li { position: relative; padding: 8px 0; border-top: 1px solid color-mix(in srgb, var(--border-hi) 55%, var(--bg)); font: 17px/1.4 var(--sign); }
+.bob-log .bob-icon { position: absolute; left: -40px; top: 12px; color: var(--accent); }
+.bob-log time { display: block; font-size: 13px; color: var(--accent); }
+.bob .help { padding: 0 14px 1px; }
+.bob .help summary { margin: 0 -14px; padding: 0 14px; min-height: 48px; align-content: center; border: 0; font: bold 18px var(--sign); background: none; cursor: pointer; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .bob-clouds { animation: bob-drift 40s ease-in-out infinite alternate; }
+  .bob-rain { animation: bob-rain 0.7s linear infinite; }
+  .bob-fog { animation: bob-drift 18s ease-in-out infinite alternate; }
+  .bob-wind { stroke-dasharray: 90 60; animation: bob-gust 3s linear infinite; }
+  .bob-glint { animation: bob-drift 7s ease-in-out infinite alternate; }
+}
+@keyframes bob-drift { to { transform: translateX(16px); } }
+@keyframes bob-rain { from { transform: translate(5px, -14px); } to { transform: translate(-5px, 14px); } }
+@keyframes bob-gust { from { stroke-dashoffset: 300; } }

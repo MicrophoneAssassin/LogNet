@@ -1,68 +1,204 @@
-/* The tackle shop: a hand-drawn lake map, a chalkboard of orders, a wooden shelf. */
-.bob {
-  --shore: #b9a566; --water: #5aa5c0; --contour: #3f86a4; --plank: #8a5a32; --reed: #4f7a35; --rock: #7d7d78; --isle: #7fa055;
-  --chalkboard: #2c3a35; --chalk: #f3f5ec; --fish: #6d7f86; --fish-belly: #dfe5dc; --fish-fin: #4d5c63; --good: #2f7d4a; --bad: #b3261e;
+/* The tackle shop: a cutaway lake, the fight with a fish, the shop's front, and
+   the guide to the fish. Colors are in town.css. */
+
+/* Fish. Each brings its own colors, except in Night Mode. */
+.fish { display: block; }
+.fish .back { fill: var(--a); }
+.fish .belly { fill: var(--b); }
+.fish .fin { fill: var(--f); stroke: #0004; stroke-width: 0.8; }
+.fish :is(.mark, .scale, .gill, .whisker, .pink) { fill: none; stroke: #1c1a14; stroke-width: 2.6; stroke-linecap: round; stroke-opacity: 0.5; }
+.fish .scale, .fish .gill { stroke-width: 1.1; }
+.fish .whisker { stroke-width: 1.4; stroke-opacity: 1; }
+.fish .pink { stroke: #e0677e; stroke-width: 3.5; stroke-opacity: 0.85; }
+.fish .dot { fill: #1c1a14; fill-opacity: 0.6; }
+.fish .white { fill: #fff; }
+.fish .eye { fill: #14110d; }
+.night-mode .fish :is(.back, .fin) { fill: #2c0909; stroke: #a32525; stroke-width: 1; }
+.night-mode .fish .belly { fill: #4a0e0e; }
+.night-mode .fish :is(.mark, .scale, .gill, .whisker, .pink) { stroke: #a32525; }
+.night-mode .fish .white { fill: #ff3b3b; }
+.fish.ghost { opacity: 0.3; }
+.unknown .art * { fill: var(--border-lo); stroke: none; }
+.unknown .fish { opacity: 0.55; }
+.night-mode .unknown .art * { fill: #4a0e0e; }
+
+.shop-note { margin: 0; font-size: 14px; }
+
+/* The lake. Everything over it is placed in the drawing's own units, 360 by 272. */
+.shop-map { position: relative; margin-top: -1px; }
+.shop-map > div { position: absolute; left: 0; right: 0; display: grid; }
+.shop-rays { fill: var(--glint); opacity: 0.07; }
+.shop-reeds, .shop-weed { fill: none; stroke: var(--leaf); stroke-width: 3.5; stroke-linecap: round; }
+.shop-weed { stroke: var(--weed); }
+.shop-surface { fill: none; stroke: var(--glint); stroke-width: 2.5; stroke-opacity: 0.8; }
+.shop-bubble { fill: none; stroke: var(--glint); stroke-width: 1; }
+.shop-rod { fill: none; stroke: var(--dark); stroke-width: 2.4; stroke-linecap: round; }
+.night-mode .shop-rod { stroke: var(--text); }
+.shop-line { fill: none; stroke: var(--snow); stroke-width: 1; }
+.shop-hook { fill: none; stroke: var(--snow); stroke-width: 1.8; stroke-linecap: round; }
+.night-mode :is(.shop-line, .shop-hook) { stroke: var(--accent); }
+.shop-angler, .shop-rig { transition: transform 0.45s ease-in-out; }
+.shop-angler .boat { display: none; }
+.shop-angler.afloat .boat { display: inline; }
+.shop-worm { fill: none; stroke: #e58a86; stroke-width: 5; stroke-linecap: round; }
+.shop-legs { stroke: var(--red); stroke-width: 2; }
+.shop-glow { fill: var(--lit); opacity: 0.35; }
+.night-mode .shop-worm { stroke: var(--text); }
+
+.shop-map > .shop-tags { top: 0; height: 22%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.shop-tags p { margin: 2px 0 0 24%; text-align: center; }
+.shop-tags p + p { margin-left: 2px; }
+.shop-tags b { display: inline-block; padding: 1px 8px; border-radius: 5px; font: bold 13px/1.35 var(--sign); color: var(--beam-text); background: var(--beam); }
+.shop-tags small { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; width: fit-content; max-width: 100%; margin: 2px auto 0; padding: 0 5px; border-radius: 4px; font: 12px/1.3 var(--sign); color: var(--text); background: var(--bg); }
+.shop-tags small:empty { display: none; }
+.shop-map > .shop-cells { top: 22.06%; height: 66.18%; grid-template: repeat(3, minmax(0, 1fr)) / repeat(4, minmax(0, 1fr)); }
+.bob .shop-cells button { display: flex; justify-content: center; align-items: end; min-width: 0; min-height: 0; padding: 0 2px 3px; border: 1px dashed color-mix(in srgb, var(--glint) 35%, transparent); border-radius: 0; background: none; box-shadow: none; transform: none; }
+.bob .shop-cells button[aria-pressed="true"] { border: 3px solid var(--lamp); border-radius: 12px; background: color-mix(in srgb, var(--lamp) 20%, transparent); }
+.bob .shop-cells button:disabled:has(.shop-lock) { align-items: center; background: #0005; }
+.shop-cells .fish { flex: 0 1 44px; }
+.shop-lock { width: 22px; }
+.shop-shackle { fill: none; stroke: var(--lit); stroke-width: 2; }
+.shop-map > .shop-depths { top: 22.06%; height: 66.18%; grid-template-rows: repeat(3, minmax(0, 1fr)); pointer-events: none; }
+.shop-depths span { padding: 4px 7px; font: bold 13px/1 var(--sign); color: #fff; text-shadow: 0 1px 2px #000a; }
+.night-mode .shop-depths span { color: var(--text); }
+
+/* The tackle box, on the planks of the dock. */
+.shop-setup { padding: 0 10px; }
+.shop-tray { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; margin-top: 10px; padding: 5px; border-radius: 10px; background: var(--go-edge); box-shadow: inset 0 2px 5px #0008; }
+.night-mode .shop-tray { background: var(--border-lo); }
+.bob .shop-tray button { display: grid; justify-items: center; align-content: center; min-width: 0; padding: 4px 0; border: 3px solid transparent; border-radius: 7px; font-size: clamp(11px, 3.5vw, 13px); background: var(--surface); box-shadow: none; transform: none; }
+.bob .shop-tray button:disabled { color: var(--text); }
+.bob .shop-tray button[aria-pressed="true"] { border-color: var(--lamp); color: var(--text); background: var(--bg); box-shadow: 0 0 0 2px var(--beam-dark); }
+.shop-tray small { font-size: 12px; font-weight: normal; }
+.shop-bait { width: 40px; }
+.shop-go { display: flex; gap: 8px; margin: 10px 0 8px; }
+.shop-go button { flex: 1 1 0; min-height: 56px; }
+.bob .shop-cast:not(:disabled) { flex-grow: 1.6; border-color: var(--go-edge); color: var(--go-text); background: var(--go); box-shadow: 0 3px 0 var(--go-edge); }
+.shop-go .shop-cast { font-size: 21px; }
+.shop-lake .shop-note { padding: 6px 10px; border-radius: 6px; background: var(--bg); }
+
+/* The fight. Only the fish matters while the line is out, so it has the page. */
+.shop-lake:has(.shop-sheet:not([hidden])) :is(.shop-setup, .shop-map), .bob:has(.shop-lake:not([hidden]) .shop-sheet:not([hidden])) :is(.bob-sky, .bob-away) { display: none; }
+.shop-sheet { padding: 0 10px; }
+.shop-water { overflow: hidden; max-height: max(180px, 32dvh); margin: 0 -10px 8px; background: var(--sky); }
+.shop-sheet > :is(h3, p) { margin: 0; padding: 0 12px; text-align: center; color: var(--text); background: var(--bg); }
+.shop-sheet h3 { padding-top: 8px; border-radius: 8px 8px 0 0; font-size: 22px; line-height: 1.3; }
+.shop-sheet > p { min-height: 48px; margin-bottom: 10px; padding-bottom: 8px; line-height: 1.25; border-radius: 0 0 8px 8px; }
+/* The line's strain takes the hint's place, so the reel stays under the thumb. */
+.shop-sheet[data-phase="reeling"] p, :is([data-phase="asked"], [data-phase="waiting"]) .shop-strain { display: none; }
+.shop-sheet[data-phase="reeling"] h3 { border-radius: 8px; }
+.shop-sheet[data-phase="reeling"].running h3 { color: var(--go-text); background: var(--go); }
+.shop-shadow { fill: var(--dark); fill-opacity: 0.75; }
+.shop-shadow circle { fill: var(--lit); fill-opacity: 1; }
+.night-mode .shop-shadow { fill: #6b1616; }
+.shop-splash { display: none; fill: none; stroke: var(--snow); stroke-width: 3; stroke-linecap: round; }
+[data-phase="reeling"].running .shop-splash { display: inline; }
+.shop-float { display: none; }
+[data-phase="asked"] .shop-float, [data-phase="waiting"] .shop-float { display: inline; }
+[data-phase="asked"] :is(.shop-shadow), [data-phase="waiting"] .shop-shadow { display: none; }
+[data-end="lost"] :is(.shop-shadow, .shop-splash, .shop-line), [data-end="won"] .shop-water { display: none; }
+
+.shop-strain { position: relative; overflow: hidden; height: 38px; margin: 10px 0; border: 3px solid var(--beam-dark); border-radius: 19px; background: var(--bg); }
+/* The striped end is where the line starts to be in danger. */
+.shop-strain::after { content: ""; position: absolute; inset: 0 0 0 88%; border-left: 3px solid var(--text); background: repeating-linear-gradient(135deg, var(--go) 0 5px, #0000 5px 10px); }
+.shop-strain i { display: block; width: 0; height: 100%; background: #5fae6b; }
+.bob-night .shop-strain i { background: #2f6d4a; }
+.red .shop-strain i, .bob-night .red .shop-strain i { background: #f08a72; }
+.bob-night .red .shop-strain i { background: #8d2f22; }
+.night-mode .shop-strain i { background: #4a0e0e !important; }
+.shop-strain b { position: absolute; inset: 0; align-content: center; padding-left: 16px; font: bold 16px var(--sign); }
+.bob .shop-hold { display: grid; justify-items: center; align-content: center; gap: 4px; width: 100%; padding: 10px; border-radius: 18px; font-size: 20px; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.shop-hold svg { width: min(130px, 17dvh); pointer-events: none; }
+.bob .shop-hold.held { color: var(--lamp-text); background: var(--lamp); }
+.shop-wound { fill: none; stroke: var(--wood); stroke-width: 2; }
+.shop-spool { transform-origin: 60px 60px; }
+.shop-easy { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 48px; margin-top: 8px; border-radius: 8px; background: var(--bg); }
+.bob .shop-easy input { border: 2px solid var(--border-lo); border-radius: 5px; background: var(--surface); }
+[data-phase="sent"] :is(.shop-strain, .shop-easy), [data-phase="over"] :is(.shop-strain, .shop-easy) { display: none; }
+.shop-sheet .buttons button { min-height: 54px; }
+
+.shop-caught:empty { display: none; }
+.shop-caught { position: relative; overflow: hidden; display: grid; place-items: center; height: 270px; margin: 0 -10px 10px; background: var(--w2); }
+.shop-caught i { position: absolute; width: 700px; height: 700px; border-radius: 50%; background: repeating-conic-gradient(var(--lamp) 0 12deg, #0000 12deg 24deg); opacity: 0.35; }
+.night-mode .shop-caught i { opacity: 0.15; }
+.shop-caught .fish { position: relative; width: min(84%, 380px); filter: drop-shadow(0 6px 5px #0007); }
+
+/* The shop's front, under its awning. */
+.shop-front > section, .shop-guide { margin: 0 10px 14px; padding: 12px; border-radius: 8px; }
+.shop-awning { height: 62px; margin: -1px 0 14px; padding-top: 8px; text-align: center; background: repeating-linear-gradient(90deg, var(--red) 0 30px, var(--paper) 30px 60px); -webkit-mask: radial-gradient(circle 15px at 15px 46px, #000 98%, #0000) 0 0 / 30px 100%, linear-gradient(#000 0 0) 0 0 / 100% 46px no-repeat; mask: radial-gradient(circle 15px at 15px 46px, #000 98%, #0000) 0 0 / 30px 100%, linear-gradient(#000 0 0) 0 0 / 100% 46px no-repeat; }
+.shop-awning b { display: inline-block; padding: 1px 16px; border: 2px solid var(--beam-dark); border-radius: 6px; font: bold 19px/1.4 var(--sign); color: var(--beam-text); background: var(--beam); }
+
+/* Orders are notes pinned to a board. */
+.shop-board { border: 5px solid var(--wood); color: var(--text); background: radial-gradient(#0002 1px, #0000 1.5px) 0 0 / 7px 7px, var(--sand); }
+.shop-board h2, .shop-wall h2 { width: fit-content; margin-bottom: 14px; padding: 1px 10px; border-radius: 5px; font-size: 18px; color: var(--beam-text); background: var(--beam); }
+.shop-orders { display: grid; grid-template-columns: repeat(auto-fit, minmax(94px, 1fr)); gap: 14px 7px; }
+.shop-orders li { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 14px 6px 8px; font-size: 14px; line-height: 1.25; text-align: center; background: var(--bg); box-shadow: 0 2px 4px #0006; }
+.shop-orders li:nth-child(odd) { rotate: -1.2deg; }
+.shop-orders li:nth-child(2) { rotate: 1deg; }
+.shop-orders li::before { content: ""; position: absolute; top: -6px; left: calc(50% - 6px); width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff9, #0000 45%), var(--red); }
+.shop-orders b { font-family: var(--sign); }
+.shop-orders .fish { width: 64px; margin: 0 auto; }
+.shop-orders small { margin-bottom: 4px; }
+.shop-orders button { margin-top: auto; padding: 0 4px; }
+.shop-orders .ready button { border-color: var(--go-edge); color: var(--go-text); background: var(--go); box-shadow: 0 3px 0 var(--go-edge); }
+.shop-orders .none { grid-column: 1 / -1; rotate: none !important; }
+
+/* Fish for sale lie on ice, with a price tag. */
+.shop-case { border: 3px solid var(--border-lo); background: var(--surface); }
+.shop-shelf li { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 12px 0 14px; border-bottom: 6px solid var(--wood); }
+.shop-shelf li:last-child { padding-bottom: 4px; border: 0; }
+.shop-shelf b { display: block; font: bold 17px/1.3 var(--sign); }
+.shop-shelf b::first-letter { text-transform: uppercase; }
+.shop-ice { display: flex; align-items: center; overflow: hidden; min-height: 58px; padding: 6px 62px 6px 8px; border-radius: 8px; background: linear-gradient(125deg, #0000 40%, #fff8 40% 46%, #0000 46% 70%, #fff6 70% 74%, #0000 74%), linear-gradient(#dff3f8, #aed7e4); }
+.bob-night .shop-ice { background: linear-gradient(125deg, #0000 40%, #fff2 40% 46%, #0000 46% 70%, #fff1 70% 74%, #0000 74%), linear-gradient(#3f6480, #2a4a66); }
+.night-mode .shop-ice { background: #000; border: 1px solid var(--border-hi); }
+.shop-ice .fish { flex: 0 1 88px; min-width: 0; }
+.shop-ice .fish svg { width: 88px; }
+.shop-shelf .buttons { margin: 4px 0 0; }
+.shop-shelf .buttons button { flex: 1 1 44px; padding: 0 6px; }
+.shop-shelf .buttons .shop-price { flex: 2 1 104px; padding-left: 24px; border-radius: 22px 8px 8px 22px; background: radial-gradient(circle at 14px 50%, var(--surface) 4px, var(--border-lo) 4px 6px, #0000 6px), var(--bg); }
+
+/* Upgrades hang on a pegboard. */
+.shop-wall { background: radial-gradient(#0005 2px, #0000 2.5px) 0 0 / 18px 18px, var(--plank); }
+.shop-gear { display: grid; gap: 8px; }
+.shop-gear li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 10px; padding: 8px; border-radius: 8px; background: var(--bg); }
+.shop-gear b { font: bold 17px/1.3 var(--sign); }
+.shop-gear .none .shop-tool { opacity: 0.35; }
+.shop-pips { display: inline-flex; gap: 4px; margin-left: 8px; }
+.shop-pips i { width: 11px; height: 11px; border: 2px solid var(--accent); border-radius: 50%; }
+.shop-pips .on { background: var(--accent); }
+
+/* The guide: a page of cards, blank until each fish is landed. */
+.shop-guide { margin-top: 14px; background: var(--surface); }
+.shop-book { display: grid; grid-template-columns: repeat(auto-fill, minmax(122px, 1fr)); gap: 10px; margin-top: 10px; }
+.shop-book li { display: flex; flex-direction: column; gap: 2px; padding: 8px; border: 1px solid var(--border-hi); border-radius: 6px; background: var(--bg); }
+.shop-book .fish { margin: -8px -8px 4px; padding: 6px 10%; border-radius: 5px 5px 0 0; background: linear-gradient(var(--w1), var(--w2)); }
+.shop-book .unknown { border-style: dashed; }
+.shop-book .unknown .fish { opacity: 1; background: none; }
+.shop-book .unknown svg { opacity: 0.4; }
+.shop-book b { font: bold 17px/1.2 var(--sign); }
+.shop-book b::first-letter { text-transform: uppercase; }
+.shop-book dl { margin: 4px 0 0; font-size: 13px; }
+.shop-book dl div { display: flex; justify-content: space-between; gap: 8px; padding: 2px 0; border-top: 1px dotted var(--border-hi); }
+.shop-book dd { margin: 0; font-weight: bold; text-align: right; }
+.shop-book .blank { opacity: 0.75; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .shop-surface { animation: shop-wave 5s linear infinite; }
+  .shop-bubble { animation: shop-rise 6s linear infinite; }
+  .shop-bubble:nth-of-type(even) { animation-delay: -3s; }
+  .shop-cells .fish { animation: shop-swim 5s ease-in-out infinite alternate; }
+  .shop-cells button:nth-child(even) .fish { animation-delay: -2.5s; }
+  .shop-float { animation: shop-bob 1.6s ease-in-out infinite alternate; }
+  .shop-splash { animation: shop-splash 0.35s ease-out infinite; }
+  .shop-hold.held .shop-spool { animation: shop-spin 0.7s linear infinite; }
+  .shop-caught i { animation: shop-spin 40s linear infinite; }
+  .shop-caught .fish { animation: shop-pop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1); }
 }
-.bob-night { --shore: #3a3a2c; --water: #1d4663; --contour: #15354d; --plank: #5a3c24; --reed: #35522c; --rock: #53565c; --isle: #3c5432; --chalkboard: #18211f; --fish: #8fa5b5; --fish-belly: #d5dde2; --fish-fin: #6b8194; --good: #58b87c; --bad: #ff8a7a; }
-.night-mode .bob { --shore: #0a0101; --water: #000; --contour: #1c0505; --plank: #2c0909; --reed: #6b1616; --rock: #2c0909; --isle: #1c0505; --chalkboard: #000; --chalk: #ff3b3b; --fish: #1c0505; --fish-belly: #6b1616; --fish-fin: #6b1616; --good: #a32020; --bad: #ff6b6b; }
-
-.shop-tabs { display: flex; gap: 6px; margin-bottom: 10px; }
-.shop-tabs button { flex: 1 1 0; padding: 0 6px; font-weight: bold; font-size: 14px; }
-.shop-note { margin: 8px 0 0; font-size: 14px; }
-.bob small { display: block; font-size: 13px; }
-
-.shop-map { position: relative; margin: -10px -10px 0; border-bottom: 2px solid var(--border-lo); }
-.shop-map svg { display: block; width: 100%; }
-.shop-map .shore { fill: var(--shore); }
-.shop-map .water { fill: var(--water); }
-.shop-map .depth { fill: none; stroke: var(--contour); stroke-width: 2; stroke-dasharray: 5 4; }
-.shop-map .plank { fill: var(--plank); }
-.shop-map .reeds { fill: none; stroke: var(--reed); stroke-width: 4; stroke-linecap: round; }
-.shop-map .rocks { fill: var(--rock); }
-.shop-map .island { fill: var(--isle); }
-.shop-spot { position: absolute; min-width: 74px; padding: 2px 8px; transform: translate(-50%, -50%); font: bold 14px/1.2 var(--mono); }
-.shop-spot small { font-size: 11px; font-weight: normal; }
-.shop-spot small:empty { display: none; }
-.shop-lake h3 { margin: 10px 0 4px; }
-.shop-picks { display: flex; flex-wrap: wrap; gap: 6px; }
-.shop-picks button { flex: 1 1 92px; min-width: 0; padding: 2px 4px; font-size: 14px; line-height: 1.25; }
-.shop-picks small { font-size: 12px; }
-.shop-setup > button { width: 100%; margin-top: 10px; }
-.bob .shop-cast:not(:disabled) { color: var(--bar-text); background: var(--bar); font-weight: bold; }
-.shop-setup .shop-cast { min-height: 56px; font-size: 18px; }
-/* Only the fish matters while the line is out, and the button must be in reach. */
-.shop-lake:has(.shop-sheet:not([hidden])) :is(.shop-setup, .shop-map) { display: none; }
-
-.shop-sheet h3 { margin: 0 0 4px; font-size: 18px; min-height: 1.3em; }
-.shop-water { position: relative; height: 44px; margin: 8px 0; border: 2px solid var(--border-lo); background: linear-gradient(90deg, var(--plank) 9%, var(--water) 9%); }
-.shop-water::after { content: ""; position: absolute; left: 9%; right: 0; top: 50%; border-top: 1px dashed var(--contour); }
-.shop-water span { display: none; }
-.shop-water i { position: absolute; z-index: 1; left: 66%; top: 50%; width: 30px; height: 14px; border-radius: 60% 40% 40% 60%; background: var(--fish-fin); transform: translate(-50%, -50%); }
-.running .shop-water i { width: 42px; box-shadow: 0 0 0 4px var(--glint); }
-.shop-strain { position: relative; height: 32px; margin: 8px 0; border: 2px solid var(--border-lo); background: var(--bg); overflow: hidden; }
-/* The mark is where the line starts to be in danger. */
-.shop-strain::after { content: ""; position: absolute; left: 88%; top: 0; bottom: 0; border-left: 3px double var(--text); }
-.shop-strain i { display: block; width: 0; height: 100%; background: var(--good); opacity: 0.45; }
-.red .shop-strain i { background: var(--bad); opacity: 0.6; }
-.shop-strain b { position: absolute; inset: 0; align-content: center; padding-left: 10px; font: bold 15px var(--mono); }
-.shop-hold { width: 100%; min-height: 110px; font-size: 20px; font-weight: bold; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-.shop-hold.held { border-color: var(--border-lo) var(--border-hi) var(--border-hi) var(--border-lo); color: var(--bar-text); background: var(--bar); }
-.shop-easy { display: flex; align-items: center; gap: 12px; min-height: 48px; }
-[data-phase="over"] .shop-water, [data-phase="over"] .shop-strain, [data-phase="over"] .shop-easy { display: none; }
-.shop-caught .fish { display: block; width: 70%; margin: 0 auto; }
-
-.fish svg { display: block; width: 100%; }
-.fish ellipse { fill: var(--fish); stroke: var(--fish-fin); stroke-width: 1.5; }
-.fish .fin { fill: var(--fish-fin); }
-.fish .belly { fill: var(--fish-belly); }
-.fish .eye { fill: var(--text); stroke: var(--fish-belly); }
-
-.shop-board { --surface: var(--chalkboard); --text: var(--chalk); --accent: var(--chalk); color: var(--chalk); border-color: var(--plank); border-width: 5px; }
-.shop-item { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 2px 10px; padding: 8px 0; border-top: 2px solid var(--plank); }
-.shop-item .buttons { grid-column: 1 / -1; margin: 4px 0 0; }
-.shop-item .buttons button { flex: 1 1 44px; padding: 0 6px; }
-.shop-item .buttons button:last-child { flex: 2 1 96px; }
-.shop-book li { display: grid; grid-template-columns: 72px minmax(0, 1fr); align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px dashed var(--border-lo); }
-.shop-book .fact { display: inline-block; margin-right: 10px; }
-.unknown .fish { filter: brightness(0) opacity(0.35); }
-.night-mode .unknown .fish { filter: opacity(0.4); }
+@keyframes shop-wave { to { transform: translateX(-60px); } }
+@keyframes shop-rise { from { translate: 0 20px; opacity: 1; } to { translate: 4px -90px; opacity: 0; } }
+@keyframes shop-swim { from { translate: -5px 1px; } to { translate: 5px -2px; } }
+@keyframes shop-bob { from { translate: 0 -2px; } to { translate: 0 3px; } }
+@keyframes shop-splash { from { opacity: 1; } to { opacity: 0.3; stroke-width: 5; } }
+@keyframes shop-spin { to { rotate: 360deg; } }
+@keyframes shop-pop { from { scale: 0.2; rotate: -25deg; } }

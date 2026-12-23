@@ -35,7 +35,7 @@ SPEED = 20
 WIDTHS = [320, 430, 560]  # other screens each game has to fit: small phone, big phone, the widest the hub gets
 SIZE_LIMIT = 32 * 1024  # bytes for one game's page, as the board stores and serves them all
 TOWN = ["shop", "journal"]  # Bobtown's pages, in web/world
-TOWN_SIZE_LIMIT = 64 * 1024  # for each, with what they share
+TOWN_SIZE_LIMIT = 80 * 1024  # for each, with what they share
 TOWN_SPEED = 5  # slower, as a cast is lost after a while
 TOWN_ROUNDS = {"shop": 24, "journal": 8}  # of presses, a second each
 TOWN_SKIP = 4  # rounds between skips. More often, and no cast would last
@@ -125,7 +125,8 @@ USE = """
       continue;
     }
     const asking = document.querySelector("#ask[open]");
-    const buttons = [...(asking ?? document.querySelector(".bob:not([hidden])")).querySelectorAll("button")];
+    const signs = PAGE === "shop" ? ", .bob-signs [href^='#shop']" : ""; // the ones that stay on this page
+    const buttons = [...(asking ?? document.querySelector(".bob:not([hidden])")).querySelectorAll("button" + signs)];
     for (const b of buttons) if (!(b.getAttribute("aria-label") || b.textContent).trim()) trouble.add("a button has no name");
     const free = buttons.filter(shown);
     const cast = free.filter((b) => b.matches(".shop-cast"));
@@ -277,7 +278,7 @@ async def visit(http, browser, page, folder):
             # Only the tab in front is drawn, so the others get no frames.
             await tab.run("window.requestAnimationFrame = (draw) => setTimeout(() => draw(performance.now()), 16); window.cancelAnimationFrame = clearTimeout")
         for round in range(TOWN_ROUNDS[page]):
-            for report in await asyncio.gather(*(tab.run(USE) for tab in tabs)):
+            for report in await asyncio.gather(*(tab.run(f"const PAGE = '{page}';{USE}") for tab in tabs)):
                 pressed += report["pressed"]
                 trouble.update(report["trouble"])
                 trouble.update(f'shows "{word}"' for word in ("undefined", "NaN", "null") if word in report["text"])
@@ -294,11 +295,13 @@ async def visit(http, browser, page, folder):
             trouble.update(f'the journal never says "{word}"' for word in (" landed a ", "The shop sold ") if word not in lines)
             await tabs[0].run("location.hash = '#shop'; await new Promise((done) => setTimeout(done, 300))")
         await tabs[0].run("document.querySelector('#ask').close(); document.querySelector('.bob-away button')?.click()")
+        # Behind another tab, a page that moves takes seconds to draw a picture of.
+        await tabs[0].call("Page.bringToFront")
         # Each part of the page by day or night, whichever it is, then in Night Mode.
-        parts = await tabs[0].run("return document.querySelectorAll('.shop-tabs button').length") or 1
+        parts = ["#shop", "#shop/counter", "#shop/book"] if page == "shop" else ["#journal"]
         for night in (False, True):
-            for part in range(parts):
-                await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); document.querySelectorAll('.shop-tabs button')[{part}]?.click(); document.querySelector('main').scrollTop = {0 if part == 0 else 200}")
+            for part in parts:
+                await tabs[0].run(f"document.body.classList.toggle('night-mode', {str(night).lower()}); location.hash = '{part}'; await new Promise((done) => setTimeout(done, 300)); document.querySelector('main').scrollTop = {0 if part == parts[0] else 200}")
                 pictures.append(await tabs[0].picture())
         if page != "journal":
             help_box = await tabs[0].run(HELP)

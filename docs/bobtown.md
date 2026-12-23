@@ -116,6 +116,17 @@ Starting a new trip lets whoever confirms it pick one trophy from that trip, suc
 
 The dungeon's table must stay out of the Arcade list, but still show in the Task Manager and as "Your turn" on the taskbar.
 
+## Look
+
+Bobtown has its own UI, like every game, and should feel like a place rather than a set of windows. Its pages use no hub panels.
+
+- **Getting around:** one row of signs on a wooden beam, which stays at the top: Lake, Shop, Book and Journal. The camp and dungeon add theirs to `PLACES` in `web/world/town.js`.
+- **The sky** is on every page: the sun and moon cross it with the trip clock, it turns orange near dusk and dawn, and it shows the weather. The time, forecast and money hang from the beam.
+- **Lake:** cut open like an aquarium. Tapping the water picks the spot and depth together. A fish swims there once both are known, so what people learn shows up where they need it.
+- **Reeling** takes over the page. The reel must stay in the same place when the fish bites, and in reach on a short phone.
+- **Shop:** orders pinned to a board, fish on ice and upgrades on a pegboard. **Book:** a card for each fish. **Journal:** a diary.
+- **Drawings** are in `web/world/art.js`, and their colors at the top of `web/world/town.css`, set for day, night and Night Mode. Movement stops for people who ask their phone for less of it.
+
 ## Trip clock
 
 The board has no battery clock, so it can't tell how long it was unplugged. Phones can: each sends its own time when it connects.
@@ -258,7 +269,7 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 - **Slow jobs:** `sim/host.py --speed 20` already runs time faster, but a night still takes 24 minutes. The simulator can jump ahead instead: `curl -X POST "http://localhost:8045/skip?hours=8"`. Phones' clocks don't speed up, so test the trip clock in the native tests instead.
 - **Page checks:** `tools/try_games.py` plays a table to its end, but the shop and camp never end. So `uv run python tools/try_games.py shop journal` has two tabs use them at random for a day and a half of trip time, with the same checks, and fails if nobody lands or sells a fish. Add the camp to `TOWN` there.
-- **Page size:** `tools/try_games.py` allows 64 KB for all of `web/world`, instead of the 32 KB per game. With the shop it holds about 43 KB, so the camp will need a limit of its own; the web partition has about 9 MB.
+- **Page size:** `tools/try_games.py` allows 80 KB for all of `web/world`, instead of the 32 KB per game. The town, shop and journal hold about 76 KB, much of it drawings, so the camp will need a limit of its own; the web partition has about 9 MB.
 
 ## Still open
 

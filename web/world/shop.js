@@ -3,8 +3,11 @@
 
 import { load, save } from "../store.js";
 import { ask, button, el } from "../ui.js";
+import { BAITS as BAIT_ART, FIGHT, fishDrawing, fishPicture, GEAR as GEAR_ART, hookAt, LAKE, LOCK, picture, REEL, STAND } from "./art.js";
 import { Reel } from "./reel.js";
-import { duration, follow as askFor, townTop, tripMinute } from "./town.js";
+import { duration, follow as askFor, style, townTop, tripMinute } from "./town.js";
+
+await style("shop.css");
 
 export const uses = ["world", "shop", "cast", "catch", "away"];
 
@@ -20,28 +23,13 @@ const GEAR_HELP = ["Big fish pull less hard.", "Holds more fish, and brings bigg
 const SPOT_BOAT = [0, 0, 1, 3];
 const DEPTH_BOAT = [0, 0, 2];
 const ASK_ABOVE = 20; // dollars that anyone may spend without being asked
-const MAP = [[74, 134], [44, 62], [238, 146], [262, 56]]; // where the spots are
-
-// Body length and height, tail, and back fin, enough to tell twelve apart.
-const SHAPES = [
-  [50, 34, 0, 1], [56, 24, 0, 2], [54, 32, 0, 1], [56, 22, 1, 0], [66, 32, 0, 3], [64, 24, 0, 2],
-  [68, 28, 0, 2], [66, 20, 0, 1], [70, 20, 0, 2], [76, 22, 1, 1], [84, 15, 0, 0], [90, 14, 2, 4],
-];
-const FINS = ["M58 0q8-9 16-1", "M36 0q10-14 24-2", "M32 0l6-11 5 6 5-6 5 6 6 4", "M28 0q12-12 36-3", "M20-1l4-6 5 6 5-6 5 6 5-5 5 6"];
-
-function fishPicture(index, className = "fish") {
-  const [length, height, tail, fin] = SHAPES[index];
-  const left = 50 - length / 2;
-  const right = left + length;
-  const tails = [`M${right - 6} 25l14-11-4 11 4 11z`, `M${right - 7} 25l12-9q5 9 0 18z`, `M${right - 6} 25l17-14-8 14 4 7z`];
-  const span = el("span", { className });
-  span.innerHTML = `<svg viewBox="0 0 100 50" aria-hidden="true"><g transform="translate(0 ${25 - height / 2 + 2})"><path d="${FINS[fin]}" class="fin"/></g><path class="fin" d="${tails[tail]}"/><ellipse cx="50" cy="25" rx="${length / 2}" ry="${height / 2}"/><path class="belly" d="M${left + 4} ${25 + height / 6}Q50 ${25 + height * 0.62} ${right - 6} ${25 + height / 8}"/><circle class="eye" cx="${left + length * 0.16}" cy="${25 - height * 0.12}" r="2.4"/></svg>`;
-  return span;
-}
+const BOATS = ["", "a rowboat", "an anchor", "an outboard motor"];
+const GEAR_TOP = [4, 3, 3];
+const ON_ICE = 8; // fish drawn on a shelf, however many are for sale
 
 const pounds = (tenths) => `${(tenths / 10).toFixed(1)} lb`;
 
-let app, state, top, pageTabs, pages;
+let app, state, top, pages;
 let page = "lake";
 // Taps wait for the server's answer, so buying twice takes two decisions.
 let waiting = false;
@@ -67,47 +55,34 @@ export function refused(code) {
 
 // --- The lake -------------------------------------------------------------------
 
-let spots, depths, baits, buyBait, castButton, lakeNote, map, sheet;
+let cells, tags, baits, buyBait, castButton, lakeNote, angler, rig, lure, sheet;
 let choice = { spot: 0, depth: 0, bait: 0 };
 
-const choices = (names, key) =>
-  names.map((name, index) => {
-    const pick = el("button", { type: "button", onclick: () => choose(key, index) }, el("span", {}, name), el("small"));
-    return pick;
-  });
-
-function choose(key, index) {
-  choice = { ...choice, [key]: index };
+function choose(change) {
+  choice = { ...choice, ...change };
   draw();
 }
 
-const group = (label, buttons) => {
-  const box = el("div", { className: "shop-picks" }, ...buttons);
+const group = (className, label, ...inside) => {
+  const box = el("div", { className }, ...inside);
   box.setAttribute("role", "group");
   box.setAttribute("aria-label", label);
   return box;
 };
 
+// The lake is cut open like an aquarium. Tapping it picks a spot and a depth.
 function createLake() {
-  map = el("div", { className: "shop-map" });
-  map.innerHTML = `<svg viewBox="0 0 320 190" aria-hidden="true">
-    <path class="shore" d="M0 0H320V190H0Z"/>
-    <path class="water" d="M24 40Q40 8 110 16T230 14Q300 18 306 70T290 160Q250 186 170 178T60 178Q14 160 18 110T24 40Z"/>
-    <path class="depth" d="M90 66Q140 40 196 52T236 108Q210 140 150 134T84 108T90 66Z"/><path class="depth" d="M124 78Q156 64 186 76T190 108Q160 120 134 108T124 78Z"/>
-    <path class="plank" d="M56 184l8-44h20l-6 44z"/><path class="plank" d="M52 150h44v5H52z"/>
-    <path class="reeds" d="M28 84V56M34 88V50M41 90V58M48 88V48M55 86V56M61 82V52"/>
-    <path class="rocks" d="M210 160l10-14 12 4 8-12 16 8 8 16z"/>
-    <path class="island" d="M236 64q6-16 28-16t26 14q-6 10-28 10t-26-8z"/><path class="reeds" d="M264 52V30M264 30l-9 10M264 30l9 10M264 22l-7 9M264 22l7 9"/>
-  </svg>`;
-  spots = choices(SPOTS, "spot");
-  spots.forEach((spot, i) => {
-    spot.className = "shop-spot";
-    spot.style.left = `${(MAP[i][0] / 320) * 100}%`;
-    spot.style.top = `${(MAP[i][1] / 190) * 100}%`;
-  });
-  map.append(...spots);
-  depths = choices(DEPTHS, "depth");
-  baits = choices(BAITS, "bait");
+  const map = group("shop-map", "Where to fish");
+  map.innerHTML = LAKE;
+  [angler, rig, lure] = [".shop-angler", ".shop-rig", ".shop-lure"].map((name) => map.querySelector(name));
+  cells = DEPTHS.flatMap((_, depth) => SPOTS.map((_, spot) => ({ spot, depth, pick: el("button", { type: "button", onclick: () => choose({ spot, depth }) }) })));
+  tags = SPOTS.map((name) => el("p", {}, el("b", {}, name), el("small")));
+  map.append(
+    el("div", { className: "shop-tags" }, ...tags),
+    el("div", { className: "shop-cells" }, ...cells.map(({ pick }) => pick)),
+    el("div", { className: "shop-depths" }, ...DEPTHS.map((name) => el("span", {}, name))),
+  );
+  baits = BAITS.map((name, bait) => el("button", { type: "button", onclick: () => choose({ bait }) }, picture("shop-bait", "0 0 40 32", BAIT_ART[bait]), el("span", {}, name), el("small")));
   buyBait = button("", () => {
     const { bait } = choice;
     act({ do: "bait", bait, from: state.shop.bait[bait].left });
@@ -115,31 +90,56 @@ function createLake() {
   castButton = button("Cast", startCast, { className: "shop-cast" });
   lakeNote = el("p", { className: "shop-note" });
   sheet = createSheet();
-  const setup = el("div", { className: "shop-setup" }, el("h3", {}, "How deep"), group("Depth", depths), el("h3", {}, "Bait"), group("Bait", baits), buyBait, castButton, lakeNote);
-  return el("section", { className: "window shop-lake" }, el("h2", {}, "THE LAKE"), map, setup, sheet);
+  return el("section", { className: "shop-lake" }, map, el("div", { className: "shop-setup" }, group("shop-tray", "Bait", ...baits), el("div", { className: "shop-go" }, buyBait, castButton), lakeNote), sheet);
 }
+
+const needs = ({ spot, depth }) => Math.max(SPOT_BOAT[spot], DEPTH_BOAT[depth]);
+
+// What is in one part of the water: the fish known to live there, or a lock.
+function fillCell(cell, boat, fish) {
+  const { spot, depth, pick } = cell;
+  const locked = needs(cell) > boat;
+  const here = fish.flatMap((one, i) => (one.spot === spot && one.depth === depth ? [i] : []));
+  const key = `${locked} ${here}`;
+  if (cell.key === key) return;
+  cell.key = key;
+  const place = `${SPOTS[spot]}, ${DEPTHS[depth].toLowerCase()}`;
+  const names = here.map((i) => fish[i].name).join(" and ");
+  pick.setAttribute("aria-label", locked ? `${place}: needs ${BOATS[needs(cell)]}` : names ? `${place}: ${names} here` : place);
+  pick.replaceChildren(...(locked ? [picture("shop-lock", "0 0 20 20", LOCK)] : here.map((i) => fishPicture(i))));
+}
+
+const place = (part, [x, y]) => (part.style.transform = `translate(${x}px, ${y}px)`);
 
 function drawLake() {
   const { shop, connected } = state;
   const boat = shop.gear[2].level;
-  if (SPOT_BOAT[choice.spot] > boat) choice.spot = 0;
-  if (DEPTH_BOAT[choice.depth] > boat) choice.depth = 0;
+  if (needs(choice) > boat) choice = { ...choice, spot: 0, depth: 0 };
   const busy = phase !== null;
-  const mark = (buttons, key, locked, detail) =>
-    buttons.forEach((pick, i) => {
-      pick.setAttribute("aria-pressed", String(choice[key] === i));
-      pick.disabled = busy || locked(i);
-      pick.lastChild.textContent = detail(i);
-    });
-  const others = (i) => shop.fishing.filter(({ spot }) => spot === i).map(({ name }) => name).join(", ");
-  mark(spots, "spot", (i) => SPOT_BOAT[i] > boat, (i) => (SPOT_BOAT[i] > boat ? "needs a boat" : others(i)));
-  mark(depths, "depth", (i) => DEPTH_BOAT[i] > boat, (i) => (DEPTH_BOAT[i] > boat ? "needs a boat" : ""));
-  mark(baits, "bait", () => false, (i) => (i ? String(shop.bait[i].left) : "plenty"));
-  baits.forEach((pick, i) => pick.setAttribute("aria-label", `${BAITS[i]}, ${i ? `${shop.bait[i].left} left` : "never runs out"}`));
+  for (const cell of cells) {
+    fillCell(cell, boat, shop.fish);
+    cell.pick.disabled = busy || needs(cell) > boat;
+    cell.pick.setAttribute("aria-pressed", String(cell.spot === choice.spot && cell.depth === choice.depth));
+  }
+  tags.forEach((tag, i) => (tag.lastChild.textContent = SPOT_BOAT[i] > boat ? `needs ${["", "rowboat", "", "motor"][SPOT_BOAT[i]]}` : shop.fishing.filter(({ spot }) => spot === i).map(({ name }) => name).join(", ")));
+  place(angler, STAND[choice.spot]);
+  angler.classList.toggle("afloat", choice.spot > 0 && boat > 0);
+  place(rig, hookAt(choice.spot, choice.depth));
+  if (lure.dataset.bait !== String(choice.bait)) {
+    lure.dataset.bait = choice.bait;
+    lure.innerHTML = BAIT_ART[choice.bait];
+  }
+  baits.forEach((pick, i) => {
+    pick.setAttribute("aria-pressed", String(choice.bait === i));
+    pick.disabled = busy;
+    pick.lastChild.textContent = i ? `${shop.bait[i].left} left` : "plenty";
+    pick.setAttribute("aria-label", `${BAITS[i]}, ${i ? `${shop.bait[i].left} left` : "never runs out"}`);
+  });
 
   const { left, price } = shop.bait[choice.bait];
   buyBait.hidden = busy || choice.bait === 0;
-  buyBait.textContent = `Buy ${shop.pack} ${BAITS[choice.bait].toLowerCase()} for $${price}`;
+  buyBait.textContent = `Buy ${shop.pack} for $${price}`;
+  buyBait.setAttribute("aria-label", `Buy ${shop.pack} ${LOVES[choice.bait]} for $${price}`);
   buyBait.disabled = !connected || waiting || state.world.money < price;
   castButton.hidden = busy;
   castButton.disabled = !connected || waiting || left === 0;
@@ -168,7 +168,7 @@ let biteAt = 0;
 let landed = false;
 let sold = false;
 let seenCast = null, seenCatch = null, pendingCatch = null;
-let title, story, water, shadow, bar, word, hold, sheetButtons, easy, picture;
+let title, story, fight, bar, word, hold, sheetButtons, easy, caught;
 
 const ENDINGS = {
   snapped: "Snap! The line broke. Let go sooner when it runs.",
@@ -180,14 +180,16 @@ function createSheet() {
   title = el("h3");
   title.setAttribute("role", "status");
   story = el("p");
-  picture = el("div", { className: "shop-caught" });
-  shadow = el("i");
-  water = el("div", { className: "shop-water" }, el("span", {}, "you"), shadow);
-  water.setAttribute("aria-hidden", "true");
+  caught = el("div", { className: "shop-caught" });
+  const water = el("div", { className: "shop-water" });
+  water.innerHTML = FIGHT;
+  fight = Object.fromEntries(["rod", "line", "float", "shadow", "splash"].map((part) => [part, water.querySelector(`.shop-${part}`)]));
   bar = el("i");
   word = el("b");
   const strain = el("div", { className: "shop-strain" }, bar, word);
-  hold = el("button", { type: "button", className: "shop-hold" }, "Hold to reel");
+  hold = el("button", { type: "button", className: "shop-hold" });
+  hold.innerHTML = REEL;
+  hold.append(el("span", {}, "Hold to reel"));
   const press = (on) => (event) => {
     event.preventDefault();
     if (on && event.pointerId !== undefined && event.isTrusted) hold.setPointerCapture(event.pointerId);
@@ -207,7 +209,7 @@ function createSheet() {
   addEventListener("hashchange", () => {
     if (location.hash !== "#shop" && (phase === "reeling" || phase === "waiting")) finish(false, "It got away while you were elsewhere.");
   });
-  return el("div", { className: "shop-sheet", hidden: true }, title, picture, story, water, strain, hold, el("label", { className: "shop-easy" }, easy, "Easy reel (no penalty)"), sheetButtons);
+  return el("div", { className: "shop-sheet", hidden: true }, water, caught, title, story, strain, hold, el("label", { className: "shop-easy" }, easy, "Easy reel (no penalty)"), sheetButtons);
 }
 
 function grip(on) {
@@ -221,7 +223,7 @@ function startCast() {
   act({ do: "cast", ...choice });
   if (!waiting) phase = null; // no connection
   draw();
-  if (phase) sheet.parentElement.scrollIntoView({ block: "nearest" });
+  if (phase) sheet.scrollIntoView({ block: "nearest" });
 }
 
 function tick() {
@@ -230,6 +232,7 @@ function tick() {
   if (phase === "waiting" && now >= biteAt) {
     phase = "reeling";
     reel = new Reel(cast.pull, easy.checked);
+    word.textContent = "";
     buzz(80);
     drawSheet();
   }
@@ -253,7 +256,22 @@ function drawReel() {
   bar.style.width = `${Math.min(100, strain * 100)}%`;
   sheet.classList.toggle("red", red || strain > 0.88);
   sheet.classList.toggle("running", running);
-  shadow.style.left = `${12 + line * 78}%`;
+  // Only a shadow, but its size says what is coming.
+  const size = 0.55 + cast.pull / 110;
+  const x = 104 + line * 215;
+  const y = 74 + Math.min(1, line * 2.2) * 62 + Math.sin(performance.now() / (running ? 110 : 420)) * (running ? 5 : 8);
+  const way = running ? -1 : 1;
+  fight.shadow.setAttribute("transform", `translate(${x} ${y}) scale(${size * way} ${size})`);
+  fight.splash.setAttribute("transform", `translate(${x} 64)`);
+  drawLine(strain, x - 26 * size * way, y);
+}
+
+// The rod bends and the line straightens as the strain grows.
+function drawLine(strain, x, y) {
+  const tight = Math.min(1, strain);
+  const [tipX, tipY] = [104 - tight * 10, 8 + tight * 30];
+  fight.rod.setAttribute("d", `M50 43Q${84 - tight * 4} ${16 - tight * 8} ${tipX} ${tipY}`);
+  fight.line.setAttribute("d", `M${tipX} ${tipY}Q${(tipX + x) / 2} ${(tipY + y) / 2 + (1 - tight) * 34} ${x} ${y}`);
 }
 
 // The phone decides how it ended. The server is told until it answers.
@@ -287,7 +305,7 @@ function showCatch(result) {
   phase = "over";
   if (!result.landed) return;
   title.textContent = `A ${pounds(result.weight)} ${result.name}!`;
-  picture.replaceChildren(fishPicture(result.fish));
+  caught.innerHTML = `<i></i><span class="fish"><svg viewBox="0 0 100 50" aria-hidden="true">${fishDrawing(result.fish)}</svg></span>`;
   const lines = [];
   if (result.first) lines.push("The first one of the trip!");
   else if (result.beat) lines.push(`You beat ${result.beat}'s record!`);
@@ -323,11 +341,14 @@ function sheetActions() {
 function drawSheet() {
   sheet.hidden = phase === null;
   sheet.dataset.phase = phase ?? "";
+  sheet.dataset.end = phase === "sent" || phase === "over" ? (landed ? "won" : "lost") : "";
   if (phase === "asked" || phase === "waiting") {
     title.textContent = "Waiting for a bite…";
-    story.textContent = "Hold the button to reel. Let go when the fish runs, or the line snaps.";
-    picture.replaceChildren();
+    story.textContent = "Hold the reel to pull it in. Let go when the fish runs!";
+    caught.replaceChildren();
     sheet.classList.remove("red", "running");
+    fight.float.setAttribute("transform", "translate(236 64)");
+    drawLine(0.1, 236, 56);
   }
   if (phase === "reeling") story.textContent = "";
   if (phase === "sent" && landed) title.textContent = "Got it!";
@@ -344,25 +365,26 @@ let orders, shelf, gear, stock;
 
 function createCounter() {
   orders = el("ul", { className: "plain shop-orders" });
-  shelf = el("ul", { className: "plain" });
-  gear = el("ul", { className: "plain" });
+  shelf = el("ul", { className: "plain shop-shelf" });
+  gear = el("ul", { className: "plain shop-gear" });
   stock = el("p", { className: "shop-note" });
   return el(
     "div",
-    {},
-    el("section", { className: "window shop-board" }, el("h2", {}, "ORDERS"), orders),
-    el("section", { className: "window" }, el("h2", {}, "SHELF"), stock, shelf),
-    el("section", { className: "window" }, el("h2", {}, "UPGRADES"), gear),
+    { className: "shop-front" },
+    el("p", { className: "shop-awning" }, el("b", {}, "Bobtown Tackle")),
+    el("section", { className: "shop-board" }, el("h2", {}, "Orders"), orders),
+    el("section", { className: "shop-case" }, el("h2", {}, "On ice"), stock, shelf),
+    el("section", { className: "shop-wall" }, el("h2", {}, "Upgrades"), gear),
   );
 }
 
 const off = () => !state.connected || waiting;
 
-function orderRow({ id, who, what, count, have, pay, due }) {
+function orderRow({ id, who, fish, what, count, have, pay, due }) {
   const left = Math.max(0, Math.round(due - tripMinute()));
   const fill = button(`Fill $${pay}`, () => act({ do: "fill", order: id }), { disabled: off() || have < count });
   fill.setAttribute("aria-label", `Fill ${who}'s order of ${what} for $${pay}`);
-  return el("li", { className: "row" }, el("span", {}, el("b", {}, who), ` wants ${what}.`, el("small", {}, `You have ${have}. Due in ${duration(left)}.`)), fill);
+  return el("li", { className: have < count ? "" : "ready" }, el("b", {}, who), fishPicture(fish), el("span", {}, `wants ${what}`), el("small", {}, `You have ${have}. Due in ${duration(left)}.`), fill);
 }
 
 function shelfRow(fish, index) {
@@ -374,10 +396,11 @@ function shelfRow(fish, index) {
     return made;
   };
   const price = make(`${PRICES[level]} $${prices[level]}`, `${name}: ${PRICES[level]} price, $${prices[level]}. Change it`, () => act({ do: "price", fish: index, level: (level + 1) % 3 }));
+  price.className = "shop-price";
   return el(
     "li",
     { className: "shop-item" },
-    fishPicture(index),
+    el("div", { className: "shop-ice" }, ...Array.from({ length: Math.min(count, ON_ICE) || 1 }, () => fishPicture(index, count ? "" : "ghost"))),
     el("span", {}, el("b", {}, name), el("small", {}, `${count} for sale, ${cooler} in the cooler`)),
     el(
       "div",
@@ -397,65 +420,64 @@ async function upgrade(index) {
 }
 
 function gearRow({ level, price, next }, index) {
-  const label = el("span", {}, el("b", {}, index === 2 && level === 0 ? "No boat yet" : `${GEAR[index]} ${index === 2 ? level : level + 1}`), el("small", {}, price ? `Next: ${next}. ${GEAR_HELP[index]}` : "As good as it gets."));
-  if (!price) return el("li", { className: "row" }, label);
+  const pips = el("span", { className: "shop-pips" }, ...Array.from({ length: GEAR_TOP[index] }, (_, i) => el("i", { className: i < level ? "on" : "" })));
+  const label = el("span", {}, el("b", {}, index === 2 && level === 0 ? "No boat yet" : `${GEAR[index]} ${index === 2 ? level : level + 1}`), pips, el("small", {}, price ? `Next: ${next}. ${GEAR_HELP[index]}` : "As good as it gets."));
+  const row = el("li", { className: index === 2 && level === 0 ? "none" : "" }, picture("shop-tool", "0 0 60 60", GEAR_ART[index]), label);
+  if (!price) return row;
   const buy = button(`$${price}`, () => upgrade(index), { disabled: off() || state.world.money < price });
   buy.setAttribute("aria-label", `Buy ${next} for $${price}`);
-  return el("li", { className: "row" }, label, buy);
+  row.append(buy);
+  return row;
 }
 
 function drawCounter() {
   const { shop } = state;
-  orders.replaceChildren(...(shop.orders.length ? shop.orders.map(orderRow) : [el("li", {}, "No orders right now. People ask for fish they have seen here.")]));
+  orders.replaceChildren(...(shop.orders.length ? shop.orders.map(orderRow) : [el("li", { className: "none" }, "No orders right now. People ask for fish they have seen here.")]));
   const rows = shop.fish.flatMap((fish, i) => (fish.cooler || fish.shelf ? [shelfRow(fish, i)] : []));
-  shelf.replaceChildren(...(rows.length ? rows : [el("li", {}, "Nothing to sell yet. Go fishing!")]));
+  shelf.replaceChildren(...(rows.length ? rows : [el("li", { className: "none" }, "Nothing to sell yet. Go fishing!")]));
   stock.textContent = `Holding ${shop.held} of ${shop.room} fish. Customers come every so often, mostly by day, even while you're away.`;
   gear.replaceChildren(...shop.gear.map(gearRow));
 }
 
 // --- The book -----------------------------------------------------------------------------
 
-let book;
+let book, found;
 
 function createBook() {
   book = el("ul", { className: "plain shop-book" });
-  return el("section", { className: "window" }, el("h2", {}, "RECORDS AND LAKE NOTES"), book);
+  found = el("p", { className: "shop-note" });
+  return el("section", { className: "shop-guide" }, el("h2", {}, "Fish of the lake"), found, book);
 }
 
 function bookEntry(fish, index) {
-  if (!fish.caught) return el("li", { className: "unknown" }, fishPicture(index), el("span", {}, el("b", {}, "???"), el("small", {}, "Nobody has landed one yet.")));
-  const known = (label, value) => el("span", { className: "fact" }, `${label}: `, el("b", {}, value ?? "?"));
-  const facts = el(
-    "small",
+  if (!fish.caught) return el("li", { className: "unknown" }, fishPicture(index), el("b", {}, "???"), el("small", {}, "Nobody has landed one yet."));
+  const facts = [["Spot", SPOTS[fish.spot]], ["Depth", DEPTHS[fish.depth]], ["Bites", TIMES[fish.time]], ["Bait", BAITS[fish.likesBait]], ["Likes", fish.likes], ["Hates", fish.hates]];
+  return el(
+    "li",
     {},
-    known("Spot", SPOTS[fish.spot]),
-    known("Depth", DEPTHS[fish.depth]),
-    known("Bites", TIMES[fish.time]),
-    known("Bait", BAITS[fish.likesBait]),
-    known("Likes", fish.likes),
-    known("Hates", fish.hates),
+    fishPicture(index),
+    el("b", {}, fish.name),
+    el("small", {}, `Best: ${pounds(fish.best)} by ${fish.mine ? "you" : fish.by}. Caught: ${fish.caught}.`),
+    el("dl", {}, ...facts.map(([label, value]) => el("div", { className: value ? "" : "blank" }, el("dt", {}, label), el("dd", {}, value ?? "?")))),
   );
-  return el("li", {}, fishPicture(index), el("span", {}, el("b", {}, fish.name), el("small", {}, `Best: ${pounds(fish.best)} by ${fish.mine ? "you" : fish.by}. Caught: ${fish.caught}.`), facts));
 }
 
-const drawBook = () => book.replaceChildren(...state.shop.fish.map(bookEntry));
+function drawBook() {
+  const { fish } = state.shop;
+  found.textContent = `Found ${fish.filter(({ caught }) => caught).length} of ${fish.length}. Each catch can teach you something new.`;
+  book.replaceChildren(...fish.map(bookEntry));
+}
 
 // --- The page -------------------------------------------------------------------------------
 
 export function create(root, theApp) {
   app = theApp;
-  top = townTop(root, "#shop");
-  root.append(el("link", { rel: "stylesheet", href: new URL("shop.css", import.meta.url) }));
-  const names = { lake: "Lake", counter: "Shop", book: "Book" };
-  pageTabs = Object.entries(names).map(([id, label]) => button(label, () => ((page = id), draw()), { value: id }));
+  top = townTop(root);
   pages = { lake: createLake(), counter: createCounter(), book: createBook() };
   for (const element of Object.values(pages)) element.hidden = true; // until the shop arrives
-  const tabs = el("div", { className: "shop-tabs" }, ...pageTabs);
-  tabs.setAttribute("role", "group");
-  tabs.setAttribute("aria-label", "Tackle shop");
   const rules = el("div");
   rules.innerHTML = HELP; // our own text
-  root.append(tabs, ...Object.values(pages), el("details", { className: "window help" }, el("summary", {}, "HELP"), rules));
+  root.append(...Object.values(pages), el("details", { className: "help" }, el("summary", {}, "Help"), rules));
 }
 
 // Redrawing could swallow a tap, so each page is only redrawn when it differs.
@@ -463,11 +485,6 @@ const drawn = {};
 function draw() {
   const { shop, world, connected } = state;
   if (!shop || !world) return;
-  for (const tab of pageTabs) {
-    tab.setAttribute("aria-pressed", String(tab.value === page));
-    const ready = tab.value === "counter" && shop.orders.some(({ have, count }) => have >= count);
-    tab.textContent = { lake: "Lake", counter: ready ? "Shop: order ready" : "Shop", book: "Book" }[tab.value];
-  }
   for (const [id, element] of Object.entries(pages)) element.hidden = id !== page;
   const key = JSON.stringify([shop, world.money, connected, waiting, Math.floor(world.ms / 60000)]);
   if (page === "lake") {
@@ -483,6 +500,7 @@ export function render(theState) {
   const news = state?.shop !== theState.shop;
   state = { ...theState };
   top(theState);
+  page = { "#shop/counter": "counter", "#shop/book": "book" }[location.hash] ?? "lake";
   if (news || !state.connected) waiting = false;
   if (!state.connected && phase === "asked") phase = null;
   if (state.cast && state.cast !== seenCast) {
@@ -512,7 +530,7 @@ const HELP = `
 <p>Run one tackle shop together. Fish the lake, sell what you catch, and spend the money on gear that reaches bigger fish. There is no way to lose, and the shop keeps selling while everyone is away.</p>
 <h3>Fishing</h3>
 <ul>
-  <li>Pick a spot on the map, a depth and a bait, then tap <b>Cast</b> and wait for a bite.</li>
+  <li>Tap the water where the hook should go, which picks the spot and the depth. Pick a bait, then tap <b>Cast</b> and wait for a bite.</li>
   <li><b>Hold</b> the button to reel. When the fish <b>runs, let go</b>, or the line gets too tight and snaps.</li>
   <li>Don't let go for long: a slack line loses the fish, and a running fish can take all your line.</li>
   <li>Tugging again and again jerks the line. Smooth is better.</li>
@@ -520,7 +538,7 @@ const HELP = `
   <li>If your phone goes to sleep, the fish gets away. The bait is used up either way.</li>
 </ul>
 <h3>Finding fish</h3>
-<p>Each fish has a favorite spot, depth, bait and weather, and some only bite by day or at night. Every catch can teach you one of these, and it goes in the <b>Book</b> for everyone. A Bobtown day lasts 100 minutes: 65 of daylight, then 35 of night. The sign at the top shows tomorrow's weather, so you can plan.</p>
+<p>Each fish has a favorite spot, depth, bait and weather, and some only bite by day or at night. Every catch can teach you one of these, and it goes in the <b>Book</b> for everyone. Once you know both the spot and the depth, the fish swims there on the lake too. A Bobtown day lasts 100 minutes: 65 of daylight, then 35 of night. The sign at the top shows tomorrow's weather, so you can plan.</p>
 <h3>Selling</h3>
 <ul>
   <li>A catch goes in the cooler. Under <b>Shop</b>, use <b>+</b> or <b>All</b> to put fish on the shelf.</li>

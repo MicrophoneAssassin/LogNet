@@ -64,7 +64,7 @@ The Start menu lists `Arcade`, `Notes`, `Ref`, `Config` and `Task Manager`, then
 
 Retro-modern 90s look: no external fonts or images, square corners, 2px bevels that invert when pressed, title bars such as `[LOGNET.EXE]`, `[NOTES.TXT]` and `[45S.EXE]`. Monospace for chrome and scores, `system-ui` at 15-16px for reading. Touch targets at least 44px, `100dvh`, no sideways scrolling. Suits must be distinguishable by shape, since Night Mode removes color differences.
 
-Every game has its own UI inside the table window, rather than following the theme: Tic-Tac-Toe is sticks and pebbles in the dirt, Four in a Row an upright plastic board, Yacht a ship's log on deck, Farkle a leather dice tray, 45s a plaid blanket and Cribbage a wooden board on felt. Night Mode still applies to them. They are drawn with CSS and SVG only, at most 32 KB each, so they scale to any phone and stay small on the board. See "The page" in [adding-a-game.md](adding-a-game.md).
+Every game has its own UI inside the table window, rather than following the theme: Tic-Tac-Toe is sticks and pebbles in the dirt, Four in a Row an upright plastic board, Yacht a ship's log on deck, Farkle a leather dice tray, 45s a plaid blanket and Cribbage a wooden board on felt. [Bobtown](bobtown.md) is a lakeside town. Night Mode still applies to them. They are drawn with CSS and SVG only, at most 32 KB each, so they scale to any phone and stay small on the board. See "The page" in [adding-a-game.md](adding-a-game.md).
 
 ```css
 :root {
