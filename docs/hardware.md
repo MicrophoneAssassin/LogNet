@@ -60,7 +60,7 @@ Press the board's reset button to see the results again. `Ctrl+C` leaves the mon
 
 Results from the first board, 2026-12-22:
 
-- Chip, flash, PSRAM and saves were all OK. The start number went up after each reset. Pulling the plug hasn't been tried yet.
+- Chip, flash, PSRAM and saves were all OK. The start number went up after each reset and after pulling the plug.
 - The web page, WebSocket and LED buttons worked from a phone, on an open network. The LED is on pin 48.
 - The slowest bot choice was 82 ms, in Four in a Row. The others stayed under 20 ms.
 - With Wi-Fi compiled in, 4,784 bytes of the stack were never used, and about 309 KB of RAM was free before Wi-Fi started.
