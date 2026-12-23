@@ -81,7 +81,7 @@ uv run python tools/try_games.py
 uvx --python 3.12 --from platformio==6.2.0 pio run -e board
 ```
 
-So far this is a hardware test, not the games. [docs/hardware.md](docs/hardware.md) has the steps to flash it.
+[docs/hardware.md](docs/hardware.md) has the steps to flash it, under "Flash the hub".
 
 ## Set up a new PC
 

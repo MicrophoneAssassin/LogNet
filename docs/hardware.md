@@ -30,17 +30,43 @@ WebSocket care: call `cleanupClients()` about once a second and `Hub::tick()` ab
 
 `Host::status()` fills the Task Manager: heap and PSRAM from `ESP.getHeapSize()`, `getFreeHeap()`, `getPsramSize()` and `getFreePsram()`, storage from the saves partition, the chip temperature from `temperatureRead()`, and the restart reason from `esp_reset_reason()` in plain words. "Brownout" there points at the power bank. Leave out any reading that fails.
 
-The Wi-Fi password lives in `firmware/secrets.h`, which Git ignores. Copy `firmware/secrets.example.h` to make it. Without a password the hardware test runs an open network.
+The Wi-Fi password lives in `firmware/secrets.h`, which Git ignores. Copy `firmware/secrets.example.h` to make it. Without a password the network is open, for the hub and the hardware test alike. After changing it, upload the firmware again.
+
+## Flash the hub
+
+Either port works: `COM` or `USB`. Find the board's port with `uvx --from platformio==6.2.0 pio device list`, and use it in place of `COM7`.
+
+1. Upload the firmware:
+
+```powershell
+uvx --python 3.12 --from platformio==6.2.0 pio run -e board -t upload --upload-port COM7
+```
+
+2. Upload the web files. Do this again whenever anything in `web/` changes. It leaves saved games and notes alone:
+
+```powershell
+uvx --python 3.12 --from platformio==6.2.0 pio run -e board -t uploadfs --upload-port COM7
+```
+
+3. Watch the log, then press the reset button to see it from the start. `Ctrl+C` leaves:
+
+```powershell
+uvx --python 3.12 --from platformio==6.2.0 pio device monitor -e board --port COM7
+```
+
+A good start says `Saves: OK`, `Web files:` with a count, `Wi-Fi: LogNet, http://192.168.4.1` and `Ready`, with no `FAIL`.
+
+4. Join the `LogNet` Wi-Fi on a phone and open `http://192.168.4.1` in its browser.
 
 ## Bare hardware test
 
-`firmware/main.cpp` is the test that starts phase 4. It checks flash, PSRAM and saves, times every bot on the chip, then serves a page with a WebSocket ping and a button for each possible LED pin.
+Run this on each new board before the hub. `firmware/hardware_test.cpp` checks flash, PSRAM and saves, times every bot on the chip, then serves a page with a WebSocket ping and a button for each possible LED pin.
 
 1. Optional: put a password in `firmware/secrets.h`. Without one, the network is open.
 2. Plug a cable into the port marked `COM`, then upload and watch the results:
 
 ```powershell
-uvx --python 3.12 --from platformio==6.2.0 pio run -e board -t upload -t monitor
+uvx --python 3.12 --from platformio==6.2.0 pio run -e hardware_test -t upload -t monitor
 ```
 
 3. Join the `LogNet` Wi-Fi on a phone and open `http://192.168.4.1`. Try Ping, then the LED buttons, and note which pin lights up.

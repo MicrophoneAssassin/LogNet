@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22. Porting the hub is next. Bobtown and four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle and Cribbage are done, Mancala is next in the queue below. All six games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, and the hub was ported and boots on it the same day. Playing on it from phones is next. Bobtown and four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -50,7 +50,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
   - [ ] Oh Hell: engine game. Builds shared trick-taking, with bids and changing trumps.
   - [ ] Euchre: engine game, on the shared tricks. Adds partners and a reordered trump suit.
   - [ ] Hanabi-style and the rest of the trick-taking games.
-- [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. The first board passed on 2026-12-22; see "Bare hardware test" in [docs/hardware.md](docs/hardware.md). Then port the shell, portal, storage and wireless updates. Write flashing notes: `COM` port, upload firmware, then upload the filesystem image.
+- [ ] **4. Hardware.** Start with a bare test: boot, PSRAM, LED pin, Wi-Fi, WebSocket. The first board passed on 2026-12-22; see "Bare hardware test" in [docs/hardware.md](docs/hardware.md). The shell, portal and storage are ported, and the flashing steps are under "Flash the hub" there. Still to do: try the hub and the portal page on both kinds of phone, and wireless updates.
   Done when: an iPhone and an Android phone finish an Auction 45s match, and it resumes after the plug is pulled.
 - [ ] **5. Camp readiness.** Overnight power test, range, handheld netplay, case fit and heat, spare board flashed.
   Done when: it runs a full night unattended and both handhelds complete a netplay session.
