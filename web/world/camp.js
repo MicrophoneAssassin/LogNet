@@ -14,8 +14,9 @@ const FORAGE = 1;
 const BUILD = 2;
 const BAITS = ["worms", "corn", "minnows", "crayfish", "fireflies"];
 const ASK_ABOVE = 20; // dollars that anyone may spend without being asked
+const ASK_TOKENS = 8; // or this many tokens and up
 
-let app, state, top, scene, event, campers, stores, buildings, kitchen, smoker, trophies;
+let app, state, top, scene, event, visitor, quest, fair, campers, stores, buildings, kitchen, smoker, trophies;
 // Taps wait for the server's answer, so doing something twice takes two decisions.
 let waiting = false;
 let drawn = "";
@@ -139,9 +140,9 @@ function buildingRow({ name: id, does, wood, work, progress, paid }, build) {
 
 // --- Something happening --------------------------------------------------------
 
-function cost({ wood, food, money, fish, bait, baits }) {
+function cost({ wood, food, money, fish, materials, tokens, gear, bait, baits }) {
   const part = (amount, unit) => amount && `${amount > 0 ? "+" : "\u2212"}${unit === "$" ? `$${Math.abs(amount)}` : `${Math.abs(amount)} ${unit}`}`;
-  return [part(wood, "wood"), part(food, "food"), part(money, "$"), part(fish, "fish"), baits && part(baits, BAITS[bait])].filter(Boolean).join(", ");
+  return [part(wood, "wood"), part(food, "food"), part(money, "$"), part(fish, "fish"), part(materials, "materials"), part(tokens, "tokens"), part(gear, "gear"), baits && part(baits, BAITS[bait])].filter(Boolean).join(", ");
 }
 
 function drawEvent() {
@@ -156,6 +157,55 @@ function drawEvent() {
   });
   const left = Math.max(1, Math.ceil(until - tripMinute()));
   event.replaceChildren(el("h2", {}, "Something's up"), el("p", {}, text), el("div", { className: "camp-answers" }, ...answers), el("small", {}, `If nobody answers in ${duration(left)}: ${choices[1].label.toLowerCase()}.`));
+}
+
+// --- Visitors and prizes -----------------------------------------------------------
+
+const timeLeft = (until) => duration(Math.max(1, Math.ceil(until - tripMinute())));
+
+function drawVisitor() {
+  const guest = state.camp.visitor;
+  visitor.hidden = !guest;
+  if (!guest) return;
+  const { id, who, text, label, task, reward, goods, ok, until } = guest;
+  const yes = button("", () => act({ do: "visit", visitor: id, choice: 0 }), { disabled: off() || !ok });
+  yes.append(el("b", {}, label), el("small", {}, goods ? cost(goods) : reward ? `for ${reward}` : "costs nothing"));
+  const no = button("", () => act({ do: "visit", visitor: id, choice: 1 }), { disabled: off() });
+  no.append(el("b", {}, "No thanks"), el("small", {}, "sends them on"));
+  const inside = [el("h2", {}, who), el("p", { className: "camp-says" }, `\u201c${text}\u201d`)];
+  if (task) inside.push(el("small", {}, `Quest: ${task}. You would have 12 hours.`));
+  visitor.replaceChildren(...inside, el("div", { className: "camp-answers" }, yes, no), el("small", {}, `Here for another ${timeLeft(until)}.`));
+}
+
+function drawQuest() {
+  const open = state.camp.quest;
+  quest.hidden = !open;
+  if (!open) return;
+  const { who, task, done, count, reward, due } = open;
+  quest.replaceChildren(el("h2", {}, "Quest"), meter(task, done, count), el("small", {}, `${who} will leave ${reward}. ${timeLeft(due)} to go.`));
+}
+
+async function buy(item, { name: prize, price }) {
+  if (price >= ASK_TOKENS && !(await ask(`Spend ${price} of the shared tokens on a ${prize}?`, "Buy"))) return;
+  act({ do: "prize", item });
+}
+
+function drawFair() {
+  const { tokens, tokensLeft, prizes } = state.camp;
+  const rows = prizes.map((prize, item) => {
+    const row = el("li", {}, picture("bob-icon", "0 0 24 24", SIGNS.token), el("span", {}, el("b", {}, name(prize.name)), el("small", {}, prize.have ? "At camp" : `${prize.price} tokens`)));
+    if (prize.have) return row;
+    const get = button("Buy", () => buy(item, prize), { disabled: off() || tokens < prize.price });
+    get.setAttribute("aria-label", `Buy the ${prize.name} for ${prize.price} tokens`);
+    row.append(get);
+    return row;
+  });
+  fair.replaceChildren(
+    el("h2", {}, "Prize counter"),
+    el("p", { className: "camp-tokens" }, picture("bob-icon", "0 0 24 24", SIGNS.token), `${tokens} ${tokens === 1 ? "token" : "tokens"}`),
+    el("p", { className: "camp-note" }, tokensLeft ? `Finish games in the Arcade to win up to ${tokensLeft} more today.` : "No more from the Arcade until the next Bobtown day."),
+    el("ul", { className: "plain camp-list camp-prizes" }, ...rows),
+  );
 }
 
 // --- Kitchen and smokehouse -------------------------------------------------------
@@ -182,10 +232,10 @@ export function create(root, theApp) {
   scene = el("div", { className: "camp-scene" });
   scene.innerHTML = CAMP;
   const section = (className) => el("section", { className, hidden: true });
-  [event, campers, stores, buildings, kitchen, smoker, trophies] = ["camp-event", "camp-card", "camp-card camp-stores", "camp-card", "camp-card", "camp-card", "camp-card camp-shelf"].map(section);
+  [event, visitor, quest, campers, stores, buildings, kitchen, smoker, fair, trophies] = ["camp-event", "camp-card camp-visitor", "camp-card", "camp-card", "camp-card camp-stores", "camp-card", "camp-card", "camp-card", "camp-card", "camp-card camp-shelf"].map(section);
   const rules = el("div");
   rules.innerHTML = HELP; // our own text
-  root.append(scene, event, campers, stores, buildings, kitchen, smoker, trophies, el("details", { className: "help" }, el("summary", {}, "Help"), rules));
+  root.append(scene, event, visitor, quest, campers, stores, buildings, kitchen, smoker, fair, trophies, el("details", { className: "help" }, el("summary", {}, "Help"), rules));
   // Countdowns move on between the server's messages.
   setInterval(() => !root.hidden && state && draw(), 5000);
 }
@@ -203,12 +253,16 @@ function draw() {
     plot.classList.toggle("built", progress >= work);
     plot.classList.toggle("started", paid && progress < work);
   }
+  for (const [i, { have }] of camp.prizes.entries()) scene.querySelector(`[data-p="${i}"]`).classList.toggle("have", have);
   scene.setAttribute("role", "img");
   const up = camp.buildings.filter(({ progress, work }) => progress >= work).map((one) => one.name);
   scene.setAttribute("aria-label", up.length ? `The camp, with a ${up.join(", a ")}` : "The camp: a tent and a fire");
 
-  for (const element of [campers, stores, buildings]) element.hidden = false;
+  for (const element of [campers, stores, buildings, fair]) element.hidden = false;
   drawEvent();
+  drawVisitor();
+  drawQuest();
+  drawFair();
   drawCampers();
   stores.replaceChildren(el("h2", {}, "Stores"), meter("Wood", camp.wood, camp.woodMax), meter("Food", camp.food, camp.foodMax));
   buildings.replaceChildren(el("h2", {}, "Buildings"), el("ul", { className: "plain camp-builds" }, ...camp.buildings.map(buildingRow)));
@@ -249,6 +303,11 @@ const HELP = `
 </ul>
 <h3>Things that happen</h3>
 <p>Now and then something turns up, such as a raccoon. Anyone can answer. If nobody does within six hours, the second choice happens, which is never much.</p>
+<h3>Visitors</h3>
+<p>By day, a traveler may stop at camp for a few hours. Some know something about a fish, some want to trade, and some have a quest. Anyone can say yes for everyone.</p>
+<p>A quest gives you 12 hours, one at a time, and counts what everybody does from then on. It pays by itself when it is done. If time runs out, you lose nothing.</p>
+<h3>Arcade tokens</h3>
+<p>Finishing a game in the Arcade wins the camp 2 tokens, or 3 if two or more people were playing. Up to 8 can be won in each Bobtown day. They buy decorations, which are only for show.</p>
 <h3>New trips</h3>
 <p>Config can start a new trip. Everything begins again, except the trophy shelf, the records and the journals of the last three trips.</p>
 `;

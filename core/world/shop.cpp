@@ -70,6 +70,14 @@ bool readAll(JsonVariantConst in, int max, std::array<int, N>& to) {
 
 }  // namespace
 
+int cheapestFish(const std::array<int, kFish>& fish, int price) {
+  int best = -1;
+  for (int i = 0; i < kFish; i++) {
+    if (fish[i] > 0 && kLake[i].price >= price && (best < 0 || kLake[i].price < kLake[best].price)) best = i;
+  }
+  return best;
+}
+
 void Shop::start(uint32_t minute) {
   *this = Shop();
   price_.fill(1);
@@ -90,6 +98,37 @@ int Shop::upgradeWood(Gear gear, const Stores& stores) const {
 
 void Shop::addBait(int bait, int count) {
   if (bait != kWorm) bait_[bait] = std::min(kMaxBait, bait_[bait] + count);
+}
+
+bool Shop::unknown(Chance& chance, int& fish, int& fact) const {
+  std::vector<int> left;
+  for (int i = 0; i < kFish * kFacts; i++) {
+    if (caught_[i / kFacts] && !(known_[i / kFacts] >> i % kFacts & 1)) left.push_back(i);
+  }
+  if (left.empty()) return false;
+  int pick = left[chance.below(static_cast<int>(left.size()))];
+  fish = pick / kFacts;
+  fact = pick % kFacts;
+  return true;
+}
+
+std::string Shop::tell(int index, int fact) {
+  static const char* const kSpotNames[] = {"by the dock", "in the reeds", "around the rocks", "off the island"};
+  static const char* const kDepthNames[] = {"in shallow water", "at middling depth", "in deep water"};
+  static const char* const kTimeNames[] = {"at any hour", "best by day", "best at night"};
+  static const char* const kBaitNames[] = {"worms", "corn", "minnows", "crayfish", "fireflies"};
+  static const char* const kWeatherNames[] = {"clear skies", "clouds", "rain", "wind", "fog"};
+  known_[index] |= 1 << fact;
+  const Fish& fish = kLake[index];
+  std::string line = std::string("Look for ") + fish.plural + " ";
+  if (fact == kKnowsSpot) return line + kSpotNames[fish.spot] + ".";
+  if (fact == kKnowsDepth) return line + kDepthNames[fish.depth] + ".";
+  line = fish.plural;
+  line[0] = static_cast<char>(line[0] - 'a' + 'A');
+  if (fact == kKnowsTime) return line + " bite " + kTimeNames[fish.time] + ".";
+  if (fact == kKnowsBait) return line + " can't resist " + kBaitNames[fish.bait] + ".";
+  if (fact == kKnowsLikes) return line + " love " + kWeatherNames[static_cast<int>(fish.likes)] + ".";
+  return line + " hate " + kWeatherNames[static_cast<int>(fish.hates)] + ".";
 }
 
 void Shop::describeRecords(JsonArray out) const {
@@ -193,6 +232,7 @@ const char* Shop::act(const Player& player, JsonObjectConst in, const Moment& no
     report.journal.push_back(line);
     report.news.push_back(line);
     orders_.erase(order);
+    report.deeds[kFilled]++;
     return nullptr;
   }
   return "bad_message";
@@ -283,6 +323,8 @@ void Shop::land(const Player& player, const Cast& cast, const Random& random, St
   bool kept = held(stores) < room();
   if (kept) stores.fish[fish]++;
   caught_[fish]++;
+  report.deeds[kLanded]++;
+  if (cast.moment.night) report.deeds[kLandedAtNight]++;
   reply["fish"] = fish;
   reply["name"] = kLake[fish].name;
   reply["weight"] = cast.weight;

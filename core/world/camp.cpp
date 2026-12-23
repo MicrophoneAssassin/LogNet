@@ -123,15 +123,6 @@ bool readIndex(JsonVariantConst in, int limit, int& out) {
   return true;
 }
 
-// The cheapest fish in the cooler worth at least `price`, or -1.
-int cheapest(const std::array<int, kFish>& fish, int price) {
-  int best = -1;
-  for (int i = 0; i < kFish; i++) {
-    if (fish[i] > 0 && kLake[i].price >= price && (best < 0 || kLake[i].price < kLake[best].price)) best = i;
-  }
-  return best;
-}
-
 int countFish(const std::array<int, kFish>& fish) {
   int total = 0;
   for (int count : fish) total += count;
@@ -191,7 +182,7 @@ const char* Camp::act(const Shop::Player& player, JsonObjectConst in, const Mome
   if (is("answer")) return answer(player, in, stores, shop, report);
   if (is("collect")) {
     for (Camper& camper : campers_) {
-      if (camper.busy && camper.done) collect(camper, stores, shop);
+      if (camper.busy && camper.done) collect(camper, stores, shop, report);
     }
     return nullptr;
   }
@@ -218,13 +209,14 @@ const char* Camp::act(const Shop::Player& player, JsonObjectConst in, const Mome
     if (stores.food < meal.food) return "no_food";
     std::array<int, kFish> fish = stores.fish;
     for (int i = 0; i < meal.fish; i++) {
-      int used = cheapest(fish, meal.price);
+      int used = cheapestFish(fish, meal.price);
       if (used < 0) return "no_fish";
       fish[used]--;
     }
     stores.fish = fish;
     stores.food -= meal.food;
     stores.meals[index]++;
+    report.deeds[kCooked]++;
     return nullptr;
   }
   if (is("smoke")) {
@@ -271,7 +263,7 @@ const char* Camp::begin(const Shop::Player& player, JsonObjectConst in, const Mo
   }
   camper->name = player.name;
   // Whatever it had brought back is put away first.
-  if (camper->busy) collect(*camper, stores, shop);
+  if (camper->busy) collect(*camper, stores, shop, report);
   if (job == kBuild && !paid_[building]) {
     stores.wood -= wood(building);
     paid_[building] = true;
@@ -293,11 +285,15 @@ const char* Camp::begin(const Shop::Player& player, JsonObjectConst in, const Mo
   return nullptr;
 }
 
-void Camp::collect(Camper& camper, Stores& stores, Shop& shop) {
+void Camp::collect(Camper& camper, Stores& stores, Shop& shop, Report& report) {
   // What doesn't fit is left behind.
-  if (camper.job == kChop) change(stores.wood, camper.haul, woodMax());
+  if (camper.job == kChop) {
+    change(stores.wood, camper.haul, woodMax());
+    report.deeds[kWoodIn] += camper.haul;
+  }
   if (camper.job == kForage) {
     change(stores.food, camper.haul, foodMax());
+    report.deeds[kFoodIn] += camper.haul;
     shop.addBait(camper.bait, camper.baitCount);
   }
   camper.busy = camper.done = false;
@@ -349,7 +345,7 @@ std::string Camp::resolve(int choice, Stores& stores, Shop& shop) {
   change(stores.food, effect.food, foodMax());
   stores.money = std::max(0, stores.money + effect.money);
   for (int i = 0; i > effect.fish; i--) {
-    int gone = cheapest(stores.fish, 0);
+    int gone = cheapestFish(stores.fish, 0);
     if (gone >= 0) stores.fish[gone]--;
   }
   if (effect.fish > 0) stores.fish[1] += effect.fish;  // a perch, squeezed in even if there's no room
@@ -485,7 +481,7 @@ void Camp::describe(const std::string& token, const Moment& now, const Stores& s
     std::array<int, kFish> fish = stores.fish;
     bool ok = stores.food >= meal.food && stores.meals[i] < kMaxMeals;
     for (int n = 0; ok && n < meal.fish; n++) {
-      int used = cheapest(fish, meal.price);
+      int used = cheapestFish(fish, meal.price);
       ok = used >= 0;
       if (ok) fish[used]--;
     }

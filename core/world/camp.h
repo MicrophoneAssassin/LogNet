@@ -71,7 +71,7 @@ class Camp {
   Camper* find(const std::string& token);
   const char* begin(const Shop::Player& player, JsonObjectConst in, const Moment& now, uint32_t seed,
                     Stores& stores, Shop& shop, Report& report);
-  void collect(Camper& camper, Stores& stores, Shop& shop);
+  void collect(Camper& camper, Stores& stores, Shop& shop, Report& report);
   const char* answer(const Shop::Player& player, JsonObjectConst in, Stores& stores, Shop& shop,
                      Report& report);
   // Carries out one choice of the open event and closes it.

@@ -162,7 +162,7 @@ function heroesCard({ heroes, materials, gear, disabled }) {
   });
   return [
     el("h2", {}, "Brought home"),
-    el("p", {}, `${count(materials, "material")} and ${count(gear, "piece")} of gear nobody is wearing. Materials will trim the camp's buildings, once that is built.`),
+    el("p", {}, `${count(materials, "material")} and ${count(gear, "piece")} of gear nobody is wearing. Some visitors to the camp will trade for materials.`),
     rows.length > 1 && el("details", {}, el("summary", {}, "Lost or new phone?"), el("p", {}, "Heroes belong to a phone. Take over the one that was yours."), el("ul", { className: "plain dun-seats" }, ...rows)),
   ];
 }

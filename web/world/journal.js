@@ -33,7 +33,7 @@ export function create(root, theApp) {
 
 // A small mark in the margin for a sale or a catch.
 function entryRow(entry) {
-  const sign = entry.fish ? "shop" : /Hollow Bear|the woods|hero/.test(entry.text) ? "dungeon" : / landed a /.test(entry.text) ? "lake" : /camper|is built|started on the/.test(entry.text) ? "camp" : "journal";
+  const sign = entry.fish ? "shop" : /Hollow Bear|the woods|hero/.test(entry.text) ? "dungeon" : / landed a /.test(entry.text) ? "lake" : /camper|is built|started on the|arcade tokens|[Qq]uest/.test(entry.text) ? "camp" : "journal";
   // An earlier trip has only its own days to go by.
   const when = state.journal.past === undefined ? clockTime(entry.minute) : `Day ${Math.floor(entry.minute / 100) + 1}`;
   return el("li", {}, picture("bob-icon", "0 0 24 24", SIGNS[sign]), el("time", {}, when), entry.fish ? sales(entry) : entry.text);

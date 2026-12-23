@@ -8,6 +8,7 @@
 #include <string>
 #include <vector>
 
+#include "world/chance.h"
 #include "world/fish.h"
 #include "world/weather.h"
 
@@ -22,8 +23,15 @@ struct Stores {
   std::array<int, kMeals> meals{};
   int materials = 0;  // from the dungeon
   int gear = 0;       // pieces nobody has put on yet
+  int tokens = 0;     // from arcade games and visitors
   bool carpentry = false;  // the camp's workshop is built; the camp keeps this
 };
+
+// The cheapest fish worth at least `price`, or -1 if there is none.
+int cheapestFish(const std::array<int, kFish>& fish, int price);
+
+// Things a visitor may ask for.
+enum Deed { kLanded, kLandedAtNight, kFilled, kCooked, kWoodIn, kFoodIn, kMaterialsIn, kBearsBeaten, kDeeds };
 
 // What an action or a step has to tell. Journal lines last; news is shown once,
 // to whoever has a page open.
@@ -32,6 +40,7 @@ struct Report {
   std::vector<std::string> news;
   int sold = 0;  // a finished day's sales
   int earned = 0;
+  std::array<int, kDeeds> deeds{};  // how many of each were done
 };
 
 // The tackle shop: fishing, the shelf and its customers, orders and upgrades.
@@ -72,6 +81,11 @@ class Shop {
   // How much of that the camp's wood pays, a dollar each.
   int upgradeWood(Gear gear, const Stores& stores) const;
   void addBait(int bait, int count);  // worms never need any
+  // Picks something nobody has worked out yet about a fish they have landed.
+  // Returns false if there is nothing left.
+  bool unknown(Chance& chance, int& fish, int& fact) const;
+  // Writes it in the book, and returns it in words.
+  std::string tell(int fish, int fact);
   // The biggest of each fish landed: {"title":"14.2 lb pike","names":"Ann"}.
   void describeRecords(JsonArray out) const;
   int room() const;                   // in the stockroom

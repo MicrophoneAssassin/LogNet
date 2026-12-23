@@ -4,7 +4,7 @@ An offline arcade and camp utility hub, built mainly for two players. Tables sea
 
 Handhelds only matter for the RetroArch netplay guide. The hub and its games are for phones, so they don't need handheld layouts or testing.
 
-Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle, Cribbage and Mancala are done, Nine Men's Morris is next in the queue below. All seven games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, and the hub was ported and boots on it the same day. Playing on it from phones is next. Bobtown is under way: the shared world, the tackle shop, the camp and the dungeon are built. The shop still needs playing to see if landing a fish stays fun. Four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
+Status: phases 1 to 3b finished 2026-12-20. Phase 3c under way: Four in a Row, Yacht, Farkle, Cribbage and Mancala are done, Nine Men's Morris is next in the queue below. All seven games have had their own UI since 2026-12-21, and new ones need one too. Phase 4 has started: the first board passed its bare hardware test on 2026-12-22, and the hub was ported and boots on it the same day. Playing on it from phones is next. Bobtown is under way: the shared world, the tackle shop, the camp, the dungeon, and arcade tokens and visitors are built. The shop still needs playing to see if landing a fish stays fun. Four camp utilities are designed but not scheduled; see "Later". See [README.md](README.md) for how to run it.
 
 This file replaces the original Gemini brief. Where they differ, follow these files.
 
@@ -57,7 +57,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 ## Later
 
-- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md). The shared world, shop, camp and dungeon are done. Still owed is a stop to play them: is landing a fish fun ten times in a row? Next is step 5, arcade tokens and visitors.
+- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md). The shared world, shop, camp, dungeon, arcade tokens and visitors are done. Still owed is a stop to play them: is landing a fish fun ten times in a row? Next is step 6, the later additions. Trimming buildings with materials, and paint and signs to buy, are in the design but not built.
 - Camp utilities: a campfire deck, sun and moon times, a star guide and a knot trainer. Design in [docs/utilities.md](docs/utilities.md).
 - Weather sensor (optional): a page showing temperature, humidity and air pressure, with a pressure graph. Two BME280 modules (GY-BME280) are bought. Wire one by I2C: VCC to 3V3 (not 5V), GND, SCL to GPIO 9, SDA to GPIO 8. Check that its ID register reads `0x60`, since `0x58` is a BMP280 with no humidity. Mount it outside the case, away from the board's heat and the sun.
 - Other games, listed in [docs/games.md](docs/games.md), and a turn indicator on the LED.

@@ -45,18 +45,20 @@ Hub::Hub(Host& host) : host_(host), notes_(host), settings_(host), world_(host) 
 void Hub::addGame(std::unique_ptr<Game> game) {
   bool inBobtown = game->inBobtown();
   Room::Setup setup;
+  Room::Prize prize;
   if (inBobtown) {
     setup = [this](const std::vector<Room::Who>& who, JsonObject out) {
       std::vector<Heroes::Seat> seats;
       for (const Room::Who& one : who) seats.push_back({one.token, one.name});
       world_.prepareDelve(seats, out);
     };
+  } else {
+    prize = [this](int people, JsonObject stake, JsonObject loot) { return world_.arcadeReward(people, stake, loot); };
   }
-  rooms_.push_back(std::make_unique<Room>(std::move(game), host_, std::move(setup)));
+  rooms_.push_back(std::make_unique<Room>(std::move(game), host_, std::move(setup), std::move(prize)));
   rooms_.back()->load();
-  if (!inBobtown) return;
-  dungeon_ = rooms_.back().get();
-  settleDungeon();  // the power may have gone before it was paid
+  if (inBobtown) dungeon_ = rooms_.back().get();
+  settle(*rooms_.back());  // the power may have gone before it was paid
 }
 
 bool Hub::online(const std::string& token) const {
@@ -138,10 +140,10 @@ void Hub::tick() {
     if (!room->tick()) continue;
     announceRoom(*room);
     announceHub();
-    if (room.get() == dungeon_) settleDungeon();
+    settle(*room);
   }
   // Only here if saving failed, so there's no hurry.
-  if (dungeon_ && dungeon_->owed().size() && host_.nowMs() - settledMs_ > 10000) settleDungeon();
+  if (host_.nowMs() - settledMs_ > 10000) settleAll();
   bool present = std::any_of(clients_.begin(), clients_.end(),
                              [](const auto& entry) { return !entry.second.page.empty(); });
   bool wasSaved = world_.saved();
@@ -214,23 +216,39 @@ void Hub::timePhones() {
   }
 }
 
-void Hub::settleDungeon() {
-  if (!dungeon_) return;
+void Hub::settleAll() {
   settledMs_ = host_.nowMs();
-  JsonVariantConst stake = dungeon_->stake();
+  for (auto& room : rooms_) {
+    if (room->owed().size()) settle(*room);
+  }
+}
+
+void Hub::settle(Room& room) {
+  JsonVariantConst stake = room.stake();
   if (!stake.isNull() && stake["trip"] != world_.trip()) {
-    dungeon_->stop();
-    announceRoom(*dungeon_);
+    room.stop();
+    announceRoom(room);
     announceHub();
   }
-  if (!dungeon_->owed().size()) return;
+  if (!room.owed().size()) return;
   bool wasSaved = allSaved();
   bool paid = false;
   // A table that isn't saved would play its last step again after a power cut,
   // and owe the same thing a second time, so it is saved before anything is paid.
-  while (dungeon_->keep() && dungeon_->owed().size() && world_.pay(dungeon_->owed()[0])) {
-    dungeon_->forget();
+  int tokens = 0;
+  while (room.keep() && room.owed().size() && world_.pay(room.owed()[0])) {
+    // Left over from an earlier trip, it is dropped rather than paid.
+    if (room.owed()[0]["stake"]["trip"] == world_.trip()) tokens += room.owed()[0]["loot"]["tokens"] | 0;
+    room.forget();
     paid = true;
+  }
+  if (tokens) {
+    JsonDocument news;
+    news["t"] = "news";
+    news["text"] = "You won " + std::to_string(tokens) + (tokens == 1 ? " token" : " tokens") + " for Bobtown.";
+    everyone([&](uint32_t id, const Client& client) {
+      if (room.seatOf(client.token) != kSpectator) send(id, news);
+    });
   }
   if (paid) announceWorld();
   if (allSaved() != wasSaved) announceHub();
@@ -249,7 +267,7 @@ void Hub::newTrip(uint32_t id, const Client& client, JsonObjectConst in) {
   if (refused) sendError(id, refused);
   if (world_.trip() != before) {
     timePhones();
-    settleDungeon();
+    for (auto& room : rooms_) settle(*room);
     announceWorld(client.token);
   }
   if (world_.saved() != wasSaved) announceHub();
@@ -342,8 +360,8 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
 
   if (result == Room::Result::Ok) {
     announceRoom(*room);
+    settle(*room);
     if (room == dungeon_) {
-      settleDungeon();
       // The page says which hero is in which seat.
       everyone([this](uint32_t to, const Client& other) {
         if (other.page == "dungeon") sendPage(to, other);

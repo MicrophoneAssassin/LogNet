@@ -32,6 +32,9 @@ void World::load() {
     }
     stores_.materials = in["materials"] | 0;
     stores_.gear = in["gear"] | 0;
+    stores_.tokens = in["tokens"] | 0;
+    prizes_.restore(in["prizes"]);
+    visitors_.restore(in["visitors"]);
     heroes_.restore(in["heroes"]);
     slayers_ = in["slayers"] | "";
     paid_.clear();
@@ -59,6 +62,8 @@ void World::startTrip(uint32_t seed) {
   shop_.start(0);
   camp_.start(stores_);
   heroes_.start();
+  prizes_ = Prizes();
+  visitors_ = Visitors();
   paid_.clear();
   slayers_.clear();
   journal_.start(seed_);
@@ -110,10 +115,12 @@ void World::step(uint32_t number, bool present) {
   Report report;
   shop_.step(seed_, number, now, present, stores_, report);
   camp_.step(seed_, number, now, stores_, shop_, report);
+  visitors_.step(seed_, number, now, camp_.built(Camp::kKitchen), shop_, report);
   write(number * kStepMinutes, report);
 }
 
 void World::write(uint32_t minute, Report& report) {
+  visitors_.did(report, stores_);
   if (report.sold) journal_.addSales(minute, report.sold, report.earned);
   for (const std::string& line : report.journal) journal_.add(minute, line);
   for (std::string& line : report.news) news_.push_back(std::move(line));
@@ -125,6 +132,8 @@ const char* World::act(const Shop::Player& player, JsonObjectConst in, JsonObjec
   Moment now = momentAt(seed_, minute());
   const char* refused =
       Heroes::handles(in["do"] | "") ? heroes_.act(player, in, stores_, report)
+      : Prizes::handles(in["do"] | "") ? prizes_.act(player, in, stores_, report)
+      : Visitors::handles(in["do"] | "") ? visitors_.act(player, in, now.minute, stores_, shop_, report)
       : Camp::handles(in["do"] | "")
           ? camp_.act(player, in, now, seed_, stores_, shop_, report)
           : shop_.act(player, in, now, host_.nowMs(), [this] { return host_.random(); }, stores_, report, reply);
@@ -147,6 +156,14 @@ void World::prepareDelve(const std::vector<Heroes::Seat>& seats, JsonObject out)
   save();
 }
 
+bool World::arcadeReward(int people, JsonObject stake, JsonObject loot) const {
+  int tokens = started() ? std::min(Prizes::worth(people), prizes_.left(day())) : 0;
+  if (people < 1 || tokens < 1) return false;
+  stake["trip"] = seed_;
+  loot["tokens"] = tokens;
+  return true;
+}
+
 bool World::pay(JsonObjectConst reward) {
   JsonObjectConst stake = reward["stake"], loot = reward["loot"];
   uint32_t id = reward["id"] | 0u;
@@ -158,6 +175,7 @@ bool World::pay(JsonObjectConst reward) {
   paid_.push_back(id);
   if (paid_.size() > kPaid) paid_.erase(paid_.begin());
 
+  prizes_.earn(day(), loot["tokens"] | 0, stores_);
   int meal = loot["meal"] | 0;
   if (meal > 0 && meal <= kMeals) {
     stores_.meals[meal - 1] = std::max(0, stores_.meals[meal - 1] - 1);
@@ -179,6 +197,8 @@ bool World::pay(JsonObjectConst reward) {
     Report report;
     report.journal.push_back(line + ".");
     report.news = report.journal;
+    report.deeds[kMaterialsIn] = materials;
+    report.deeds[kBearsBeaten] = won;
     write(minute(), report);
   }
   save();
@@ -208,6 +228,9 @@ void World::save() {
   camp_.save(doc["camp"].to<JsonObject>());
   doc["materials"] = stores_.materials;
   doc["gear"] = stores_.gear;
+  doc["tokens"] = stores_.tokens;
+  prizes_.save(doc["prizes"].to<JsonObject>());
+  visitors_.save(doc["visitors"].to<JsonObject>());
   heroes_.save(doc["heroes"].to<JsonObject>());
   if (!slayers_.empty()) doc["slayers"] = slayers_;
   JsonArray paid = doc["paid"].to<JsonArray>();
@@ -293,6 +316,8 @@ void World::describeShop(const std::string& token, JsonObject out) const {
 
 void World::describeCamp(const std::string& token, JsonObject out) const {
   camp_.describe(token, momentAt(seed_, minute()), stores_, out);
+  prizes_.describe(day(), stores_, out);
+  visitors_.describe(stores_, out);
   history_.describeShelf(out["shelf"].to<JsonArray>());
 }
 

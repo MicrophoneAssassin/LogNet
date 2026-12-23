@@ -12,12 +12,27 @@
 .camp-flame { transform-origin: 180px 128px; }
 .night-mode .camp-plot { stroke: var(--text); }
 
+/* What tokens bought. */
+.camp-prize { display: none; }
+.camp-prize.have { display: inline; }
+.camp-leg, .camp-neck { fill: none; stroke: var(--red); stroke-width: 1.2; }
+.camp-neck { stroke-width: 3; stroke-linecap: round; }
+.camp-neon { fill: none; stroke: var(--red); stroke-width: 2; }
+
 .camp-card, .camp-event { margin: 14px 10px 0; padding: 12px; border-radius: 8px; color: var(--text); background: var(--surface); box-shadow: 0 3px 8px #0006; }
 .camp-card h2, .camp-event h2 { width: fit-content; margin-bottom: 10px; padding: 1px 10px; border-radius: 5px; font-size: 18px; color: var(--beam-text); background: var(--beam); }
 .camp-card h3 { margin: 12px 0 0; }
 .camp-note, .camp-job { margin: 8px 0 4px; font-size: 14px; }
 .camp-job { font-weight: bold; }
 .camp-card b { font-family: var(--sign); }
+
+/* A traveler, and the quest one left behind. */
+.camp-says { margin: 0 0 10px; font: 17px/1.4 var(--sign); }
+.camp-visitor small + .camp-answers { margin-top: 10px; }
+.camp-visitor .camp-answers { margin-bottom: 0; }
+.camp-visitor .camp-answers + small { margin-top: 8px; }
+.camp-tokens { display: flex; align-items: center; gap: 8px; margin: 0; font: bold 18px var(--sign); }
+.camp-tokens .bob-icon, .camp-prizes .bob-icon { color: var(--accent); }
 
 /* Something that wants an answer is a note with a bright edge. */
 .camp-event { border: 4px solid var(--go); background: var(--bg); }

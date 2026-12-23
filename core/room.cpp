@@ -7,8 +7,8 @@ uint32_t hostRandom(void* host) { return static_cast<Host*>(host)->random(); }
 constexpr const char* kBotNames[kMaxSeats] = {"Chip", "Pixel", "Turbo", "Dot"};
 }  // namespace
 
-Room::Room(std::unique_ptr<Game> game, Host& host, Setup setup)
-    : game_(std::move(game)), setup_(std::move(setup)), host_(host), file_(host, std::string("room_") + game_->id()), seats_(game_->maxPlayers()) {}
+Room::Room(std::unique_ptr<Game> game, Host& host, Setup setup, Prize prize)
+    : game_(std::move(game)), setup_(std::move(setup)), prize_(std::move(prize)), host_(host), file_(host, std::string("room_") + game_->id()), seats_(game_->maxPlayers()) {}
 
 GameContext Room::context() { return {hostRandom, &host_, host_.nowMs()}; }
 
@@ -56,7 +56,7 @@ void Room::startGame() {
     JsonDocument doc;
     setup_(who, doc.to<JsonObject>());
     stake_.set(doc["stake"]);
-    if (!doc["cost"].isNull()) owe(doc["cost"]);
+    if (!doc["cost"].isNull()) owe(stake_, doc["cost"]);
     game_->prepare(doc.as<JsonObjectConst>());
   }
   game_->start(players_, lastStarter_, ctx);
@@ -100,19 +100,23 @@ std::string Room::botName() const {
   return kBotNames[0];
 }
 
-void Room::owe(JsonVariantConst loot) {
+void Room::owe(JsonVariantConst stake, JsonVariantConst loot) {
   JsonObject reward = owed_.add<JsonObject>();
   // Two rewards never share a version, even from a source that isn't random.
   reward["id"] = host_.random() ^ (version_ * 2654435761u);
-  reward["stake"] = stake_;
+  reward["stake"] = stake;
   reward["loot"] = loot;
 }
 
 void Room::collect() {
   if (!started_ || collected_) return;
   collected_ = true;
-  JsonDocument loot;
-  if (game_->reward(loot.to<JsonObject>())) owe(loot);
+  JsonDocument stake, loot;
+  if (game_->reward(loot.to<JsonObject>())) return owe(stake_, loot);
+  // A table that was cleared halfway, or that only bots finished, earns nothing.
+  if (!prize_ || !game_->over()) return;
+  int people = static_cast<int>(std::count_if(seats_.begin(), seats_.begin() + players_, [](const Seat& seat) { return seat.person(); }));
+  if (prize_(people, stake.to<JsonObject>(), loot.to<JsonObject>())) owe(stake, loot);
 }
 
 void Room::forget() {
@@ -307,8 +311,8 @@ void Room::save() {
     info["bot"] = seat.bot;
   }
   if (started_) game_->save(doc["state"].to<JsonObject>());
-  if (setup_) {
-    doc["stake"] = stake_;
+  if (setup_) doc["stake"] = stake_;
+  if (setup_ || prize_) {
     doc["owed"] = owed_;
     doc["collected"] = collected_;
   }
@@ -343,10 +347,11 @@ bool Room::restore(JsonObjectConst doc) {
   started_ = started;
   players_ = players;
   lastStarter_ = lastStarter;
-  if (setup_) {
-    stake_.set(doc["stake"]);
+  if (setup_) stake_.set(doc["stake"]);
+  if (setup_ || prize_) {
     owed_.set(doc["owed"]);
-    collected_ = doc["collected"] | false;
+    // A game that ended before games earned anything stays unpaid.
+    collected_ = doc["collected"] | (started && game_->over());
   }
   return true;
 }

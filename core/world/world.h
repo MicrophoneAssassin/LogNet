@@ -12,8 +12,10 @@
 #include "world/heroes.h"
 #include "world/history.h"
 #include "world/journal.h"
+#include "world/prizes.h"
 #include "world/shop.h"
 #include "world/trip_clock.h"
+#include "world/visitors.h"
 #include "world/weather.h"
 
 // Bobtown: what everyone shares for the length of a trip. It has no seats or
@@ -58,6 +60,11 @@ class World {
   // so the table can forget it. See "Rewards from tables" in docs/bobtown.md.
   bool pay(JsonObjectConst reward);
 
+  // What finishing any other LogNet game earns, with this many people at the
+  // table: a reward for pay(). Returns false if it earns nothing, because no trip
+  // has begun or today's tokens have all been won.
+  bool arcadeReward(int people, JsonObject stake, JsonObject loot) const;
+
   // Lines to show once to everyone with a page open.
   std::vector<std::string> takeNews();
 
@@ -87,6 +94,7 @@ class World {
     std::string date;
   };
 
+  uint32_t day() const { return minute() / kDayMinutes; }
   void startTrip(uint32_t seed);
   bool finishTrip();
   void describeTrophies(const std::string& starter, JsonArray out) const;
@@ -104,6 +112,8 @@ class World {
   Shop shop_;
   Camp camp_;
   Heroes heroes_;
+  Prizes prizes_;
+  Visitors visitors_;
   std::vector<uint32_t> paid_;  // the ids of the latest rewards, oldest first
   std::string slayers_;         // who first beat the bear on this trip
   History history_;

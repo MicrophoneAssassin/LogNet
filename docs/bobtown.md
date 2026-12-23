@@ -224,7 +224,7 @@ Choices made while building the page, in `web/world/dungeon.js`:
 
 - **A full table waits for "Into the woods",** unlike other tables, as there are a class and a meal to pick.
 - **The meal is eaten when the delve starts,** even if the party leaves at once.
-- **Materials are only counted so far.** They are meant to trim the camp's buildings.
+- **Materials have only visitors to spend them on so far.** They are also meant to trim the camp's buildings.
 - **The first party to beat the bear** on a trip goes on the list of trophies.
 
 `test/test_delve` plays delves through the hub and cuts the power at every save of each step that pays anything.
@@ -243,8 +243,12 @@ Each player picks a class, then gains levels, skills and gear that last all trip
 ## Linking extras
 
 - **Trip journal:** records catches, boss kills and buildings by itself. "While you were away" is its front page. At the end of a trip it is a keepsake.
-- **Arcade tokens:** finishing any other LogNet game earns a few for the camp. Limit how many a day, or bot games become a way to farm them. They buy only things for show.
-- **Visitors:** travelers bring a rumor, a trade or a quest that points at one of the games.
+- **Arcade tokens:** finishing any other LogNet game earns the camp 2, or 3 with two or more people at the table. At most 8 a Bobtown day, or bot games become a way to farm them. A game that is cleared halfway, or that only bots finish, earns nothing. They buy eight decorations at the camp's prize counter, only for show. Prices are in `core/world/prizes.cpp`.
+- **Visitors:** by day, a traveler stops at camp for up to 5 hours, one at a time, with a rumor, a trade or a quest. They are in `core/world/visitors.cpp`.
+  - A **rumor** writes one unknown fact in the book, only about fish someone has landed.
+  - A **trade** is a single swap. Two of the six take materials from the dungeon.
+  - A **quest** asks for something at the lake, shop, camp or dungeon. Once taken on it runs for 12 hours, one at a time, counts what everybody does and pays by itself.
+  - Ignoring a visitor or running out of time costs nothing.
 
 That is all of Bobtown. New ideas go into one of these before becoming a fourth game.
 
@@ -275,7 +279,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
   Done when: bot parties hit the balance targets above.
 - [x] **4b. Dungeon table (20-30 min).** The page, picking together, private finds, characters and rewards.
   Done when: a delve plays through against bots and in two tabs, and a power cut before every step never loses or doubles a reward.
-- [ ] **5. Arcade tokens and visitors (10-15 min).** Rewards from other games, daily limit, visitor quests.
+- [x] **5. Arcade tokens and visitors (10-15 min).** Rewards from other games, daily limit, visitor quests.
   Done when: every existing game pays its tokens once, and its own tests still pass unchanged.
 - [ ] **6. The additions above,** not estimated yet.
 
@@ -285,9 +289,7 @@ If it grows too big, cut in this order: visitors, weather, private finds, a thir
 
 ## Changes to existing code
 
-`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. Step 4b taught a table who sits at it (`Game::prepare()`), and to hold a reward until the world has saved it. This still needs to change:
-
-- **Rewards from other games (step 5):** the dungeon's table pays the world through `Game::reward()` and `World::pay()`. Arcade games have no trip or heroes to name, so their tokens need a way in.
+`Saved` already handles safe saving, Notes is a working example of shared state without a table, and tables, bots, private views and dice are ready for the dungeon. Step 1 gave phones a way to send their time, follow a page of the world and load it when first opened. Step 4b taught a table who sits at it (`Game::prepare()`), and to hold a reward until the world has saved it. Step 5 let every other table earn tokens without its game knowing: the hub gives `Room` a `Prize`, which is asked once the game is over, and the reward goes through `World::pay()` like the dungeon's.
 
 ## Checking it
 

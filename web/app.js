@@ -54,6 +54,8 @@ const ERRORS = {
   camp_full: "Every camper's spot is taken.",
   meals_full: "There's no room for more of that meal.",
   storage_full: "The food store is full.",
+  no_tokens: "There aren't enough tokens.",
+  visitor_gone: "That visitor has moved on.",
   event_gone: "Too late, that has passed.",
   cannot_afford: "There isn't enough for that.",
   no_gear: "Someone else just took that gear.",

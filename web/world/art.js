@@ -94,6 +94,17 @@ export const SKY = svg("0 0 360 144", `
 // A building's plot, its frame while going up, and itself, with its feet at x, y.
 const building = (index, x, y, inside) => `<g data-b="${index}" transform="translate(${x} ${y})">
   <path class="camp-plot" d="M-30 0V-22H30V0Z"/><path class="camp-frame" d="M-26 0V-30M26 0V-30M-30-30H30M-30-30L0-48 30-30"/><g class="camp-built">${inside}</g></g>`;
+// What arcade tokens buy, in the order of core/world/prizes.cpp.
+const PRIZES = [
+  `<path class="c-wood" d="M118 58h3v46h-3z"/><path class="c-red" d="M121 59q9-4 16 0t10 0v14q-3 3-10 0t-16 0z"/><circle class="c-lit" cx="119.5" cy="57" r="2.5"/>`,
+  `<path class="c-denim" d="M107 162q-1-12 6-12t6 12z"/><path class="c-snow" d="M108 146h10q0 9-5 11-5-2-5-11z"/><circle class="c-skin" cx="113" cy="145" r="3.5"/><path class="c-red" d="M107 144l7-15 5 15z"/>`,
+  `<path class="camp-leg" d="M252 148v14M256 148v14"/><path class="c-red" d="M246 142q8-8 17 0 2 7-8 7-9 0-9-7z"/><path class="camp-neck" d="M248 143q-6-6-2-11t-3-7"/><path class="c-dark" d="M241 122l-5 4 5 1z"/>`,
+  `<path class="c-seam" d="M62 34q58 34 118 8 62 26 120-8"/><g class="camp-bulbs c-lit">${[[82, 45], [104, 52], [128, 54], [152, 51], [208, 51], [232, 54], [256, 52], [278, 45]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3.5"/>`).join("")}</g>`,
+  `<path class="c-wood" d="M220 76h4v32h-4zM266 76h4v32h-4z"/><path class="c-straw" d="M223 82q22 26 44 0-4 22-22 22t-22-22z"/><path class="c-seam" d="M231 90l4 11M245 94v10M259 90l-4 11"/>`,
+  `<path class="c-red" d="M206 158q34 9 72-4-4 12-16 12h-44q-10 0-12-8z"/><path class="c-plank" d="M206 157q34 9 72-4l1 3q-38 13-73 4z"/>`,
+  `<path class="c-wood" d="M84 128q-3-20 9-20t9 20z"/><circle class="c-wood" cx="93" cy="104" r="7"/><circle class="c-wood" cx="87.5" cy="98.5" r="2.8"/><circle class="c-wood" cx="98.5" cy="98.5" r="2.8"/><path class="c-plank" d="M89 127q-2-13 4-13t4 13zM90 105h6v4h-6z"/><path class="c-dark" d="M90 101h2v2h-2zM95 101h2v2h-2zM92 105h2.5v2H92z"/>`,
+  `<path class="c-wood" d="M136 142h3v24h-3zM159 142h3v24h-3z"/><path class="c-dark" d="M126 142h46v17h-46z"/><path class="camp-neon" d="M126 142h46v17h-46z"/><text class="c-lit" x="149" y="154" text-anchor="middle" font-size="9.5" font-weight="bold">ARCADE</text>`,
+].map((inside, i) => `<g class="camp-prize" data-p="${i}">${inside}</g>`);
 const HUT = `<path class="c-wood" d="M-28-28h56V0h-56z"/><path class="c-red" d="M-34-26L0-48 34-26z"/>`;
 
 export const CAMP = svg("0 0 360 170", `
@@ -106,6 +117,7 @@ export const CAMP = svg("0 0 360 170", `
   ${building(1, 312, 104, `${HUT}<path class="c-lit" d="M-20-20h14v10h-14z"/><path class="c-dark" d="M6-20h14V0H6z"/><path class="c-stone" d="M14-48h9v14h-9z"/><path class="bob-smoke" d="M19-50q-6-6 0-12t0-12"/>`)}
   ${building(2, 52, 158, `<path class="c-plank" d="M-22-34h44V0h-44z"/><path class="c-wood" d="M-28-32L0-46 28-32z"/><path class="c-shadow" d="M-12-34V0h3v-34zM8-34V0h3v-34z"/><path class="c-dark" d="M-7-22h14V0H-7z"/><path class="bob-smoke" d="M0-46q-7-6 0-12t0-10"/>`)}
   ${building(3, 308, 158, `${HUT}<path class="c-dark" d="M-22-20h30V0h-30z"/><path class="c-plank" d="M-22-8h30v3h-30z"/><path class="c-metal" d="M12-20l10 2-2 8-6-4-4 12-3-1 5-12z"/>`)}
+  ${PRIZES.join("")}
   <path class="c-stone" d="M164 134q16 10 32 0l-2 6q-14 8-28 0z"/><path class="c-wood" d="M166 132l28 6v4l-28-6zM194 132l-28 6v4l28-6z"/>
   <g class="camp-flame"><path class="c-red" d="M180 108q16 16 8 24h-16q-10-10 8-24z"/><path class="c-lit" d="M180 118q8 10 3 14h-7q-4-6 4-14z"/></g>`);
 
@@ -181,5 +193,6 @@ export const SIGNS = {
   dungeon: `<path d="M10 22l1-9-6-3-1-6 3 4 4 2V2h2v7l4-3 1-4 1 6-6 5 2 9z"/>`,
   journal: `<path d="M16 2l5 5L9 19l-7 2 2-7zM12 20h9v2h-9z"/>`,
   camp: `<path d="M2 20L12 4l10 16h-7l-3-7-3 7z"/>`,
+  token: `<path fill-rule="evenodd" d="M12 2a10 10 0 1 0 .1 0zM12 5l2 4.7 5 .5-3.8 3.3 1.2 5-4.4-2.7-4.4 2.7 1.2-5L5 10.2l5-.5z"/>`,
   trophy: `<path d="M7 3h10v6a5 5 0 0 1-10 0zM3 4h4v2H5q0 3 3 4l-1 2q-4-2-4-6zM21 4h-4v2h2q0 3-3 4l1 2q4-2 4-6zM11 13h2v5h-2zM7 18h10v3H7z"/>`,
 };

@@ -31,7 +31,11 @@ class Room {
   // Fills in what the game is told before it starts. See Game::prepare().
   using Setup = std::function<void(const std::vector<Who>& who, JsonObject out)>;
 
-  Room(std::unique_ptr<Game> game, Host& host, Setup setup = nullptr);
+  // For a game that knows nothing of rewards: says what finishing it earns with
+  // this many people at the table, or returns false for nothing.
+  using Prize = std::function<bool(int people, JsonObject stake, JsonObject loot)>;
+
+  Room(std::unique_ptr<Game> game, Host& host, Setup setup = nullptr, Prize prize = nullptr);
 
   const char* id() const { return game_->id(); }
   uint32_t version() const { return version_; }
@@ -106,7 +110,7 @@ class Room {
   std::string choices(int seat) const;
   void startGame();
   void clearTable();
-  void owe(JsonVariantConst loot);
+  void owe(JsonVariantConst stake, JsonVariantConst loot);
   void collect();  // what the game has earned, once
   void commit();   // bump the version and save
   void save();
@@ -114,6 +118,7 @@ class Room {
 
   std::unique_ptr<Game> game_;
   Setup setup_;
+  Prize prize_;
   Host& host_;
   Saved file_;
   std::vector<Seat> seats_;

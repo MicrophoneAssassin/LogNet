@@ -127,7 +127,7 @@ export function townTop(root) {
       else sign.removeAttribute("aria-current");
     }
     orders(state.shop?.orders.filter(({ have, count }) => have >= count).length);
-    atCamp(state.camp && state.camp.ready + (state.camp.event ? 1 : 0));
+    atCamp(state.camp && state.camp.ready + (state.camp.event ? 1 : 0) + (state.camp.visitor ? 1 : 0));
     if (state.world && state.world !== world) {
       world = state.world;
       arrived = performance.now();
