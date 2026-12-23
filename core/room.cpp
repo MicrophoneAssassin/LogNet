@@ -335,7 +335,10 @@ bool Room::restore(JsonObjectConst doc) {
   // Saves from before bots have neither "players" nor "bot".
   int players = doc["players"] | game_->minPlayers();
   if (started && (players < game_->minPlayers() || players > game_->maxPlayers())) return false;
-  if (started && !game_->restore(doc["state"])) return false;
+  // An update to a game's rules may refuse its old saves. That must not cost
+  // anyone their seat, or what the table has earned and nobody has paid yet.
+  bool whole = !started || game_->restore(doc["state"]);
+  started = started && whole;
 
   for (size_t i = 0; i < seats_.size(); i++) {
     seats_[i].token = doc["seats"][i]["token"] | "";
@@ -353,5 +356,5 @@ bool Room::restore(JsonObjectConst doc) {
     // A game that ended before games earned anything stays unpaid.
     collected_ = doc["collected"] | (started && game_->over());
   }
-  return true;
+  return whole;
 }

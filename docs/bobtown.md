@@ -97,6 +97,8 @@ A table and the world are saved separately, so a power cut can land between the 
 2. The world pays it and saves the id along with the new totals.
 3. The room forgets the reward. After a restart, the room offers any it still holds, and the world ignores ids it has already paid.
 
+If an update makes the table's game unreadable, the table still keeps its seats and pays what it owes.
+
 The world keeps the last 32 ids. Each reward also names its trip, so one left over from the last trip is dropped.
 
 ## Day and night

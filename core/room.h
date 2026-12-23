@@ -114,6 +114,8 @@ class Room {
   void collect();  // what the game has earned, once
   void commit();   // bump the version and save
   void save();
+  // If only the game makes no sense, everything else is still restored, and the
+  // table waits for a new one. Returns whether all of it was.
   bool restore(JsonObjectConst in);
 
   std::unique_ptr<Game> game_;
