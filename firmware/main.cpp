@@ -18,6 +18,7 @@
 #include <map>
 #include <memory>
 #include <mutex>
+#include <set>
 #include <string>
 
 #include "games/catalog.h"
@@ -135,31 +136,32 @@ std::unique_ptr<Hub> hub;
 // --- WebSocket -----------------------------------------------------------------
 
 struct Event {
-  enum Kind { Open, Close, Message } kind;
+  enum Kind { Open, Close, Message, Drop } kind;
   uint32_t client;
   std::string text;  // the address for Open
 };
-std::mutex eventsLock;  // guards the next two
+std::mutex eventsLock;  // guards the next three
 std::deque<Event> events;
 std::map<uint32_t, std::string> partial;  // messages still arriving
+std::set<uint32_t> dropping;  // clients loop() is to close, ignored meanwhile
 
 void onData(AsyncWebSocketClient* client, const AwsFrameInfo& frame, const uint8_t* data, size_t length) {
   if (client->status() != WS_CONNECTED || frame.message_opcode != WS_TEXT) return;
-  bool tooMuch;
-  {
-    std::lock_guard<std::mutex> guard(eventsLock);
-    std::string& text = partial[client->id()];
-    // A message can come in several frames, and a frame in several pieces.
-    if (frame.opcode != WS_CONTINUATION && frame.index == 0) text.clear();
-    tooMuch = text.size() + length > kMaxMessage || events.size() >= kMaxWaiting;
-    if (!tooMuch) {
-      text.append(reinterpret_cast<const char*>(data), length);
-      if (!frame.final || frame.index + length < frame.len) return;
-      events.push_back({Event::Message, client->id(), std::move(text)});
-    }
-    partial.erase(client->id());
+  std::lock_guard<std::mutex> guard(eventsLock);
+  if (dropping.count(client->id())) return;
+  std::string& text = partial[client->id()];
+  // A message can come in several frames, and a frame in several pieces.
+  if (frame.opcode != WS_CONTINUATION && frame.index == 0) text.clear();
+  if (text.size() + length > kMaxMessage || events.size() >= kMaxWaiting) {
+    // Closing it here could free the client while the library is still using it.
+    dropping.insert(client->id());
+    events.push_back({Event::Drop, client->id(), ""});
+  } else {
+    text.append(reinterpret_cast<const char*>(data), length);
+    if (!frame.final || frame.index + length < frame.len) return;
+    events.push_back({Event::Message, client->id(), std::move(text)});
   }
-  if (tooMuch) client->close(1009);
+  partial.erase(client->id());
 }
 
 void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, void* arg, uint8_t* data, size_t length) {
@@ -172,6 +174,7 @@ void onSocket(AsyncWebSocket*, AsyncWebSocketClient* client, AwsEventType type, 
   } else if (type == WS_EVT_DISCONNECT) {
     std::lock_guard<std::mutex> guard(eventsLock);
     partial.erase(client->id());
+    dropping.erase(client->id());
     events.push_back({Event::Close, client->id(), ""});
   }
 }
@@ -186,6 +189,8 @@ void handle(const Event& event) {
       return hub->disconnected(event.client);
     case Event::Message:
       return hub->message(event.client, event.text);
+    case Event::Drop:
+      return ws.close(event.client, 1009);  // too much at once
   }
 }
 
