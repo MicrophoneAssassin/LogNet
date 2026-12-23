@@ -55,6 +55,7 @@ const ERRORS = {
   meals_full: "There's no room for more of that meal.",
   storage_full: "The food store is full.",
   no_tokens: "There aren't enough tokens.",
+  no_materials: "There aren't enough materials.",
   visitor_gone: "That visitor has moved on.",
   event_gone: "Too late, that has passed.",
   cannot_afford: "There isn't enough for that.",

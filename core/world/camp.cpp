@@ -21,6 +21,8 @@ constexpr int kBuilt[] = {20, 90, 200};
 
 constexpr int kBuildingWood[] = {12, 20, 32, 48};
 constexpr int kBuildingWork[] = {40, 80, 160, 240};
+// In materials. A delve brings home about 10, so a weekend's three can pay for all.
+constexpr int kTrim[] = {4, 6, 8, 10};
 const char* const kBuildingNames[] = {"woodshed", "kitchen", "smokehouse", "workshop"};
 const char* const kBuildingDoes[] = {
     "Room for 100 wood instead of 40.",
@@ -144,6 +146,7 @@ void change(int& store, int by, int max) {
 const char* Camp::mealName(int meal) { return kMealList[meal].name; }
 int Camp::wood(Building building) { return kBuildingWood[building]; }
 int Camp::work(Building building) { return kBuildingWork[building]; }
+int Camp::trim(Building building) { return kTrim[building]; }
 int Camp::woodMax(int woodshed) { return woodshed ? 100 : 40; }
 
 void Camp::start(Stores& stores) {
@@ -153,7 +156,7 @@ void Camp::start(Stores& stores) {
 }
 
 bool Camp::handles(const char* what) {
-  for (const char* name : {"job", "collect", "hurry", "cook", "smoke", "answer"}) {
+  for (const char* name : {"job", "collect", "hurry", "cook", "smoke", "trim", "answer"}) {
     if (strcmp(what, name) == 0) return true;
   }
   return false;
@@ -173,6 +176,7 @@ Camp::Camper* Camp::find(const std::string& token) {
 //   {"do":"hurry","who":0,"end":125}      pay to finish that camper's job now
 //   {"do":"cook","meal":3,"from":1}       one more, if there is still just 1
 //   {"do":"smoke","fish":3,"from":4}      smoke one, if the cooler still has 4
+//   {"do":"trim","build":1}               decorate a building with materials
 //   {"do":"answer","event":7,"choice":0}
 const char* Camp::act(const Shop::Player& player, JsonObjectConst in, const Moment& now, uint32_t seed,
                       Stores& stores, Shop& shop, Report& report) {
@@ -228,6 +232,18 @@ const char* Camp::act(const Shop::Player& player, JsonObjectConst in, const Mome
     if (stores.food >= foodMax()) return "storage_full";
     stores.fish[fish]--;
     change(stores.food, 2 + kLake[fish].price / 8, foodMax());
+    return nullptr;
+  }
+  if (is("trim")) {
+    int build = 0;
+    if (!readIndex(in["build"], kBuildings, build)) return "bad_message";
+    if (!built(static_cast<Building>(build))) return "not_built";
+    if (trimmed_[build]) return nullptr;  // someone else just did
+    if (stores.materials < kTrim[build]) return "no_materials";
+    stores.materials -= kTrim[build];
+    trimmed_[build] = true;
+    report.journal.push_back(player.name + " trimmed the " + kBuildingNames[build] + " with finds from the woods.");
+    report.news.push_back(report.journal.back());
     return nullptr;
   }
   return "bad_message";
@@ -399,6 +415,7 @@ void Camp::describe(const std::string& token, const Moment& now, const Stores& s
   out["woodMax"] = woodMax();
   out["food"] = stores.food;
   out["foodMax"] = foodMax();
+  out["materials"] = stores.materials;
 
   JsonArray minutes = out["minutes"].to<JsonArray>();
   JsonArray chop = out["chop"].to<JsonArray>();
@@ -442,6 +459,8 @@ void Camp::describe(const std::string& token, const Moment& now, const Stores& s
     entry["work"] = kBuildingWork[i];
     entry["progress"] = progress_[i];
     entry["paid"] = paid_[i];
+    entry["trim"] = kTrim[i];
+    entry["trimmed"] = trimmed_[i];
   }
 
   if (event_) {
@@ -537,9 +556,11 @@ void Camp::save(JsonObject out) const {
   }
   JsonArray progress = out["progress"].to<JsonArray>();
   JsonArray paid = out["paid"].to<JsonArray>();
+  JsonArray trimmed = out["trimmed"].to<JsonArray>();
   for (int i = 0; i < kBuildings; i++) {
     progress.add(progress_[i]);
     paid.add(paid_[i]);
+    trimmed.add(trimmed_[i]);
   }
   out["event"] = event_;
   out["eventId"] = eventId_;
@@ -567,6 +588,7 @@ bool Camp::restore(JsonObjectConst in, Stores& stores) {
   for (int i = 0; i < kBuildings; i++) {
     camp.progress_[i] = std::clamp(in["progress"][i] | 0, 0, kBuildingWork[i]);
     camp.paid_[i] = in["paid"][i] | false;
+    camp.trimmed_[i] = in["trimmed"][i] | false;  // not in older saves
   }
   camp.event_ = in["event"] | 0;
   if (camp.event_ < 0 || camp.event_ > kEventCount) return false;

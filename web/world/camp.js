@@ -116,12 +116,21 @@ function meter(label, have, max) {
   return el("div", { className: "camp-meter" }, el("span", {}, label), el("b", {}, `${have} of ${max}`), el("div", {}, bar));
 }
 
-function buildingRow({ name: id, does, wood, work, progress, paid }, build) {
+async function decorate(build, id, trim) {
+  if (await ask(`Use ${trim} of the shared materials to trim the ${id}?`, "Trim it")) act({ do: "trim", build });
+}
+
+function buildingRow({ name: id, does, wood, work, progress, paid, trim, trimmed }, build) {
   const { camp } = state;
   const built = progress >= work;
   const row = el("li", { className: built ? "built" : "" }, el("b", {}, name(id)), el("small", {}, does));
   if (built) {
-    row.append(el("small", { className: "camp-done" }, "Built"));
+    row.append(el("small", { className: "camp-done" }, trimmed ? "Built and trimmed" : "Built"));
+    if (trimmed) return row;
+    const dress = button("", () => decorate(build, id, trim), { className: "camp-dress", disabled: off() || camp.materials < trim });
+    dress.append(el("b", {}, "Trim it"), el("small", {}, `${trim} materials from the woods, you have ${camp.materials}`));
+    dress.setAttribute("aria-label", `Trim the ${id} for ${trim} materials. You have ${camp.materials}.`);
+    row.append(dress);
     return row;
   }
   const bar = el("i");
@@ -248,14 +257,15 @@ function draw() {
   if (key === drawn) return;
   drawn = key;
 
-  for (const [i, { progress, work, paid }] of camp.buildings.entries()) {
+  for (const [i, { progress, work, paid, trimmed }] of camp.buildings.entries()) {
     const plot = scene.querySelector(`[data-b="${i}"]`);
     plot.classList.toggle("built", progress >= work);
     plot.classList.toggle("started", paid && progress < work);
+    plot.classList.toggle("trimmed", trimmed);
   }
   for (const [i, { have }] of camp.prizes.entries()) scene.querySelector(`[data-p="${i}"]`).classList.toggle("have", have);
   scene.setAttribute("role", "img");
-  const up = camp.buildings.filter(({ progress, work }) => progress >= work).map((one) => one.name);
+  const up = camp.buildings.filter(({ progress, work }) => progress >= work).map((one) => (one.trimmed ? `trimmed ${one.name}` : one.name));
   scene.setAttribute("aria-label", up.length ? `The camp, with a ${up.join(", a ")}` : "The camp: a tent and a fire");
 
   for (const element of [campers, stores, buildings, fair]) element.hidden = false;
@@ -300,6 +310,7 @@ const HELP = `
 <ul>
   <li>The wood is paid when someone first starts a building. After that it needs work, and two campers on it are twice as fast.</li>
   <li><b>Woodshed:</b> holds more wood. <b>Kitchen:</b> cooks meals. <b>Smokehouse:</b> turns fish into food and holds more of it. <b>Workshop:</b> more wood from chopping, and wood pays up to a quarter of each shop upgrade.</li>
+  <li>Materials from the woods can <b>trim</b> a finished building. It is only for show.</li>
 </ul>
 <h3>Things that happen</h3>
 <p>Now and then something turns up, such as a raccoon. Anyone can answer. If nobody does within six hours, the second choice happens, which is never much.</p>

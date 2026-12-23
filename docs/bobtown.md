@@ -167,9 +167,10 @@ Fish the lake and run the shop together. The catch and the till are both shared.
 
 ## Camp
 
-Numbers are in `core/world/camp.cpp`. Two choices made while building it:
+Numbers are in `core/world/camp.cpp`. Three choices made while building it:
 
 - **Meals** are cooked and kept until someone picks one for a delve, on the dungeon's page.
+- **Trim** is for show: materials from the dungeon decorate a finished building, once each, for 4, 6, 8 and 10. Bots bring home about 10 a delve, so three delves pay for all four.
 - **The workshop** is how camp wood makes shop upgrades cheaper: once it is built, wood pays up to a quarter of each.
 
 Two minutes at a time: collect, queue jobs, leave, and come back to find something has happened.
@@ -224,7 +225,7 @@ Choices made while building the page, in `web/world/dungeon.js`:
 
 - **A full table waits for "Into the woods",** unlike other tables, as there are a class and a meal to pick.
 - **The meal is eaten when the delve starts,** even if the party leaves at once.
-- **Materials have only visitors to spend them on so far.** They are also meant to trim the camp's buildings.
+- **Materials** trim the camp's buildings, and some visitors trade for them.
 - **The first party to beat the bear** on a trip goes on the list of trophies.
 
 `test/test_delve` plays delves through the hub and cuts the power at every save of each step that pays anything.

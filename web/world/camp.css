@@ -12,6 +12,13 @@
 .camp-flame { transform-origin: 180px 128px; }
 .night-mode .camp-plot { stroke: var(--text); }
 
+/* What materials from the woods add to a building. */
+.camp-trim { display: none; }
+.trimmed .camp-trim { display: inline; }
+.camp-edging { fill: none; stroke: var(--lit); stroke-width: 2.5; stroke-linejoin: round; }
+.camp-antler { fill: none; stroke: var(--snow); stroke-width: 2; stroke-linecap: round; }
+.night-mode .camp-antler { stroke: var(--lit); }
+
 /* What tokens bought. */
 .camp-prize { display: none; }
 .camp-prize.have { display: inline; }
@@ -61,6 +68,8 @@
 .camp-builds li { display: grid; gap: 4px; padding: 10px; border-radius: 8px; background: var(--bg); }
 .camp-builds b { font-size: 17px; }
 .camp-builds .built { border-left: 6px solid var(--leaf); }
+.camp-dress { min-height: 48px; margin-top: 4px; padding: 4px; }
+.camp-dress :is(b, small) { display: block; }
 .camp-done { font-weight: bold; color: var(--accent); }
 
 .camp-list li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border-hi); }

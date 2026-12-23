@@ -91,9 +91,16 @@ export const SKY = svg("0 0 360 144", `
 
 // --- The camp: four plots around the fire ----------------------------------------------
 
+// What materials from the woods add to each building.
+const TRIMS = [
+  `<path class="c-lit" d="M-32-28l9 1-5 7zM-20-27l9 1-5 7zM-8-25l9 1-5 7zM4-24l9 1-5 7zM16-22l9 1-5 7z"/><path class="camp-antler" d="M0-32v-6M0-36q-8 0-9-9M0-36q8 0 9-9M-6-39l-6-1M6-39l6-1"/>`,
+  `<path class="camp-edging" d="M-33-25L0-47 33-25"/><path class="c-snow" d="M2-39a6 6 0 1 0 3 9 7 7 0 0 1-3-9z"/><path class="c-dark" d="M-3 -20h6v2h-6zM-3 -11h6v2h-6z"/><path class="c-lit" d="M-2.5 -18h5v7h-5z"/>`,
+  `<path class="camp-edging" d="M-27-31L0-45 27-31"/><path class="camp-antler" d="M0-34v7M0-29q-6 0-7-6M0-29q6 0 7-6"/><path class="c-dark" d="M-20 -26h6v2h-6zM-20 -17h6v2h-6z"/><path class="c-lit" d="M-19.5 -24h5v7h-5z"/><path class="c-dark" d="M14 -26h6v2h-6zM14 -17h6v2h-6z"/><path class="c-lit" d="M14.5 -24h5v7h-5z"/>`,
+  `<path class="camp-edging" d="M-33-25L0-47 33-25"/><path class="c-lit" d="M0-41l2 4.5 5 .5-4 3 1 5-4-2.5-4 2.5 1-5-4-3 5-.5z"/><path class="c-dark" d="M21 -24h6v2h-6zM21 -15h6v2h-6z"/><path class="c-lit" d="M21.5 -22h5v7h-5z"/>`,
+];
 // A building's plot, its frame while going up, and itself, with its feet at x, y.
 const building = (index, x, y, inside) => `<g data-b="${index}" transform="translate(${x} ${y})">
-  <path class="camp-plot" d="M-30 0V-22H30V0Z"/><path class="camp-frame" d="M-26 0V-30M26 0V-30M-30-30H30M-30-30L0-48 30-30"/><g class="camp-built">${inside}</g></g>`;
+  <path class="camp-plot" d="M-30 0V-22H30V0Z"/><path class="camp-frame" d="M-26 0V-30M26 0V-30M-30-30H30M-30-30L0-48 30-30"/><g class="camp-built">${inside}<g class="camp-trim">${TRIMS[index]}</g></g></g>`;
 // What arcade tokens buy, in the order of core/world/prizes.cpp.
 const PRIZES = [
   `<path class="c-wood" d="M118 58h3v46h-3z"/><path class="c-red" d="M121 59q9-4 16 0t10 0v14q-3 3-10 0t-16 0z"/><circle class="c-lit" cx="119.5" cy="57" r="2.5"/>`,

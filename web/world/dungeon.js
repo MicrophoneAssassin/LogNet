@@ -162,7 +162,7 @@ function heroesCard({ heroes, materials, gear, disabled }) {
   });
   return [
     el("h2", {}, "Brought home"),
-    el("p", {}, `${count(materials, "material")} and ${count(gear, "piece")} of gear nobody is wearing. Some visitors to the camp will trade for materials.`),
+    el("p", {}, `${count(materials, "material")} and ${count(gear, "piece")} of gear nobody is wearing. Materials trim the camp's buildings, and some visitors trade for them.`),
     rows.length > 1 && el("details", {}, el("summary", {}, "Lost or new phone?"), el("p", {}, "Heroes belong to a phone. Take over the one that was yours."), el("ul", { className: "plain dun-seats" }, ...rows)),
   ];
 }
@@ -435,6 +435,7 @@ const HELP = `
 <h3>What lasts</h3>
 <ul>
   <li>Your hero keeps its level and gear all trip, even after a lost delve. A piece of gear adds 2 health, and a hero can wear three.</li>
+  <li>Materials belong to everyone. They trim the camp's buildings, and some visitors trade for them.</li>
   <li>One meal from the camp's kitchen helps the whole party for one delve.</li>
   <li>The woods are day or night for a whole delve, as they were when it began. Night is harder and pays better.</li>
   <li>If you leave, a bot or someone else can play your hero. If nobody is left, only what was sent home is kept.</li>

@@ -57,7 +57,7 @@ This file replaces the original Gemini brief. Where they differ, follow these fi
 
 ## Later
 
-- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md). The shared world, shop, camp, dungeon, arcade tokens and visitors are done. Still owed is a stop to play them: is landing a fish fun ten times in a row? Next is step 6, the later additions. Trimming buildings with materials, and paint and signs to buy, are in the design but not built.
+- Bobtown: a tackle shop, a camp and a dungeon that share one world. Design and build order in [docs/bobtown.md](docs/bobtown.md). The shared world, shop, camp, dungeon, arcade tokens and visitors are done. Still owed is a stop to play them: is landing a fish fun ten times in a row? Next is step 6, the later additions. Paint and signs to buy are in the design but not built.
 - Camp utilities: a campfire deck, sun and moon times, a star guide and a knot trainer. Design in [docs/utilities.md](docs/utilities.md).
 - Weather sensor (optional): a page showing temperature, humidity and air pressure, with a pressure graph. Two BME280 modules (GY-BME280) are bought. Wire one by I2C: VCC to 3V3 (not 5V), GND, SCL to GPIO 9, SDA to GPIO 8. Check that its ID register reads `0x60`, since `0x58` is a BMP280 with no humidity. Mount it outside the case, away from the board's heat and the sun.
 - Other games, listed in [docs/games.md](docs/games.md), and a turn indicator on the LED.

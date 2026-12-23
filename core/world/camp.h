@@ -48,6 +48,7 @@ class Camp {
   static const char* mealName(int meal);
   static int wood(Building building);  // to start it
   static int work(Building building);  // to finish it
+  static int trim(Building building);  // materials to trim it, once built
   static int woodMax(int woodshed);
   int woodMax() const { return woodMax(built(kWoodshed)); }
   int foodMax() const { return built(kSmokehouse) ? 80 : 40; }
@@ -80,6 +81,7 @@ class Camp {
   std::vector<Camper> campers_;
   std::array<int, kBuildings> progress_{};
   std::array<bool, kBuildings> paid_{};
+  std::array<bool, kBuildings> trimmed_{};  // only for show
   int event_ = 0;  // 1 + which event is open, or 0
   uint32_t eventId_ = 0;  // counts them
   uint32_t eventEnds_ = 0;

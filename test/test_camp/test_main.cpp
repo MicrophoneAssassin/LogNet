@@ -467,6 +467,52 @@ void test_a_full_week_never_gets_stuck() {
   }
 }
 
+// --- Trim ----------------------------------------------------------------------------------
+
+void test_materials_trim_a_finished_building_once() {
+  Site site;
+  site.stores.materials = Camp::trim(Camp::kWoodshed) - 1;
+  std::string trim = "{\"do\":\"trim\",\"build\":0}";
+  TEST_ASSERT_EQUAL_STRING("not_built", site.act(trim).c_str());
+  site.build(Camp::kWoodshed);
+  std::string before = site.saved();
+  TEST_ASSERT_EQUAL_STRING("no_materials", site.act(trim).c_str());
+  for (const char* build : {"-1", "4", "\"0\"", "null"}) {
+    TEST_ASSERT_EQUAL_STRING("bad_message", site.act(std::string("{\"do\":\"trim\",\"build\":") + build + "}").c_str());
+  }
+  TEST_ASSERT_EQUAL_STRING(before.c_str(), site.saved().c_str());
+  TEST_ASSERT_EQUAL(Camp::trim(Camp::kWoodshed) - 1, site.stores.materials);
+
+  site.stores.materials = Camp::trim(Camp::kWoodshed) + 2;
+  TEST_ASSERT_EQUAL_STRING("", site.act(trim).c_str());
+  TEST_ASSERT_EQUAL(2, site.stores.materials);
+  TEST_ASSERT_EQUAL_STRING("Ann trimmed the woodshed with finds from the woods.", site.journal.back().c_str());
+  size_t lines = site.journal.size();
+  site.stores.materials = 50;
+  TEST_ASSERT_EQUAL_STRING("", site.act(trim, BOB, "Bob").c_str());  // a second tap
+  TEST_ASSERT_EQUAL(50, site.stores.materials);
+  TEST_ASSERT_EQUAL(lines, site.journal.size());
+  JsonDocument view = site.view();
+  TEST_ASSERT_TRUE(view["buildings"][0]["trimmed"].as<bool>());
+  TEST_ASSERT_FALSE(view["buildings"][1]["trimmed"].as<bool>());
+}
+
+void test_trim_is_saved_and_older_saves_have_none() {
+  Site site;
+  site.build(Camp::kWoodshed);
+  site.stores.materials = 50;
+  site.act("{\"do\":\"trim\",\"build\":0}");
+  JsonDocument doc;
+  site.camp.save(doc.to<JsonObject>());
+  Site loaded;
+  TEST_ASSERT_TRUE(loaded.camp.restore(doc.as<JsonObjectConst>(), loaded.stores));
+  TEST_ASSERT_TRUE(loaded.view()["buildings"][0]["trimmed"].as<bool>());
+  doc.remove("trimmed");
+  TEST_ASSERT_TRUE(loaded.camp.restore(doc.as<JsonObjectConst>(), loaded.stores));
+  TEST_ASSERT_TRUE(loaded.camp.built(Camp::kWoodshed));
+  TEST_ASSERT_FALSE(loaded.view()["buildings"][0]["trimmed"].as<bool>());
+}
+
 // --- In the hub ----------------------------------------------------------------------------
 
 struct Fixture {
@@ -642,6 +688,8 @@ int main() {
   RUN_TEST(test_catching_up_matches_single_steps);
   RUN_TEST(test_nonsense_is_refused_and_changes_nothing);
   RUN_TEST(test_damaged_camp_is_refused);
+  RUN_TEST(test_materials_trim_a_finished_building_once);
+  RUN_TEST(test_trim_is_saved_and_older_saves_have_none);
   RUN_TEST(test_pacing_of_a_weekend);
   RUN_TEST(test_a_full_week_never_gets_stuck);
   RUN_TEST(test_new_trip_keeps_a_trophy_and_the_journal);
