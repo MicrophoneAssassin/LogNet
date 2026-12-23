@@ -11,6 +11,7 @@
 #include <HWCDC.h>
 #include <LittleFS.h>
 #include <WiFi.h>
+#include <esp_partition.h>
 
 #include <cmath>
 #include <cstdio>
@@ -252,14 +253,29 @@ void hashFiles(File folder, uint32_t& hash, int& count) {
 
 // --- Starting up -------------------------------------------------------------------
 
-void startStorage() {
-  if (saves.begin(false, "/saves", 5, "saves")) {
-    say("Saves: OK");
-  } else {
-    // Normal on a new board, whose saves partition is blank.
-    say("Saves: could not be read, so formatting them");
-    say(saves.begin(true, "/saves", 5, "saves") ? "Saves: OK" : "Saves: FAIL, nothing will be saved");
+// True if nothing has been written to the saves partition, as on an erased board.
+bool savesBlank() {
+  const esp_partition_t* part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, "saves");
+  if (!part) return false;
+  uint8_t data[512];
+  for (size_t at = 0; at < part->size; at += sizeof data) {
+    if (esp_partition_read(part, at, data, sizeof data) != ESP_OK) return false;
+    for (uint8_t byte : data) {
+      if (byte != 0xFF) return false;
+    }
   }
+  return true;
+}
+
+void startStorage() {
+  // Only a blank partition is formatted. Anything else may hold saves that can
+  // still be recovered, so it is left alone.
+  bool mounted = saves.begin(false, "/saves", 5, "saves");
+  if (!mounted && savesBlank()) {
+    say("Saves: blank, so formatting them");
+    mounted = saves.begin(true, "/saves", 5, "saves");
+  }
+  say(mounted ? "Saves: OK" : "Saves: FAIL, nothing will be saved. See docs/hardware.md.");
 
   if (!web.begin(false, "/web", 16, "web") || !web.exists("/index.html")) {
     return say("Web files: FAIL, upload them with -t uploadfs");

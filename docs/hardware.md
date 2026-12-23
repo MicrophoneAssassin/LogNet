@@ -58,6 +58,16 @@ A good start says `Saves: OK`, `Web files:` with a count, `Wi-Fi: LogNet, http:/
 
 4. Join the `LogNet` Wi-Fi on a phone and open `http://192.168.4.1` in its browser.
 
+`Saves: FAIL` means the saves partition holds something that can't be read. The hub leaves it alone, runs without saving, and shows "Not saving!" once something fails to save. It formats only a blank partition. To start over, first copy the old contents to a file, then erase the partition and press reset. The bare hardware test below still formats a partition it can't read, so don't run it on a board whose saves you want. **Erasing loses every saved game, note and Bobtown trip on the board.**
+
+```powershell
+uvx esptool==5.6.0 --port COM7 read-flash 0x610000 0x100000 saves-backup.bin
+```
+
+```powershell
+uvx esptool==5.6.0 --port COM7 erase-region 0x610000 0x100000
+```
+
 ## Bare hardware test
 
 Run this on each new board before the hub. `firmware/hardware_test.cpp` checks flash, PSRAM and saves, times every bot on the chip, then serves a page with a WebSocket ping and a button for each possible LED pin.
