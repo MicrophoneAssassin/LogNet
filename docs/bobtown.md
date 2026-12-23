@@ -92,7 +92,7 @@ Customers, jobs, weather and events advance in steps of 10 minutes of trip time,
 
 A table and the world are saved separately, so a power cut can land between the two:
 
-1. The game reports a reward. The room gives it a random id and saves it with the table.
+1. The game reports a reward. The room gives it a random id and saves it with the table. Nothing is paid until that save works.
 2. The world pays it and saves the id along with the new totals.
 3. The room forgets the reward. After a restart, the room offers any it still holds, and the world ignores ids it has already paid.
 

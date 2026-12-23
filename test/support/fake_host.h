@@ -15,7 +15,7 @@ class FakeHost : public Host {
     sent[client].push_back(message);
   }
   bool save(const std::string& key, const std::string& data) override {
-    if (failSaves || savesLeft == 0) return false;
+    if (failSaves || savesLeft == 0 || key == failKey) return false;
     if (savesLeft > 0) savesLeft--;
     files[key] = data;
     return true;
@@ -55,4 +55,5 @@ class FakeHost : public Host {
   BoardStatus board;
   bool failSaves = false;
   int savesLeft = -1;  // then the power goes; -1 is never
+  std::string failKey;  // only this one can't be saved
 };

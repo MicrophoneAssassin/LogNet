@@ -223,12 +223,17 @@ void Hub::settleDungeon() {
     announceRoom(*dungeon_);
     announceHub();
   }
+  if (!dungeon_->owed().size()) return;
+  bool wasSaved = allSaved();
   bool paid = false;
-  while (dungeon_->owed().size() && world_.pay(dungeon_->owed()[0])) {
+  // A table that isn't saved would play its last step again after a power cut,
+  // and owe the same thing a second time, so it is saved before anything is paid.
+  while (dungeon_->keep() && dungeon_->owed().size() && world_.pay(dungeon_->owed()[0])) {
     dungeon_->forget();
     paid = true;
   }
   if (paid) announceWorld();
+  if (allSaved() != wasSaved) announceHub();
 }
 
 void Hub::sendTrip(uint32_t id) {

@@ -114,6 +114,11 @@ void Room::forget() {
   save();
 }
 
+bool Room::keep() {
+  if (!file_.ok()) save();
+  return file_.ok();
+}
+
 void Room::stop() {
   started_ = false;
   commit();

@@ -159,6 +159,20 @@ void test_a_power_cut_at_every_save_never_loses_or_doubles_a_reward() {
         bool moved = f.saved("room_dungeon")["version"] != [&] { JsonDocument d; deserializeJson(d, tableBefore); return d["version"].as<uint32_t>(); }();
         TEST_ASSERT_EQUAL_STRING(moved ? after.c_str() : before.c_str(), wealth(f).c_str());
       }
+      // Only the table's save fails, and then the power goes. It will play the
+      // step again, so the world must not have been paid for it yet.
+      if (after != before) {
+        f.host.files = files;
+        f.host.nextRandom = random;
+        f.host.now = now;
+        f.restart();
+        begun = steps > 0;
+        f.host.failKey = "room_dungeon";
+        go();
+        f.host.failKey = "";
+        f.restart();
+        TEST_ASSERT_EQUAL_STRING(before.c_str(), wealth(f).c_str());
+      }
       f.host.files = done;
       f.host.nextRandom = randomAfter;
       f.host.now = nowAfter;
@@ -291,6 +305,26 @@ void test_an_unpaid_reward_is_tried_again() {
   TEST_ASSERT_EQUAL(4, f.town()["materials"].as<int>());
 }
 
+// Nothing is paid until the table that owes it is saved.
+void test_a_reward_waits_for_the_table_to_be_saved() {
+  Fixture f;
+  f.act(1, "\"do\":\"hero\",\"cls\":0");
+  JsonDocument world = f.saved("world");
+  world["meals"][2] = 1;
+  f.host.files["world"].clear();
+  serializeJson(world, f.host.files["world"]);
+  f.restart();
+  f.act(1, "\"do\":\"pack\",\"meal\":3");
+  f.host.failKey = "room_dungeon";
+  f.begin();
+  TEST_ASSERT_EQUAL(1, f.saved("world")["meals"][2].as<int>());
+  f.host.failKey = "";
+  f.host.now += 11000;
+  f.hub->tick();
+  TEST_ASSERT_EQUAL(0, f.saved("world")["meals"][2].as<int>());
+  TEST_ASSERT_EQUAL(0, f.saved("room_dungeon")["owed"].size());
+}
+
 void test_heroes() {
   Fixture f;
   TEST_ASSERT_EQUAL_STRING("bad_message", f.act(1, "\"do\":\"hero\",\"cls\":3").c_str());
@@ -368,6 +402,7 @@ int main() {
   RUN_TEST(test_leaving_keeps_only_what_was_sent_home);
   RUN_TEST(test_a_new_trip_ends_the_delve_even_if_the_power_goes);
   RUN_TEST(test_an_unpaid_reward_is_tried_again);
+  RUN_TEST(test_a_reward_waits_for_the_table_to_be_saved);
   RUN_TEST(test_heroes);
   RUN_TEST(test_a_trip_from_before_the_dungeon_still_loads);
   RUN_TEST(test_the_world_stays_small_with_many_heroes);

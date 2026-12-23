@@ -67,9 +67,11 @@ class Room {
 
   // Rewards the players have earned that nobody has paid yet, oldest first:
   // {"id":...,"stake":...,"loot":...}. They are saved with the table until
-  // forget(), so a power cut can't lose one.
+  // forget(), so a power cut can't lose one. Pay one only once keep() is true.
   JsonArrayConst owed() const { return owed_.as<JsonArrayConst>(); }
   void forget();  // the oldest
+  // Saves again if the last save failed. Returns whether the table is saved.
+  bool keep();
   // What setup gave as "stake" for the present game; null if none has started.
   JsonVariantConst stake() const { return started_ ? stake_.as<JsonVariantConst>() : JsonVariantConst(); }
   // Ends the game with nothing earned. Everyone keeps their seat.
