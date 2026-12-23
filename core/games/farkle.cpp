@@ -80,7 +80,6 @@ size_t chooseMove(int seat, JsonObjectConst view, JsonArrayConst legal, GameCont
   // another roll adds, and use the last round's score to decide too.
   if (bank == legal.size()) return roll;
   int dice = kDice - bitCount(held);
-  if (score + points >= kTarget) return bank;
   if (!view["final"].isNull()) {
     int others = 0;
     for (int other = 0; other < static_cast<int>(view["scores"].size()); other++) {
@@ -89,6 +88,7 @@ size_t chooseMove(int seat, JsonObjectConst view, JsonArrayConst legal, GameCont
     }
     return score + points > others ? bank : roll;
   }
+  if (score + points >= kTarget) return bank;
   return points * kFarkle[dice] >= (1 - kFarkle[dice]) * kGain[dice] ? bank : roll;
 }
 

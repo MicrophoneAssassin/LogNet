@@ -518,6 +518,9 @@ void test_bot_in_the_last_round_plays_to_pass_the_leader() {
   // 9000 plus 1600 is ahead, so take it.
   TEST_ASSERT_TRUE(restore(game, stateOf(2, 1, "[1,1,1,5,2,3]", "[10500,9000]", 15, false, 1600, -1, 0)));
   TEST_ASSERT_EQUAL_STRING("\"bank\"", botChoice(game, 1).c_str());
+  // Reaching the target is no good while the leader is further past it.
+  TEST_ASSERT_TRUE(restore(game, stateOf(2, 1, "[1,1,1,5,2,3]", "[11000,9500]", 15, false, 900, -1, 0)));
+  TEST_ASSERT_EQUAL_STRING("\"roll\"", botChoice(game, 1).c_str());
 }
 
 void test_bot_games() {
