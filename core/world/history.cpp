@@ -29,11 +29,14 @@ void History::load() {
 }
 
 bool History::shelve(const Trophy& trophy) {
-  if (trophies_.empty() || trophies_.back().trip != trophy.trip) trophies_.push_back(trophy);
-  if (trophies_.size() > kShelf) trophies_.erase(trophies_.begin());
+  std::vector<Trophy> shelf = trophies_;
+  // One a trip. Another try may have picked a different one.
+  if (!shelf.empty() && shelf.back().trip == trophy.trip) shelf.pop_back();
+  shelf.push_back(trophy);
+  if (shelf.size() > kShelf) shelf.erase(shelf.begin());
   JsonDocument doc;
   JsonArray list = doc["list"].to<JsonArray>();
-  for (const Trophy& kept : trophies_) {
+  for (const Trophy& kept : shelf) {
     JsonArray entry = list.add<JsonArray>();
     entry.add(kept.trip);
     entry.add(kept.title);
@@ -41,7 +44,9 @@ bool History::shelve(const Trophy& trophy) {
     entry.add(kept.date);
   }
   shelf_.write(doc);
-  return shelf_.ok();
+  if (!shelf_.ok()) return false;
+  trophies_ = std::move(shelf);
+  return true;
 }
 
 bool History::archive(uint32_t number, JsonDocument& doc) {

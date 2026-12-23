@@ -136,9 +136,9 @@ function buildingRow({ name: id, does, wood, work, progress, paid }, build) {
 
 // --- Something happening --------------------------------------------------------
 
-function cost({ wood, food, money, fish }) {
+function cost({ wood, food, money, fish, bait, baits }) {
   const part = (amount, unit) => amount && `${amount > 0 ? "+" : "\u2212"}${unit === "$" ? `$${Math.abs(amount)}` : `${Math.abs(amount)} ${unit}`}`;
-  return [part(wood, "wood"), part(food, "food"), part(money, "$"), part(fish, "fish")].filter(Boolean).join(", ");
+  return [part(wood, "wood"), part(food, "food"), part(money, "$"), part(fish, "fish"), baits && part(baits, BAITS[bait])].filter(Boolean).join(", ");
 }
 
 function drawEvent() {

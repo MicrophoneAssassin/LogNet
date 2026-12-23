@@ -591,6 +591,26 @@ void test_new_trip_survives_a_power_cut_at_every_save() {
   }
 }
 
+// A new trip that couldn't be saved changes nothing, so the next try is free to
+// keep a different trophy.
+void test_a_failed_new_trip_can_pick_again() {
+  for (int saves = 0; saves < 3; saves++) {
+    Fixture f;
+    f.build();
+    f.job("2");  // the rest of the woodshed, which makes a second trophy
+    uint32_t first = f.trip();
+    f.host.savesLeft = saves;
+    f.tell(f.newTrip(first, 0));
+    TEST_ASSERT_EQUAL_STRING("not_saved", f.host.last(1, "error")["code"]);
+    TEST_ASSERT_EQUAL(first, f.trip());
+    f.host.savesLeft = -1;
+    f.tell(f.newTrip(first, 1));
+    JsonDocument camp = f.host.last(1, "camp");
+    TEST_ASSERT_EQUAL(1, camp["shelf"].size());
+    TEST_ASSERT_EQUAL_STRING("The woodshed at camp", camp["shelf"][0]["title"]);
+  }
+}
+
 void test_a_save_from_before_the_camp_still_loads() {
   Fixture f;
   JsonDocument doc;
@@ -628,6 +648,7 @@ int main() {
   RUN_TEST(test_only_three_old_journals_are_kept);
   RUN_TEST(test_bad_new_trips_are_refused);
   RUN_TEST(test_new_trip_survives_a_power_cut_at_every_save);
+  RUN_TEST(test_a_failed_new_trip_can_pick_again);
   RUN_TEST(test_a_save_from_before_the_camp_still_loads);
   return UNITY_END();
 }

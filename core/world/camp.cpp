@@ -351,7 +351,7 @@ std::string Camp::resolve(int choice, Stores& stores, Shop& shop) {
     int gone = cheapest(stores.fish, 0);
     if (gone >= 0) stores.fish[gone]--;
   }
-  if (effect.fish > 0 && shop.held(stores) < shop.room()) stores.fish[1] += effect.fish;  // a perch
+  if (effect.fish > 0) stores.fish[1] += effect.fish;  // a perch, squeezed in even if there's no room
   shop.addBait(effect.bait, effect.baits);
   event_ = 0;
   return chosen.result;
@@ -464,6 +464,10 @@ void Camp::describe(const std::string& token, const Moment& now, const Stores& s
       choice["food"] = effect.food;
       choice["money"] = effect.money;
       choice["fish"] = effect.fish;
+      if (effect.baits) {
+        choice["bait"] = effect.bait;
+        choice["baits"] = effect.baits;
+      }
     }
   }
 
