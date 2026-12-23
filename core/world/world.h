@@ -33,6 +33,10 @@ class World {
   // The trip begins the first time anyone opens a page of Bobtown. Until then
   // nothing runs and nothing is saved.
   bool started() const { return seed_ != 0; }
+  // There is a trip in storage that this firmware can't use. It is left alone,
+  // and Bobtown stays shut, until newer firmware reads it or newTrip() is told
+  // to set it aside.
+  bool unreadable() const { return unreadable_; }
   void start();
 
   // A phone said hello; `phoneMs` is its own clock, in UTC. Returns whether that
@@ -69,7 +73,8 @@ class World {
   std::vector<std::string> takeNews();
 
   // Puts this trip away and starts the next one:
-  // {"trip":...,"trophy":0,"date":"2026-12-23"}, naming the trip to end.
+  // {"trip":...,"trophy":0,"date":"2026-12-23"}, naming the trip to end, or
+  // {"aside":true} for one that is unreadable.
   // Returns null, or the reason it was refused.
   const char* newTrip(const std::string& name, JsonObjectConst in);
 
@@ -120,6 +125,7 @@ class World {
   Ending ending_;
   uint32_t trips_ = 0;  // how many came before this one
   std::vector<std::string> news_;
+  bool unreadable_ = false;
   uint32_t seed_ = 0;  // also tells one trip from another
   uint32_t steps_ = 0;  // how many have been worked out
   uint32_t shownTurn_ = 0;  // the next nightfall or dawn, as last shown

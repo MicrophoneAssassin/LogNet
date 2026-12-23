@@ -44,6 +44,7 @@
 //        and world/visitors.h
 //   {"t":"trip"}                                 ask what a new trip can keep
 //   {"t":"newtrip","trip":..,"trophy":0,"date":"2026-12-23"}
+//   {"t":"newtrip","aside":true}                 only for a trip that can't be read
 // Server to client, each a complete replacement for the last of its kind:
 //   "hub"       games, who is connected, device settings, save status
 //   "pad"       the scratchpad

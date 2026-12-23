@@ -209,7 +209,7 @@ void test_everyone_leaving_clears_the_table() {
   TEST_ASSERT_EQUAL_STRING("already_seated", f.error(1).c_str());
 }
 
-void test_damaged_save_is_ignored() {
+void test_damaged_save_is_set_aside() {
   for (const char* data : {"", "{", "[]", "{\"format\":1}", "{\"format\":99}"}) {
     Fixture f;
     f.host.files["room_tictactoe"] = data;
@@ -217,6 +217,7 @@ void test_damaged_save_is_ignored() {
     f.startGame();
     TEST_ASSERT_EQUAL_STRING("playing", f.state(1).c_str());
     TEST_ASSERT_EQUAL(1, f.host.logs.size());
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["room_tictactoe_bad"].c_str());
   }
 }
 
@@ -438,7 +439,7 @@ int main() {
   RUN_TEST(test_power_loss_before_every_move);
   RUN_TEST(test_freed_seat_keeps_the_game);
   RUN_TEST(test_everyone_leaving_clears_the_table);
-  RUN_TEST(test_damaged_save_is_ignored);
+  RUN_TEST(test_damaged_save_is_set_aside);
   RUN_TEST(test_failed_save_does_not_stop_play);
   RUN_TEST(test_bad_messages);
   RUN_TEST(test_names);

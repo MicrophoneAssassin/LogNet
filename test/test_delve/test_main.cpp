@@ -305,6 +305,31 @@ void test_an_unpaid_reward_is_tried_again() {
   TEST_ASSERT_EQUAL(4, f.town()["materials"].as<int>());
 }
 
+// While the trip can't be read, its delve and what is owed to it must wait.
+void test_a_delve_waits_for_an_unreadable_world() {
+  Fixture f;
+  f.begin();
+  JsonDocument room = f.saved("room_dungeon");
+  JsonObject owed = room["owed"].to<JsonArray>().add<JsonObject>();
+  owed["id"] = 5;
+  owed["stake"] = room["stake"];
+  owed["loot"]["materials"] = 4;
+  f.host.files["room_dungeon"].clear();
+  serializeJson(room, f.host.files["room_dungeon"]);
+  std::string world = f.host.files["world"];
+  f.change("world", "format", 2);
+  f.restart();
+  f.host.now += 11000;
+  f.hub->tick();
+  TEST_ASSERT_EQUAL_STRING("playing", f.state().c_str());
+  TEST_ASSERT_EQUAL_STRING("unreadable", f.table(1, "leave").c_str());
+  TEST_ASSERT_EQUAL(1, f.saved("room_dungeon")["owed"].size());
+  f.host.files["world"] = world;
+  f.restart();
+  TEST_ASSERT_EQUAL_STRING("playing", f.state().c_str());
+  TEST_ASSERT_EQUAL(4, f.town()["materials"].as<int>());
+}
+
 // Nothing is paid until the table that owes it is saved.
 void test_a_reward_waits_for_the_table_to_be_saved() {
   Fixture f;
@@ -417,6 +442,7 @@ int main() {
   RUN_TEST(test_leaving_keeps_only_what_was_sent_home);
   RUN_TEST(test_a_new_trip_ends_the_delve_even_if_the_power_goes);
   RUN_TEST(test_an_unpaid_reward_is_tried_again);
+  RUN_TEST(test_a_delve_waits_for_an_unreadable_world);
   RUN_TEST(test_a_reward_waits_for_the_table_to_be_saved);
   RUN_TEST(test_each_hero_says_which_seat_it_is_in);
   RUN_TEST(test_heroes);

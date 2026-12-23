@@ -59,6 +59,14 @@ bool History::archive(uint32_t number, JsonDocument& doc) {
   return true;
 }
 
+uint32_t History::next() const {
+  uint32_t next = 0;
+  for (const Past& past : past_) {
+    if (past.there) next = std::max(next, past.number + 1);
+  }
+  return next;
+}
+
 void History::describeShelf(JsonArray out) const {
   for (size_t i = trophies_.size(); i-- > 0;) {
     JsonObject entry = out.add<JsonObject>();

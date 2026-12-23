@@ -60,11 +60,23 @@ async function newTrip(trip, trophy, title) {
   if (app.send({ t: "newtrip", trip, trophy, date })) picking = trip;
 }
 
+async function setAside() {
+  if (!(await ask("Start a new trip for everyone, without the one that can't be read? A copy of it stays on the box, but only someone with a cable can get it back.", "Start over"))) return;
+  app.send({ t: "newtrip", aside: true });
+  picking = -1;
+}
+
 // Shows the trophies to choose from, once the server has said what there are.
 function drawTrip() {
   const { trip, connected } = state;
   tripButton.disabled = !connected;
   if (!asked || trip === asked.trip || !trip) return;
+  if (trip.unreadable) {
+    picking = 0;
+    tripNote.textContent = "The box can't read this trip's save. It is kept safe, and newer firmware may open it.";
+    trophyList.replaceChildren(el("li", { className: "row" }, el("span", {}, "Begin again without it"), button("Set aside", setAside, { disabled: !connected })));
+    return;
+  }
   if (picking && trip.trip !== picking) {
     picking = 0;
     asked = null;

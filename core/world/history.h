@@ -34,6 +34,8 @@ class History {
   // "records".
   bool archive(uint32_t number, JsonDocument& doc);
 
+  uint32_t next() const;  // the number after the newest trip kept
+
   void describeShelf(JsonArray out) const;  // newest first
   // Which earlier trips can be read: {"n":0,"date":"..."}, newest first.
   void describeIndex(JsonArray out) const;

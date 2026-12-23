@@ -190,6 +190,8 @@ void test_damaged_saves_are_ignored() {
     f.add(1, "ok");
     TEST_ASSERT_EQUAL_STRING("ok", f.padText(2).c_str());
     TEST_ASSERT_EQUAL(1, f.checklist(2)["list"].size());
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["pad_bad"].c_str());
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["checklist_bad"].c_str());
   }
 }
 

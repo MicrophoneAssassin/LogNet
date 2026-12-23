@@ -20,11 +20,12 @@ class FakeHost : public Host {
     files[key] = data;
     return true;
   }
-  bool load(const std::string& key, std::string& data) override {
+  Load load(const std::string& key, std::string& data) override {
+    if (key == failLoad) return Load::Failed;
     auto it = files.find(key);
-    if (it == files.end()) return false;
+    if (it == files.end()) return Load::Missing;
     data = it->second;
-    return true;
+    return Load::Found;
   }
   BoardStatus status() override { return board; }
   uint32_t random() override { return nextRandom; }
@@ -56,4 +57,5 @@ class FakeHost : public Host {
   bool failSaves = false;
   int savesLeft = -1;  // then the power goes; -1 is never
   std::string failKey;  // only this one can't be saved
+  std::string failLoad;  // this one is there, but can't be read
 };

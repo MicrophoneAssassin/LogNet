@@ -24,6 +24,15 @@ export function waiting() {
   if (text) pending();
 }
 
+// The box has a trip it can't read, so Bobtown is shut.
+export function shut(again) {
+  pending = () => {
+    text.textContent = "The box can't read Bobtown's saved trip. It is kept safe, and newer firmware may open it. To begin again without it, go to Config.";
+    retry.replaceChildren(button("Try again", again), button("Config", () => (location.hash = "#config")));
+  };
+  if (text) pending();
+}
+
 export function failed(again) {
   pending = () => {
     text.textContent = "This page didn't arrive. Move closer to the box, then try again.";

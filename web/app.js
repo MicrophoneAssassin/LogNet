@@ -71,6 +71,7 @@ const roots = new Map();
 let connection = null;
 let current = null;
 let tries = 0;
+let shut = false; // Bobtown can't be opened, and the loading screen says why
 let currentTask = null; // the taskbar button of the window on show
 
 const app = {
@@ -148,7 +149,11 @@ function route() {
   if (screen === loading) fetchScreen(SCREENS[name]);
   $("title").textContent = `[${title}]`;
   currentTask = { href: name === "game" ? `#game/${game}` : `#${name}`, file: title };
+  shut = false;
+  show(screen);
+}
 
+function show(screen) {
   current = screen;
   if (!roots.has(screen)) {
     const root = el("div");
@@ -164,7 +169,12 @@ function route() {
 function onMessage(message) {
   if (message.t === "error") {
     if (message.code === "bad_hello") askName();
-    else if (ERRORS[message.code]) toast(ERRORS[message.code]);
+    else if (message.code === "unreadable") {
+      if (!current?.follow) return;
+      shut = true;
+      loading.shut(route);
+      show(loading);
+    } else if (ERRORS[message.code]) toast(ERRORS[message.code]);
     current?.refused?.(message.code);
   } else if (message.t === "news") {
     toast(message.text);
@@ -174,6 +184,7 @@ function onMessage(message) {
     // A late view of a table we have already left for another.
     if (message.t === "room" && state.room && message.game !== state.room.game) return;
     state[message.t] = message;
+    if (message.t === "world" && shut) return route();
     changed(message.t);
   }
 }

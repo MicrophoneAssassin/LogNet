@@ -346,17 +346,60 @@ void test_failed_save_is_reported() {
   TEST_ASSERT_TRUE(f.host.last(1, "hub")["saved"].as<bool>());
 }
 
-void test_damaged_world_is_ignored() {
-  for (const char* data : {"", "[]", "{\"format\":1}", "{\"format\":1,\"seed\":0,\"steps\":1}",
+// Nobody may lose a trip because this firmware can't read it.
+void test_an_unreadable_world_is_kept_until_set_aside() {
+  for (const char* data : {"", "[]", "{\"format\":1}", "{\"format\":2}", "{\"format\":1,\"seed\":0,\"steps\":1}",
                            "{\"format\":1,\"seed\":5,\"steps\":1,\"clock\":{\"ms\":-5}}"}) {
     Fixture f;
     f.host.files["world"] = data;
     f.unplug(0);
-    TEST_ASSERT_GREATER_THAN(0, f.host.logs.size());
+    TEST_ASSERT_EQUAL(1, f.host.logs.size());
     f.join(1, ANN, "Ann");
     f.follow(1, "journal");
+    TEST_ASSERT_EQUAL_STRING("unreadable", f.host.last(1, "error")["code"]);
+    f.tell(1, "{\"t\":\"do\",\"do\":\"cast\",\"spot\":0,\"depth\":0,\"bait\":0}");
+    f.pass(kHour);
+    f.hub->tick();
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["world"].c_str());
+
+    f.tell(1, "{\"t\":\"trip\"}");
+    TEST_ASSERT_TRUE(f.host.last(1, "trip")["unreadable"].as<bool>());
+    f.host.failSaves = true;
+    f.tell(1, "{\"t\":\"newtrip\",\"aside\":true}");
+    TEST_ASSERT_EQUAL_STRING("not_saved", f.host.last(1, "error")["code"]);
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["world"].c_str());
+    f.host.failSaves = false;
+    f.tell(1, "{\"t\":\"newtrip\",\"aside\":true}");
+    TEST_ASSERT_TRUE(f.host.last(1, "trip")["unreadable"].isNull());
+    TEST_ASSERT_EQUAL_STRING(data, f.host.files["world_bad"].c_str());
+    f.follow(1, "journal");
     TEST_ASSERT_EQUAL(0, f.minute(1));
+    // A second tap, or someone else's, must not end the new trip.
+    std::string started = f.host.files["world"];
+    f.tell(1, "{\"t\":\"newtrip\",\"aside\":true}");
+    TEST_ASSERT_EQUAL_STRING(started.c_str(), f.host.files["world"].c_str());
   }
+}
+
+void test_a_world_that_fails_to_load_once_comes_back() {
+  Fixture f;
+  f.join(1, ANN, "Ann");
+  f.follow(1, "journal");
+  f.pass(20 * kMinute);
+  f.hub->tick();
+  std::string before = f.host.files["world"];
+  f.host.failLoad = "world";
+  f.unplug(0);
+  f.join(1, ANN, "Ann");
+  f.follow(1, "journal");
+  f.tell(1, "{\"t\":\"newtrip\",\"aside\":true}");  // there is nothing to copy
+  TEST_ASSERT_EQUAL_STRING("not_saved", f.host.last(1, "error")["code"]);
+  TEST_ASSERT_EQUAL_STRING(before.c_str(), f.host.files["world"].c_str());
+  f.host.failLoad = "";
+  f.unplug(0);
+  f.join(1, ANN, "Ann");
+  f.follow(1, "journal");
+  TEST_ASSERT_EQUAL(20, f.minute(1));
 }
 
 int main() {
@@ -379,6 +422,7 @@ int main() {
   RUN_TEST(test_away_only_after_a_while);
   RUN_TEST(test_bad_follow_messages);
   RUN_TEST(test_failed_save_is_reported);
-  RUN_TEST(test_damaged_world_is_ignored);
+  RUN_TEST(test_an_unreadable_world_is_kept_until_set_aside);
+  RUN_TEST(test_a_world_that_fails_to_load_once_comes_back);
   return UNITY_END();
 }

@@ -31,7 +31,10 @@ class Host {
   // Must replace the old value completely or not at all, because the power can
   // go at any moment.
   virtual bool save(const std::string& key, const std::string& data) = 0;
-  virtual bool load(const std::string& key, std::string& data) = 0;
+  // Failed is for a value that is there but can't be read, so that nobody takes
+  // it for missing and saves over it.
+  enum class Load { Found, Missing, Failed };
+  virtual Load load(const std::string& key, std::string& data) = 0;
 
   virtual void setLed(bool on) = 0;
   virtual void setTxPower(TxPower power) = 0;

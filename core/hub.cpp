@@ -195,6 +195,10 @@ void Hub::follow(uint32_t id, Client& client, JsonObjectConst in) {
   client.before = in["before"] | 0u;
   client.past = in["past"] | 0;
   if (page.empty()) return;
+  if (world_.unreadable()) {
+    client.page.clear();
+    return sendError(id, "unreadable");
+  }
   if (!world_.started()) {
     bool wasSaved = world_.saved();
     world_.start();
@@ -224,6 +228,7 @@ void Hub::settleAll() {
 }
 
 void Hub::settle(Room& room) {
+  if (world_.unreadable()) return;  // what is owed may be for that trip
   JsonVariantConst stake = room.stake();
   if (!stake.isNull() && stake["trip"] != world_.trip()) {
     room.stop();
@@ -335,6 +340,11 @@ bool Hub::roomMessage(uint32_t id, const Client& client, const char* type, JsonO
   Room* room = named ? findRoom(in["game"] | "") : client.room;
   if (!room) {
     sendError(id, named ? "no_such_game" : "no_room");
+    return true;
+  }
+
+  if (room == dungeon_ && world_.unreadable()) {
+    sendError(id, "unreadable");
     return true;
   }
 

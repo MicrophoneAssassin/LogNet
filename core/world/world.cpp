@@ -14,7 +14,7 @@ World::World(Host& host) : host_(host), file_(host, "world"), journal_(host), hi
 
 void World::load() {
   history_.load();
-  file_.read([this](JsonObjectConst in) {
+  unreadable_ = !file_.read([this](JsonObjectConst in) {
     if (!in["seed"].is<uint32_t>() || in["seed"] == 0u || !in["steps"].is<uint32_t>()) return false;
     if (!in["money"].is<int>() || !in["fish"].is<JsonArrayConst>() || !shop_.restore(in["shop"])) return false;
     if (!clock_.restore(in["clock"], host_.nowMs())) return false;
@@ -50,7 +50,9 @@ void World::load() {
   shownTurn_ = nextTurn(minute());
 }
 
-void World::start() { startTrip(host_.random() | 1); }
+void World::start() {
+  if (!unreadable_) startTrip(host_.random() | 1);
+}
 
 void World::startTrip(uint32_t seed) {
   seed_ = seed;
@@ -213,6 +215,7 @@ std::vector<std::string> World::takeNews() {
 
 // The journal goes second: a power cut in between loses a line, never goods.
 void World::save() {
+  if (unreadable_) return;
   JsonDocument doc;
   doc["seed"] = seed_;
   doc["steps"] = steps_;
@@ -262,6 +265,15 @@ void World::describeTrophies(const std::string& starter, JsonArray out) const {
 
 // What is ending is saved first, so a power cut can't lose the old trip halfway.
 const char* World::newTrip(const std::string& name, JsonObjectConst in) {
+  if (in["aside"] | false) {
+    if (!unreadable_) return nullptr;  // someone else already did
+    if (!file_.setAside()) return "not_saved";
+    unreadable_ = false;
+    trips_ = history_.next();
+    start();
+    news_.push_back(name + " started a new trip.");
+    return nullptr;
+  }
   if (!started() || !in["trip"].is<uint32_t>() || !in["trophy"].is<int>()) return "bad_message";
   if (in["trip"] != seed_) return nullptr;  // someone else already did
   std::string date = in["date"] | "";
@@ -341,6 +353,7 @@ void World::describeJournal(uint32_t before, int past, JsonObject out) {
 void World::describeTrip(JsonObject out) const {
   out["t"] = "trip";
   out["trip"] = seed_;
+  if (unreadable_) out["unreadable"] = true;
   if (!started()) return;
   out["day"] = minute() / kDayMinutes + 1;
   describeTrophies("", out["trophies"].to<JsonArray>());

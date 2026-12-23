@@ -95,16 +95,16 @@ class BoardHost : public Host {
     return rename(temp.c_str(), target.c_str()) == 0;  // replaces the old save in one step
   }
 
-  bool load(const std::string& key, std::string& data) override {
+  Load load(const std::string& key, std::string& data) override {
     FILE* in = fopen(("/saves/" + key + ".json").c_str(), "rb");
-    if (!in) return false;
+    if (!in) return saves.exists(("/" + key + ".json").c_str()) ? Load::Failed : Load::Missing;
     data.clear();
     char part[512];
     size_t length;
     while ((length = fread(part, 1, sizeof part, in)) > 0) data.append(part, length);
     bool whole = !ferror(in);
     fclose(in);
-    return whole;
+    return whole ? Load::Found : Load::Failed;
   }
 
   void setLed(bool on) override { rgbLedWrite(kLedPin, on ? 32 : 0, on ? 16 : 0, 0); }

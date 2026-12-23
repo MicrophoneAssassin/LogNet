@@ -50,11 +50,13 @@ class SimHost : public Host {
     return !error;
   }
 
-  bool load(const std::string& key, std::string& data) override {
-    std::ifstream in(dir_ / (key + ".json"), std::ios::binary);
-    if (!in) return false;
+  Load load(const std::string& key, std::string& data) override {
+    fs::path file = dir_ / (key + ".json");
+    std::ifstream in(file, std::ios::binary);
+    std::error_code error;
+    if (!in) return fs::exists(file, error) ? Load::Failed : Load::Missing;
     data.assign(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
-    return true;
+    return in.bad() ? Load::Failed : Load::Found;
   }
 
   void setLed(bool on) override { log(std::string("LED ") + (on ? "on" : "off")); }
