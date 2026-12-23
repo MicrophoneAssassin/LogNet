@@ -1,6 +1,6 @@
 # Bobtown
 
-Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world, the tackle shop and the camp are built; the dungeon is still a design. Numbers are starting guesses to tune by playing.
+Part of the [roadmap](../PLAN.md). Three larger games that share one world for the length of a trip: a tackle shop, a camp that runs while everyone is away, and a dungeon. The shared world, the tackle shop and the camp are built. The dungeon has its rules and bot, but no page yet. Numbers are starting guesses to tune by playing.
 
 ## A day in Bobtown
 
@@ -209,6 +209,17 @@ About 8 rooms and a boss, with a campfire after every third room:
 - **Losing** ends the delve and its unbanked loot. Characters, levels and gear stay.
 - **Leaving early:** campfires are where loot is banked. If the table empties, the delve is over and only what was banked is kept. If everyone just puts their phones away, the table waits, as every LogNet game does.
 
+Choices made while building the rules, in `core/games/dungeon.cpp`. Numbers are in `core/games/dungeon_tables.h`:
+
+- **Dice are rolled first.** Everyone sees their die at the start of a round, then picks an action to suit it or spends the reroll.
+- **The fire is a real choice.** Going home keeps all the loot. Going deeper banks half, and the rest is lost if the party falls.
+- **Paths come in pairs of the same sort:** two fights, or two other rooms. No choice of path can dodge the fighting.
+- **Enemies grow with the party's level,** so a delve stays a contest all trip.
+- **Traps and events never knock anyone out.** Only fights do.
+- **A cleave or blast hits two enemies,** the weakest in reach. Hitting all of them made mages and fighters stronger the bigger the party.
+
+`test/test_dungeon_balance` plays every mix of classes at every level. To see its tables, run `.pio/tests/dungeon_balance/test/program.exe` after the suite. When it was last tuned, a fight took 3 to 4 rounds and the boss 5 or 6.
+
 ### Characters
 
 Each player picks a class, then gains levels, skills and gear that last all trip. Fighter, scout and mage in the first version, with no healer needed: campfires and meals heal.
@@ -251,7 +262,7 @@ Each step is playable or testable by itself. Times are rough guesses at Claude's
 - [ ] **Stop and play.** Is landing a fish fun ten times in a row? Fix that before going on, since nothing later will.
 - [x] **3. Camp and kitchen (15-20 min).** Jobs, buildings, meals, events, and new trip in Config with the trophy shelf.
   Done when: scripted weekends, and one full week, never get stuck, a player who sleeps 8 hours loses nothing built, and a new trip survives a power cut at every save.
-- [ ] **4a. Dungeon rules (15-25 min).** Combat, classes, maps and a bot, with no page yet.
+- [x] **4a. Dungeon rules (15-25 min).** Combat, classes, maps and a bot, with no page yet.
   Done when: bot parties hit the balance targets above.
 - [ ] **4b. Dungeon table (20-30 min).** The page, picking together, private finds, characters and rewards.
   Done when: a delve plays through against bots and in two tabs, and a power cut before every step never loses or doubles a reward.
