@@ -31,10 +31,10 @@ PAGE = """<!DOCTYPE html>
   svg {{ display: block; width: 110mm; height: 110mm; margin: 4mm auto; }}
   p {{ margin: 5mm 0; }}
   .url {{ font: bold 20pt monospace; }}
-  .line {{ display: inline-block; width: 55mm; border-bottom: 1px solid #000; }}
+  .line {{ display: inline-block; width: 70mm; height: 12mm; border-bottom: 1px solid #000; }}
 </style>
 <h1>{title}</h1>
-<p><b>1.</b> Join our Wi-Fi: <span class="line"></span> Password: <span class="line"></span></p>
+<p><b>1.</b> Join our Wi-Fi: <span class="line"></span><br>Password: <span class="line"></span></p>
 <p><b>2.</b> Scan this with your phone's camera</p>
 {code}
 <p class="url">{url}</p>
