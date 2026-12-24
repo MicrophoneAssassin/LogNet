@@ -21,11 +21,13 @@ from pathlib import Path
 
 from aiohttp import WSCloseCode, WSMsgType, web
 
+from play_log import PlayLog
+
 ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 PROGRAM = ROOT / ".pio" / "build" / "sim" / ("program.exe" if sys.platform == "win32" else "program")
 
-MAX_CLIENTS = 8  # same limit as the board's Wi-Fi
+PHONES = 8  # same limit as the board's Wi-Fi
 MAX_MESSAGE = 16384
 MAX_QUEUED = 32
 MAX_LINE = 1024 * 1024  # one message from the core
@@ -35,22 +37,32 @@ TICK_SECONDS = 0.1  # how often the core can let a bot move
 class Core:
     """The C++ program, plus one outgoing queue per connected browser."""
 
-    def __init__(self, process):
+    def __init__(self, process, log):
         self.process = process
+        self.log = log  # a PlayLog, or None
         self.queues = {}
         self.ids = itertools.count(1)
 
     def tell(self, **message):
         self.process.stdin.write(json.dumps(message).encode() + b"\n")
 
-    def open(self, address):
+    def open(self, address, device):
         client = next(self.ids)
+        if self.log:
+            self.log.opened(client, address, device)
         self.queues[client] = asyncio.Queue(MAX_QUEUED)
         self.tell(t="open", c=client, a=address)
         return client
 
+    def message(self, client, text):
+        if self.log:
+            self.log.received(client, text)
+        self.tell(t="msg", c=client, d=text)
+
     def close(self, client):
         self.queues.pop(client, None)
+        if self.log:
+            self.log.closed(client)
         self.tell(t="close", c=client)
 
     async def read_forever(self):
@@ -64,11 +76,15 @@ class Core:
                 # drop the connection. The browser gets everything afresh when
                 # it reconnects.
                 del self.queues[message["c"]]
+                if self.log:
+                    self.log.slow(message["c"])
                 while not queue.empty():
                     queue.get_nowait()
                 queue.put_nowait(None)
             else:
                 queue.put_nowait(message["d"])
+                if self.log:
+                    self.log.sent(message["c"], message["d"])
 
     async def tick_forever(self, speed):
         while self.process.returncode is None:
@@ -79,13 +95,18 @@ class Core:
 CORE = web.AppKey("core", Core)
 DATA = web.AppKey("data", Path)
 SPEED = web.AppKey("speed", int)
+MAX_PHONES = web.AppKey("max_phones", int)
+LOG = web.AppKey("log", object)
 SOCKETS = web.AppKey("sockets", set)
 
 
 async def websocket(request):
     core = request.app[CORE]
     sockets = request.app[SOCKETS]
-    if len(sockets) >= MAX_CLIENTS:
+    device = request.headers.get("User-Agent", "")
+    if len(sockets) >= request.app[MAX_PHONES]:
+        if request.app[LOG]:
+            request.app[LOG].full(request.remote or "", device)
         raise web.HTTPServiceUnavailable(text="LogNet is full")
 
     ws = web.WebSocketResponse(max_msg_size=MAX_MESSAGE, heartbeat=15)
@@ -94,7 +115,7 @@ async def websocket(request):
     sender = None
     try:
         await ws.prepare(request)
-        client = core.open(request.remote or "")
+        client = core.open(request.remote or "", device)
         queue = core.queues[client]
 
         async def send_forever():
@@ -106,7 +127,7 @@ async def websocket(request):
         sender = asyncio.create_task(send_forever())
         async for message in ws:
             if message.type == WSMsgType.TEXT:
-                core.tell(t="msg", c=client, d=message.data)
+                core.message(client, message.data)
     finally:
         sockets.discard(ws)
         if sender:
@@ -154,7 +175,7 @@ async def run_core(app):
         stdout=subprocess.PIPE,
         limit=MAX_LINE,
     )
-    core = app[CORE] = Core(process)
+    core = app[CORE] = Core(process, app[LOG])
     reader = asyncio.create_task(core.read_forever())
     ticker = asyncio.create_task(core.tick_forever(app[SPEED]))
     yield
@@ -169,10 +190,12 @@ async def close_sockets(app):
         await ws.close(code=WSCloseCode.GOING_AWAY, message=b"restarting")
 
 
-def make_app(data, speed):
+def make_app(data, speed, phones, log):
     app = web.Application()
     app[DATA] = data
     app[SPEED] = speed
+    app[MAX_PHONES] = phones
+    app[LOG] = log
     app[SOCKETS] = set()
     app.cleanup_ctx.append(run_core)
     app.on_shutdown.append(close_sockets)
@@ -195,6 +218,8 @@ def main():
     parser.add_argument("--port", type=int, default=8045)
     parser.add_argument("--data", type=Path, default=ROOT / ".sim-data", help="save folder")
     parser.add_argument("--lan", action="store_true", help="let phones on your Wi-Fi connect")
+    parser.add_argument("--phones", type=int, default=PHONES, help="how many can connect at once; the board allows 8")
+    parser.add_argument("--log", action="store_true", help="write what people do to play-log.jsonl in the save folder")
     parser.add_argument("--speed", type=int, default=1, help="run time this many times faster")
     parser.add_argument("--no-build", action="store_true", help="use the last build as is")
     args = parser.parse_args()
@@ -203,8 +228,9 @@ def main():
         build()
     url = f"http://localhost:{args.port}/"
     print(f"LogNet simulator\n  player 1: {url}\n  player 2: {url}?player=2", flush=True)
+    log = PlayLog(args.data / "play-log.jsonl") if args.log else None
     web.run_app(
-        make_app(args.data, args.speed),
+        make_app(args.data, args.speed, args.phones, log),
         host="0.0.0.0" if args.lan else "127.0.0.1",
         port=args.port,
         print=None,

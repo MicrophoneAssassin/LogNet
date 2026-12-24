@@ -53,9 +53,27 @@ To play alone, sit down and tap "Add bot" on the other seat.
 | `--port 9000` | Uses another port |
 | `--no-build` | Skips rebuilding the core |
 | `--data folder` | Keeps the saves in another folder |
+| `--phones 20` | Lets more than 8 phones connect, which the board can't |
+| `--log` | Writes who joined and what they played to `play-log.jsonl` in the save folder |
 | `--speed 20` | Runs time 20 times faster, for testing |
 
 Saves are in `.sim-data/`. Delete that folder to start clean.
+
+## Host a play test
+
+1. Reserve this PC's address in the router, then make a page with a QR code to print. It lands in `.pio/qr/`:
+
+```powershell
+uv run tools/qr_sheet.py
+```
+
+2. Start LogNet with fresh saves and a log. The log holds the names people type, so tell them. [sim/play_log.py](sim/play_log.py) lists what is in it:
+
+```powershell
+uv run python sim/host.py --lan --log --phones 20 --data C:\LogNet-party
+```
+
+There is one table per game. For a second one, start another copy with `--port 8046` and its own `--data` folder, and make its page with `--port 8046`.
 
 ## Edit the Ref page
 
