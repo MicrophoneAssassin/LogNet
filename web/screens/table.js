@@ -1,9 +1,10 @@
 import { ask, button, el, playerName } from "../ui.js";
 import { games } from "../games/catalog.js";
+import { endGame } from "./end.js";
 
 export const uses = ["room"];
 
-let app, title, seats, status, board, actions, loading, table, help, rules;
+let app, title, seats, status, board, start, end, loading, table, help, rules;
 let state, shown;
 
 export function create(root, theApp) {
@@ -13,9 +14,11 @@ export function create(root, theApp) {
   status = el("p", { id: "status", className: "accent" });
   status.setAttribute("role", "status");
   board = el("div");
-  actions = el("div", { className: "buttons" });
+  // These two stay put, as redrawing them could swallow a tap.
+  start = button("", () => send({ t: "start" }));
+  end = button("", () => endGame(app, state, state.room.game));
   loading = el("p", {}, "Loading…");
-  table = el("section", { className: "window table" }, title, seats, status, board, actions);
+  table = el("section", { className: "window table" }, title, seats, status, board, el("div", { className: "buttons" }, start, end));
   rules = el("div");
   help = el("details", { className: "window help" }, el("summary", {}, "HELP"), rules);
   root.append(loading, table, help);
@@ -55,6 +58,14 @@ function seatRow(seat, index) {
   return row;
 }
 
+// Whoever is playing can end the game, and so can anyone once it is over or
+// everybody has gone. Task Manager can end any game.
+function canEnd(room) {
+  if (!room.seats.some(Boolean)) return false;
+  if (room.state === "over" || (room.you !== null && inProgress(room))) return true;
+  return !room.seats.some((seat) => seat && !seat.bot && seat.online);
+}
+
 function statusText(room) {
   if (room.state === "waiting") return room.canStart ? "Ready to start." : "Waiting for more players.";
   if (room.state === "paused") return "Paused until the empty seat is filled.";
@@ -82,9 +93,10 @@ export function render(theState) {
   const text = statusText(room);
   if (status.textContent !== text) status.textContent = text;
   games[room.game].render(board, room, connected, (move) => send({ t: "act", move }));
-  actions.replaceChildren();
-  if (room.canStart && room.you !== null) {
-    const label = room.state === "over" ? "Play again" : "Start";
-    actions.append(button(label, () => send({ t: "start" }), { disabled: !connected }));
-  }
+  start.hidden = !(room.canStart && room.you !== null);
+  start.textContent = start.hidden ? "" : room.state === "over" ? "Play again" : "Start";
+  start.disabled = !connected;
+  end.hidden = !canEnd(room);
+  end.textContent = inProgress(room) ? "End game" : "Clear table";
+  end.disabled = !connected;
 }

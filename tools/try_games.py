@@ -69,6 +69,10 @@ SIT = HELPERS + """
 SWAP_FIRST = f"{HELPERS}(await until(named('Leave'))).click(); await until(named('Sit here'));"
 SWAP_SECOND = f"{HELPERS}(await until(named('Add bot'))).click();"
 
+# Clears the table once the game is over, for everyone there.
+CLEAR = f"{HELPERS}(await until(named('Clear table'))).click(); (await until(() => document.querySelector('#ask[open] #ask-yes'))).click();"
+CLEARED = f"{HELPERS}await until(named('Sit here'));"
+
 # Random presses for half a second, or until PRESSES of them. Reports how many,
 # any trouble, and whether the game is over.
 PLAY = """
@@ -393,6 +397,9 @@ async def play(http, browser, game, bot, folder):
             if help_box["wide"]:
                 trouble.add("the help scrolls sideways")
             pictures.append(await tabs[0].picture())
+        if over:
+            await tabs[0].run(CLEAR)
+            await asyncio.gather(*(tab.run(CLEARED) for tab in tabs))
     except (RuntimeError, TypeError, aiohttp.ClientError) as error:
         trouble.add(str(error))
     finally:

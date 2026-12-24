@@ -1,7 +1,8 @@
 // Task Manager: the games in progress, and how the board is doing.
 
-import { ask, button, el, panel, playerName } from "../ui.js";
+import { button, el, panel, playerName } from "../ui.js";
 import { tableOf } from "../games/catalog.js";
+import { endGame } from "./end.js";
 
 export const uses = ["hub", "status"];
 
@@ -31,20 +32,9 @@ function askStatus() {
   if (state.connected && app.send({ t: "status" })) askedAt = performance.now();
 }
 
-async function endGame(id) {
-  const find = () => state.hub.games.find((game) => game.id === id);
-  const players = () => find().seats.map((seat) => seat?.name ?? "").join("\n");
-  const before = players();
-  const { title, state: progress } = find();
-  const loss = progress === "over" ? "The final scores are cleared." : "The game is lost.";
-  if (!(await ask(`End ${title} for everyone? ${loss}`, "End game"))) return;
-  // Bots may have moved meanwhile, but don't end a game between other people.
-  if (players() === before) app.send({ t: "close", game: id, v: find().v });
-}
-
 function gameRow({ id, title, state: progress, seats }, connected) {
   const names = seats.filter(Boolean).map(playerName).join(", ");
-  const end = button("End", () => endGame(id), { disabled: !connected });
+  const end = button("End", () => endGame(app, state, id), { disabled: !connected });
   end.setAttribute("aria-label", `End ${title}`);
   return el(
     "li",
